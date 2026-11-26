@@ -10,6 +10,7 @@ import {
   Layers,
   Link2,
   Loader2,
+  Newspaper,
   Plus,
   Search,
   ShieldAlert,
@@ -54,13 +55,13 @@ type VerificationFilter = 'ALL' | 'VERIFIED' | 'UNVERIFIED';
 function getVerificationBadgeClass(status: ScenarioVerificationStatus): string {
   switch (status) {
     case 'POSITIVE_HIT':
-      return 'bg-[#34C759]/14 text-[#1E8E3E]';
+      return 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20';
     case 'NEGATIVE_HIT':
-      return 'bg-[#FF3B30]/14 text-[#D70015]';
+      return 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20';
     case 'NEUTRAL':
-      return 'bg-[#FF9500]/14 text-[#C93400]';
+      return 'bg-amber-50 text-amber-800 ring-1 ring-amber-500/25';
     default:
-      return 'bg-black/[0.06] text-[#6E6E73]';
+      return 'bg-slate-100 text-slate-600 ring-1 ring-slate-200';
   }
 }
 
@@ -219,89 +220,109 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* 4 Vivid Apple Colorful KPI Widgets */}
+      {/* 4 Executive Fintech KPI Cards */}
       <section
         aria-label="Thống kê theo dõi kịch bản thị trường"
-        className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
+        className="grid grid-cols-2 gap-3.5 sm:gap-4 xl:grid-cols-4"
       >
-        <div className="apple-widget-blue flex min-h-[142px] flex-col justify-between rounded-[22px] p-4 text-white sm:p-5">
-          <div className="text-[12px] font-semibold text-white/90 sm:text-[13px]">
-            Tổng số bản tin
+        <div className="vbse-kpi-card vbse-kpi-card-navy flex min-h-[136px] flex-col justify-between rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              Tổng số bản tin
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#004E8E]">
+              <Newspaper className="h-4 w-4" />
+            </span>
           </div>
           <div>
-            <div className="font-mono-num text-2xl font-extrabold tracking-tight sm:text-[32px]">
+            <div className="font-mono-num text-2xl font-extrabold tracking-tight text-[#0B1F3A] sm:text-[32px]">
               {String(accuracy.totalBulletins).padStart(2, '0')}
             </div>
-            <div className="mt-1 text-[11px] font-medium text-white/85">
-              Theo phiên &amp; chiến lược tuần
+            <div className="mt-1 text-xs font-medium text-slate-500">
+              Nhận định theo phiên &amp; chiến lược tuần
             </div>
           </div>
         </div>
 
-        <div className="apple-widget-green flex min-h-[142px] flex-col justify-between rounded-[22px] p-4 text-white sm:p-5">
-          <div className="text-[12px] font-semibold text-white/90 sm:text-[13px]">
-            Tỷ lệ khớp kịch bản
+        <div className="vbse-kpi-card vbse-kpi-card-emerald flex min-h-[136px] flex-col justify-between rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              Tỷ lệ khớp kịch bản
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <CheckCircle2 className="h-4 w-4" />
+            </span>
           </div>
           <div>
-            <div className="font-mono-num text-2xl font-extrabold tracking-tight sm:text-[32px]">
+            <div className="font-mono-num text-2xl font-extrabold tracking-tight text-emerald-700 sm:text-[32px]">
               {accuracy.verifiedAccuracyPct !== null
                 ? `${accuracy.verifiedAccuracyPct.toFixed(1)}%`
                 : '—'}
             </div>
-            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/25">
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
               <div
-                className="h-full rounded-full bg-white"
+                className="h-full rounded-full bg-emerald-600"
                 style={{
                   width: `${Math.min(100, Math.max(0, accuracy.verifiedAccuracyPct ?? 0))}%`,
                 }}
               />
             </div>
-            <div className="mt-1.5 text-[11px] font-medium text-white/85">
-              {accuracy.verifiedCount} bản tin đã xác minh
+            <div className="mt-1.5 text-xs font-medium text-slate-500">
+              {accuracy.verifiedCount} bản tin đã đối chiếu thực tế
             </div>
           </div>
         </div>
 
-        <div className="apple-widget-purple flex min-h-[142px] flex-col justify-between rounded-[22px] p-4 text-white sm:p-5">
-          <div className="text-[12px] font-semibold text-white/90 sm:text-[13px]">
-            Đã đối chiếu cuối phiên
+        <div className="vbse-kpi-card vbse-kpi-card-slate flex min-h-[136px] flex-col justify-between rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              Đã đối chiếu cuối phiên
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+              <Layers className="h-4 w-4" />
+            </span>
           </div>
           <div>
-            <div className="font-mono-num text-2xl font-extrabold tracking-tight sm:text-[32px]">
+            <div className="font-mono-num text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-[32px]">
               {String(accuracy.verifiedCount).padStart(2, '0')}
             </div>
-            <div className="font-mono-num mt-1 text-[11px] font-medium text-white/85">
+            <div className="font-mono-num mt-1 truncate text-xs font-medium text-slate-500">
               {accuracy.positiveHitCount} tích cực · {accuracy.negativeHitCount} tiêu cực · {accuracy.neutralCount} đi ngang
             </div>
           </div>
         </div>
 
-        <div className="apple-widget-slate flex min-h-[142px] flex-col justify-between rounded-[22px] p-4 text-white sm:p-5">
-          <div className="text-[12px] font-semibold text-white/85 sm:text-[13px]">
-            Đang chờ xác minh
+        <div className="vbse-kpi-card vbse-kpi-card-slate flex min-h-[136px] flex-col justify-between rounded-2xl p-4 sm:p-5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              Đang chờ xác minh
+            </span>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
+              <Clock className="h-4 w-4" />
+            </span>
           </div>
           <div>
-            <div className="font-mono-num text-2xl font-extrabold tracking-tight sm:text-[32px]">
+            <div className="font-mono-num text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-[32px]">
               {String(accuracy.unverifiedCount).padStart(2, '0')}
             </div>
-            <div className="mt-1 text-[11px] font-medium text-white/75">
-              Chờ dữ liệu đóng cửa cuối phiên
+            <div className="mt-1 text-xs font-medium text-slate-500">
+              Chờ dữ liệu đóng cửa kết phiên
             </div>
           </div>
         </div>
       </section>
 
-      {/* Apple Filter & Search Bar */}
-      <section className="apple-widget rounded-[24px] p-4 sm:p-5">
+      {/* Filter & Search Bar */}
+      <section className="vbse-card rounded-2xl p-4 sm:p-5">
         <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-          <div className="no-scrollbar inline-flex w-full items-center gap-0.5 overflow-x-auto rounded-[12px] bg-[#F2F2F7] p-1 xl:w-fit">
+          <div className="vbse-segmented no-scrollbar inline-flex w-full items-center gap-0.5 overflow-x-auto rounded-xl p-1 xl:w-fit">
             <button
               type="button"
               onClick={() => setTypeFilter('ALL')}
-              className={`shrink-0 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
+              className={`shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
                 typeFilter === 'ALL'
-                  ? 'bg-white text-[#1D1D1F] shadow-xs'
-                  : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                  ? 'bg-white text-[#004E8E] shadow-2xs'
+                  : 'text-slate-600 hover:text-slate-900'
               }`}
             >
               Tất cả ({insights.length})
@@ -314,10 +335,10 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                   key={t}
                   type="button"
                   onClick={() => setTypeFilter(t)}
-                  className={`shrink-0 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
+                  className={`shrink-0 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
                     typeFilter === t
-                      ? 'bg-white text-[#1D1D1F] shadow-xs'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                      ? 'bg-white text-[#004E8E] shadow-2xs'
+                      : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   {meta.shortLabel} ({count})
@@ -333,7 +354,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
               onChange={(e) =>
                 setVerificationFilter(e.target.value as VerificationFilter)
               }
-              className="fin-input min-h-[40px] w-full rounded-full bg-[#F5F5F7] px-4 py-2 text-xs font-semibold text-[#1D1D1F] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/20 focus:outline-none sm:w-auto"
+              className="fin-input min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none sm:w-auto"
             >
               <option value="ALL">Mọi trạng thái kịch bản</option>
               <option value="VERIFIED">Đã đối chiếu thực tế</option>
@@ -341,13 +362,13 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
             </select>
 
             <div className="relative w-full sm:w-60">
-              <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[#86868B]" />
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               <input
                 type="search"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 placeholder="Tìm bản tin, mã OCB, HPG..."
-                className="fin-input min-h-[40px] w-full rounded-full bg-[#F5F5F7] py-2 pr-3.5 pl-9 text-xs font-medium text-[#1D1D1F] placeholder:text-[#86868B] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/20 focus:outline-none"
+                className="fin-input min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50/70 py-1.5 pr-3.5 pl-9 text-xs font-medium text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none"
               />
             </div>
 
@@ -355,7 +376,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
               <button
                 type="button"
                 onClick={onCreateNew}
-                className="inline-flex min-h-[40px] items-center justify-center gap-1.5 rounded-full bg-[#007AFF] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0066D6] whitespace-nowrap"
+                className="vbse-btn-primary inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold whitespace-nowrap"
               >
                 <Plus className="h-3.5 w-3.5" />
                 Tạo bản tin
@@ -366,18 +387,18 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
 
         {/* Admin Bulk Selection Bar */}
         {isAdmin && filteredInsights.length > 0 && onBulkDeleteInsights && (
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-black/[0.06] pt-3">
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
             <div className="flex flex-wrap items-center gap-2.5">
               <button
                 type="button"
                 onClick={toggleSelectAllFiltered}
-                className="inline-flex min-h-[34px] items-center gap-2 rounded-full bg-[#F5F5F7] px-3 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-[#E8E8ED]"
+                className="vbse-btn-secondary inline-flex min-h-[32px] items-center gap-2 rounded-lg px-3 py-1 text-xs font-semibold"
               >
                 <span
-                  className={`flex h-4 w-4 items-center justify-center rounded-md border transition-colors ${
+                  className={`flex h-4 w-4 items-center justify-center rounded border transition-colors ${
                     allFilteredSelected
-                      ? 'border-[#007AFF] bg-[#007AFF] text-white'
-                      : 'border-black/20 bg-white text-transparent'
+                      ? 'border-[#004E8E] bg-[#004E8E] text-white'
+                      : 'border-slate-300 bg-white text-transparent'
                   }`}
                 >
                   <Check className="h-3 w-3 stroke-[3]" />
@@ -388,7 +409,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
               </button>
 
               {selectedIds.length > 0 && (
-                <span className="font-mono-num text-xs font-semibold text-[#007AFF]">
+                <span className="font-mono-num text-xs font-bold text-[#004E8E]">
                   Đã chọn {selectedIds.length} bản tin
                 </span>
               )}
@@ -402,7 +423,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                       type="button"
                       disabled={bulkDeleting}
                       onClick={handleConfirmBulkDelete}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#FF3B30] px-3.5 py-1.5 text-xs font-bold text-white transition-colors hover:bg-[#D70015] disabled:opacity-50 whitespace-nowrap"
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-rose-600 px-3.5 py-1 text-xs font-bold text-white transition-colors hover:bg-rose-700 disabled:opacity-50 whitespace-nowrap"
                     >
                       {bulkDeleting ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -417,7 +438,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                       type="button"
                       disabled={bulkDeleting}
                       onClick={() => setConfirmBulkDelete(false)}
-                      className="min-h-[34px] rounded-full bg-black/[0.06] px-3.5 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] whitespace-nowrap"
+                      className="vbse-btn-secondary min-h-[32px] rounded-lg px-3 py-1 text-xs font-semibold whitespace-nowrap"
                     >
                       Hủy
                     </button>
@@ -427,14 +448,14 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => setSelectedIds([])}
-                      className="min-h-[34px] rounded-full bg-black/[0.06] px-3 py-1.5 text-xs font-semibold text-[#6E6E73] transition-colors hover:bg-black/[0.1] hover:text-[#1D1D1F] whitespace-nowrap"
+                      className="vbse-btn-secondary min-h-[32px] rounded-lg px-3 py-1 text-xs font-semibold whitespace-nowrap"
                     >
                       Bỏ chọn
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmBulkDelete(true)}
-                      className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#FF3B30]/12 px-3.5 py-1.5 text-xs font-semibold text-[#D70015] transition-colors hover:bg-[#FF3B30]/20 whitespace-nowrap"
+                      className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 whitespace-nowrap"
                     >
                       <Trash2 className="h-3.5 w-3.5" />
                       Xóa đã chọn ({selectedIds.length})
@@ -450,7 +471,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
       {actionError && (
         <div
           role="alert"
-          className="rounded-2xl bg-[#FF3B30]/10 px-4 py-3 text-xs font-semibold text-[#D70015]"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700"
         >
           {actionError}
         </div>
@@ -458,12 +479,12 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
 
       {/* Bulletins List */}
       {filteredInsights.length === 0 ? (
-        <div className="apple-widget rounded-[24px] p-10 text-center">
-          <FileText className="mx-auto h-9 w-9 text-[#AEAEB2]" />
-          <div className="mt-3 text-base font-bold text-[#1D1D1F]">
+        <div className="vbse-card rounded-2xl p-10 text-center">
+          <FileText className="mx-auto h-9 w-9 text-slate-300" />
+          <div className="mt-3 text-base font-bold text-[#0F172A]">
             Chưa có bản tin thị trường phù hợp bộ lọc
           </div>
-          <p className="mt-1 text-sm text-[#6E6E73]">
+          <p className="mt-1 text-sm text-slate-500">
             {isAdmin
               ? 'Hãy tạo bản tin mới để cập nhật nhận định phiên và liên kết khuyến nghị.'
               : 'Vui lòng thay đổi bộ lọc loại bản tin hoặc từ khóa tìm kiếm.'}
@@ -472,7 +493,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
             <button
               type="button"
               onClick={onCreateNew}
-              className="mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full bg-[#007AFF] px-5 py-2 text-xs font-semibold text-white hover:bg-[#0066D6]"
+              className="vbse-btn-primary mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-5 py-2 text-xs font-semibold"
             >
               <Plus className="h-4 w-4" />
               Tạo bản tin đầu tiên
@@ -495,13 +516,13 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
             return (
               <article
                 key={insight.id}
-                className={`apple-widget-interactive rounded-[24px] p-5 transition-all sm:p-6 ${
-                  isSelected ? 'ring-2 ring-[#007AFF]/50' : ''
+                className={`vbse-card-interactive rounded-2xl p-5 sm:p-6 ${
+                  isSelected ? 'ring-2 ring-[#004E8E]/45' : ''
                 }`}
               >
                 {/* Metadata Header */}
-                <div className="flex flex-col gap-1.5 text-xs text-[#6E6E73] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-                  <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-col gap-1.5 text-xs text-slate-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isAdmin && onBulkDeleteInsights && (
                       <button
                         type="button"
@@ -512,40 +533,40 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                             : `Chọn bản tin ${insight.title}`
                         }
                         aria-pressed={isSelected}
-                        className={`mr-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-md border transition-colors ${
+                        className={`mr-0.5 flex h-4.5 w-4.5 shrink-0 items-center justify-center rounded border transition-colors ${
                           isSelected
-                            ? 'border-[#007AFF] bg-[#007AFF] text-white'
-                            : 'border-black/20 bg-white text-transparent hover:border-[#007AFF]/60'
+                            ? 'border-[#004E8E] bg-[#004E8E] text-white'
+                            : 'border-slate-300 bg-white text-transparent hover:border-[#004E8E]'
                         }`}
                       >
                         <Check className="h-3 w-3 stroke-[3]" />
                       </button>
                     )}
-                    <span className="rounded-full bg-[#007AFF]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#007AFF]">
+                    <span className="rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#004E8E]">
                       {meta.shortLabel}
                     </span>
-                    <span className="font-semibold text-[#1D1D1F]">
+                    <span className="font-semibold text-slate-700">
                       {meta.englishName} · {insight.scheduledWindow}
                     </span>
                     {meta.priorityBadge && (
-                      <span className="rounded-full bg-[#FF9500]/14 px-2 py-0.5 text-[11px] font-bold text-[#C93400]">
+                      <span className="rounded-md bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800 ring-1 ring-amber-500/20">
                         {meta.priorityBadge}
                       </span>
                     )}
                     {isAdmin && insight.publishStatus === 'DRAFT' && (
-                      <span className="rounded-full bg-[#FF3B30]/12 px-2 py-0.5 text-[11px] font-bold text-[#D70015]">
+                      <span className="rounded-md bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-700 ring-1 ring-rose-500/20">
                         Bản nháp
                       </span>
                     )}
                   </div>
 
-                  <div className="font-mono-num flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#86868B]">
+                  <div className="font-mono-num flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
                     <span className="inline-flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5" />
+                      <Calendar className="h-3.5 w-3.5 text-slate-400" />
                       {formatInsightSessionDate(insight.sessionDate)}
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5" />
+                      <Clock className="h-3.5 w-3.5 text-slate-400" />
                       Chốt {insight.dataCutoffTime}
                     </span>
                     <span>Nguồn: {insight.dataSource}</span>
@@ -558,14 +579,14 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectInsight(insight)}
-                      className="font-display text-left text-lg leading-snug font-extrabold tracking-tight text-[#1D1D1F] transition-colors hover:text-[#007AFF] sm:text-xl"
+                      className="font-display text-left text-lg leading-snug font-extrabold tracking-tight text-[#0F172A] transition-colors hover:text-[#004E8E] sm:text-xl"
                     >
                       {insight.title}
                     </button>
-                    <p className="mt-1.5 text-sm leading-relaxed text-[#6E6E73]">
+                    <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
                       {insight.summary}
                     </p>
-                    <div className="mt-1.5 text-[11px] font-medium text-[#86868B]">
+                    <div className="mt-1.5 text-[11px] font-medium text-slate-400">
                       {DATA_SESSION_TAG_LABELS[insight.dataSessionTag]}
                     </div>
                   </div>
@@ -586,17 +607,17 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                   </div>
                 </div>
 
-                {/* Apple 4-Tile Index Strip */}
-                <div className="mt-4 grid grid-cols-2 divide-y divide-black/[0.06] overflow-hidden rounded-2xl bg-[#F5F5F7] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                {/* 4-Tile Index Strip */}
+                <div className="mt-4 grid grid-cols-2 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
                   <div className="px-4 py-3">
-                    <div className="text-[11px] font-medium text-[#86868B]">VN-Index</div>
+                    <div className="text-[11px] font-semibold text-slate-500">VN-Index</div>
                     <div className="font-mono-num mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                      <span className="text-base font-extrabold text-[#1D1D1F]">
+                      <span className="text-base font-extrabold text-[#0F172A]">
                         {snap.vnIndex.toFixed(2)}
                       </span>
                       <span
                         className={`inline-flex items-center gap-0.5 text-xs font-bold ${
-                          vnUp ? 'text-[#1E8E3E]' : 'text-[#D70015]'
+                          vnUp ? 'text-emerald-700' : 'text-rose-600'
                         }`}
                       >
                         {vnUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
@@ -607,14 +628,14 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                   </div>
 
                   <div className="px-4 py-3">
-                    <div className="text-[11px] font-medium text-[#86868B]">VN30</div>
+                    <div className="text-[11px] font-semibold text-slate-500">VN30</div>
                     <div className="font-mono-num mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                      <span className="text-base font-extrabold text-[#1D1D1F]">
+                      <span className="text-base font-extrabold text-[#0F172A]">
                         {snap.vn30.toFixed(2)}
                       </span>
                       <span
                         className={`text-xs font-bold ${
-                          vn30Up ? 'text-[#1E8E3E]' : 'text-[#D70015]'
+                          vn30Up ? 'text-emerald-700' : 'text-rose-600'
                         }`}
                       >
                         {vn30Up ? '+' : ''}
@@ -624,29 +645,29 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                   </div>
 
                   <div className="px-4 py-3">
-                    <div className="text-[11px] font-medium text-[#86868B]">Vùng hỗ trợ</div>
-                    <div className="font-mono-num mt-0.5 text-sm font-bold text-[#1D1D1F]">
+                    <div className="text-[11px] font-semibold text-slate-500">Vùng hỗ trợ</div>
+                    <div className="font-mono-num mt-0.5 text-sm font-bold text-[#004E8E]">
                       {snap.supportZones}
                     </div>
                   </div>
 
                   <div className="px-4 py-3">
-                    <div className="text-[11px] font-medium text-[#86868B]">Vùng kháng cự</div>
-                    <div className="font-mono-num mt-0.5 text-sm font-bold text-[#1D1D1F]">
+                    <div className="text-[11px] font-semibold text-slate-500">Vùng kháng cự</div>
+                    <div className="font-mono-num mt-0.5 text-sm font-bold text-[#0F172A]">
                       {snap.resistanceZones}
                     </div>
                   </div>
                 </div>
 
-                {/* Footer: Linked Tickers & Pill CTA */}
-                <div className="mt-4 flex flex-col gap-3 border-t border-black/[0.06] pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+                {/* Footer: Linked Tickers & Actions */}
+                <div className="mt-4 flex flex-col gap-3 border-t border-slate-100 pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
                   <div className="flex flex-wrap items-center gap-2">
-                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#86868B]">
-                      <Layers className="h-3.5 w-3.5 text-[#007AFF]" />
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-slate-500">
+                      <Layers className="h-3.5 w-3.5 text-[#004E8E]" />
                       Liên kết:
                     </span>
                     {linkedRecs.length === 0 ? (
-                      <span className="text-xs text-[#AEAEB2]">Không gắn mã cụ thể</span>
+                      <span className="text-xs text-slate-400">Không gắn mã cụ thể</span>
                     ) : (
                       linkedRecs.map((rec) => {
                         const ret = calculateReturnPct(rec.action, rec.basePrice, rec.currentPrice);
@@ -655,12 +676,12 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                             key={rec.id}
                             type="button"
                             onClick={() => onSelectRecommendation(rec)}
-                            className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-bold text-[#1D1D1F] transition-colors hover:bg-[#007AFF]/12 hover:text-[#007AFF] whitespace-nowrap"
+                            className="inline-flex min-h-[30px] items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-bold text-[#0F172A] transition-colors hover:border-[#004E8E]/35 hover:bg-[#EFF6FF] hover:text-[#004E8E] whitespace-nowrap"
                           >
                             <span>{rec.ticker}</span>
                             <span
                               className={`font-mono-num text-[11px] ${
-                                ret >= 0 ? 'text-[#1E8E3E]' : 'text-[#D70015]'
+                                ret >= 0 ? 'text-emerald-700' : 'text-rose-600'
                               }`}
                             >
                               {ret >= 0 ? '+' : ''}
@@ -677,16 +698,16 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                       type="button"
                       onClick={() => void handleCopyInsightLink(insight)}
                       aria-label={`Sao chép link bài viết ${insight.title}`}
-                      className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#007AFF]/10 px-3.5 py-2 text-xs font-semibold text-[#007AFF] transition-colors hover:bg-[#007AFF]/18 whitespace-nowrap"
+                      className="vbse-btn-secondary inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
                     >
                       {copiedInsightId === insight.id ? (
                         <>
-                          <Check className="h-3.5 w-3.5 text-[#1E8E3E]" />
-                          <span className="text-[#1E8E3E]">Đã sao chép</span>
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
+                          <span className="text-emerald-700">Đã sao chép</span>
                         </>
                       ) : (
                         <>
-                          <Link2 className="h-3.5 w-3.5" />
+                          <Link2 className="h-3.5 w-3.5 text-[#004E8E]" />
                           Sao chép link
                         </>
                       )}
@@ -698,7 +719,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                           type="button"
                           onClick={() => onEditInsight(insight)}
                           aria-label={`Chỉnh sửa bản tin ${insight.title}`}
-                          className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-black/[0.06] px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] whitespace-nowrap"
+                          className="vbse-btn-secondary inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
                         >
                           <Edit3 className="h-3.5 w-3.5" />
                           Sửa
@@ -710,7 +731,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                               type="button"
                               disabled={isDeletingThis}
                               onClick={() => handleConfirmDeleteSingle(insight.id)}
-                              className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#FF3B30] px-3.5 py-2 text-xs font-bold text-white transition-colors hover:bg-[#D70015] disabled:opacity-50 whitespace-nowrap"
+                              className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white transition-colors hover:bg-rose-700 disabled:opacity-50 whitespace-nowrap"
                             >
                               {isDeletingThis && (
                                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -721,7 +742,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                               type="button"
                               disabled={isDeletingThis}
                               onClick={() => setConfirmDeleteId(null)}
-                              className="min-h-[38px] rounded-full bg-black/[0.06] px-3 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] whitespace-nowrap"
+                              className="vbse-btn-secondary min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
                             >
                               Hủy
                             </button>
@@ -734,7 +755,7 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                               setConfirmDeleteId(insight.id);
                             }}
                             aria-label={`Xóa bản tin ${insight.title}`}
-                            className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-full bg-[#FF3B30]/12 px-3.5 py-2 text-xs font-semibold text-[#D70015] transition-colors hover:bg-[#FF3B30]/20 whitespace-nowrap"
+                            className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 whitespace-nowrap"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             Xóa
@@ -746,9 +767,9 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onSelectInsight(insight)}
-                      className="inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full bg-[#007AFF] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0066D6] whitespace-nowrap sm:flex-initial"
+                      className="vbse-btn-primary inline-flex min-h-[36px] flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-1.5 text-xs font-semibold whitespace-nowrap sm:flex-initial"
                     >
-                      Xem chi tiết &amp; Xuất ấn phẩm
+                      Đọc bản tin &amp; Xuất ấn phẩm
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>

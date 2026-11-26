@@ -80,7 +80,6 @@ function wrapCanvasLines(
       if (current) lines.push(current);
       current = word;
       if (lines.length === maxLines - 1) {
-        // Fill final line and append ellipsis if truncated
         let finalLine = current;
         for (let j = idx + 1; j < words.length; j++) {
           const next = `${finalLine} ${words[j]}`;
@@ -135,7 +134,6 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
 
-  // Admin Scenario Verification state
   const [verifyOpen, setVerifyOpen] = useState(false);
   const [verifyStatus, setVerifyStatus] = useState<ScenarioVerificationStatus>(
     insight.scenarioVerification?.status ?? 'UNVERIFIED'
@@ -206,7 +204,6 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
     [insight, linkedRecs, performanceReport]
   );
 
-  // Render 4:5 (1080 x 1350) Market Insight Infographic on Canvas
   useEffect(() => {
     if (formatTab !== 'infographic') return;
     const canvas = canvasRef.current;
@@ -219,20 +216,18 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
     canvas.width = W;
     canvas.height = H;
 
-    // 1. Background
     ctx.fillStyle = '#F8FAFC';
     ctx.fillRect(0, 0, W, H);
 
-    // 2. Institutional Header Band
     const grad = ctx.createLinearGradient(0, 0, W, 330);
-    grad.addColorStop(0, '#002F57');
-    grad.addColorStop(1, '#005A9C');
+    grad.addColorStop(0, '#0B1F3A');
+    grad.addColorStop(1, '#004E8E');
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, W, 335);
 
     ctx.fillStyle = '#BAE6FD';
     ctx.font = '700 20px "Be Vietnam Pro", Arial, sans-serif';
-    ctx.fillText('HOÀNG DỰ INVESTMENT TRACKER · MARKET INSIGHTS', 64, 60);
+    ctx.fillText('HOÀNG DỰ VBSE · MARKET INSIGHTS', 64, 60);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 28px "Be Vietnam Pro", Arial, sans-serif';
@@ -242,7 +237,6 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       106
     );
 
-    // Headline wrapped cleanly with room for 3 lines
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '800 31px "Be Vietnam Pro", Arial, sans-serif';
     const titleLines = wrapCanvasLines(ctx, insight.title, W - 128, 3);
@@ -258,8 +252,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       302
     );
 
-    // 3. Index Metrics Card
-    drawRoundedRect(ctx, 56, 368, W - 112, 235, 22);
+    drawRoundedRect(ctx, 56, 368, W - 112, 235, 20);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
     ctx.strokeStyle = '#E2E8F0';
@@ -275,19 +268,19 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
         label: 'VN-INDEX',
         val: snap.vnIndex.toFixed(2),
         sub: `${vnSign}${snap.vnIndexChange.toFixed(2)} (${vnSign}${snap.vnIndexChangePct.toFixed(2)}%)`,
-        color: snap.vnIndexChange >= 0 ? '#059669' : '#E11D48',
+        color: snap.vnIndexChange >= 0 ? '#059669' : '#DC2626',
       },
       {
         label: 'VN30',
         val: snap.vn30.toFixed(2),
         sub: `${vn30Sign}${snap.vn30Change.toFixed(2)} (${vn30Sign}${snap.vn30ChangePct.toFixed(2)}%)`,
-        color: snap.vn30Change >= 0 ? '#059669' : '#E11D48',
+        color: snap.vn30Change >= 0 ? '#059669' : '#DC2626',
       },
       {
         label: 'HỖ TRỢ / KHÁNG CỰ',
         val: snap.supportZones,
         sub: `Kháng cự: ${snap.resistanceZones}`,
-        color: '#005A9C',
+        color: '#004E8E',
       },
     ];
 
@@ -326,9 +319,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       ctx.fillText(extraLine, 90, 578);
     }
 
-    // 4. Two Scenarios Cards
     const scenarioW = (W - 136) / 2;
-    // Positive Scenario
     drawRoundedRect(ctx, 56, 630, scenarioW, 290, 20);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
@@ -359,16 +350,15 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
     ctx.font = '700 20px "JetBrains Mono", monospace';
     ctx.fillText(`Mục tiêu: ${insight.positiveScenario.targetZone}`, 84, 892);
 
-    // Negative Scenario
     const negX = 56 + scenarioW + 24;
     drawRoundedRect(ctx, negX, 630, scenarioW, 290, 20);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
-    ctx.strokeStyle = '#FECDD3';
+    ctx.strokeStyle = '#FECACA';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.fillStyle = '#E11D48';
+    ctx.fillStyle = '#DC2626';
     ctx.font = '800 20px "Be Vietnam Pro", Arial, sans-serif';
     ctx.fillText('KỊCH BẢN TIÊU CỰC', negX + 28, 678);
 
@@ -387,19 +377,18 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       3
     ).forEach((line, idx) => ctx.fillText(line, negX + 28, 788 + idx * 28));
 
-    ctx.fillStyle = '#E11D48';
+    ctx.fillStyle = '#DC2626';
     ctx.font = '700 20px "JetBrains Mono", monospace';
     ctx.fillText(`Vùng kiểm định: ${insight.negativeScenario.targetZone}`, negX + 28, 892);
 
-    // 5. Trading Strategy & Linked Tickers Card
-    drawRoundedRect(ctx, 56, 948, W - 112, 254, 22);
+    drawRoundedRect(ctx, 56, 948, W - 112, 254, 20);
     ctx.fillStyle = '#FFFFFF';
     ctx.fill();
     ctx.strokeStyle = '#E2E8F0';
     ctx.lineWidth = 2;
     ctx.stroke();
 
-    ctx.fillStyle = '#005A9C';
+    ctx.fillStyle = '#004E8E';
     ctx.font = '800 21px "Be Vietnam Pro", Arial, sans-serif';
     ctx.fillText('CHIẾN LƯỢC GIAO DỊCH & CỔ PHIẾU LIÊN KẾT', 88, 996);
 
@@ -420,14 +409,13 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
     ctx.font = '700 19px "JetBrains Mono", monospace';
     ctx.fillText(tickerStrip, 88, 1172);
 
-    // 6. Footer Band
-    ctx.fillStyle = '#0F172A';
+    ctx.fillStyle = '#0B1F3A';
     ctx.fillRect(0, H - 110, W, 110);
 
     ctx.fillStyle = '#FFFFFF';
     ctx.font = '700 21px "Be Vietnam Pro", Arial, sans-serif';
     ctx.fillText(
-      `Hoàng Dự Investment Tracker · Tác giả: ${insight.author}`,
+      `Hoàng Dự VBSE · Tác giả: ${insight.author}`,
       64,
       H - 64
     );
@@ -567,12 +555,12 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
 
   return (
     <div className="space-y-5">
-      {/* Top Apple Pill Action Bar */}
+      {/* Top Action Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
         <button
           type="button"
           onClick={onBack}
-          className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-black/[0.06] px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] whitespace-nowrap"
+          className="vbse-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
         >
           <ArrowLeft className="h-4 w-4" />
           Quay lại Góc nhìn thị trường
@@ -582,12 +570,12 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
           <button
             type="button"
             onClick={() => void handleCopy(shareUrl, 'link')}
-            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#007AFF]/10 px-4 py-2 text-xs font-semibold text-[#007AFF] transition-colors hover:bg-[#007AFF]/18 whitespace-nowrap"
+            className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#004E8E]/25 bg-[#EFF6FF] px-3.5 py-1.5 text-xs font-semibold text-[#004E8E] transition-colors hover:bg-[#004E8E] hover:text-white whitespace-nowrap"
           >
             {copiedKey === 'link' ? (
               <>
-                <Check className="h-3.5 w-3.5 text-[#1E8E3E]" />
-                <span className="text-[#1E8E3E]">Đã sao chép link</span>
+                <Check className="h-3.5 w-3.5" />
+                <span>Đã sao chép link</span>
               </>
             ) : (
               <>
@@ -602,15 +590,15 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
               <button
                 type="button"
                 onClick={() => setVerifyOpen((v) => !v)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#007AFF]/12 px-4 py-2 text-xs font-semibold text-[#007AFF] transition-colors hover:bg-[#007AFF]/20 whitespace-nowrap"
+                className="vbse-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
               >
-                <CheckCircle2 className="h-3.5 w-3.5" />
+                <CheckCircle2 className="h-3.5 w-3.5 text-[#004E8E]" />
                 Đối chiếu kịch bản
               </button>
               <button
                 type="button"
                 onClick={() => onEdit(insight)}
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-black/[0.06] px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] whitespace-nowrap"
+                className="vbse-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
               >
                 <Edit3 className="h-3.5 w-3.5" />
                 Chỉnh sửa bản tin
@@ -621,14 +609,14 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                     type="button"
                     disabled={deleting}
                     onClick={handleDeleteClick}
-                    className="min-h-[38px] rounded-full bg-[#FF3B30] px-4 py-2 text-xs font-bold text-white hover:bg-[#D70015] disabled:opacity-50 whitespace-nowrap"
+                    className="min-h-[38px] rounded-lg bg-rose-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50 whitespace-nowrap"
                   >
                     {deleting ? 'Đang xóa...' : 'Xác nhận xóa'}
                   </button>
                   <button
                     type="button"
                     onClick={() => setConfirmDelete(false)}
-                    className="min-h-[38px] rounded-full bg-black/[0.06] px-4 py-2 text-xs font-semibold text-[#1D1D1F] whitespace-nowrap"
+                    className="vbse-btn-secondary min-h-[38px] rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
                   >
                     Hủy
                   </button>
@@ -637,7 +625,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                 <button
                   type="button"
                   onClick={() => setConfirmDelete(true)}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#FF3B30]/12 px-4 py-2 text-xs font-semibold text-[#D70015] hover:bg-[#FF3B30]/20 whitespace-nowrap"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 whitespace-nowrap"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Xóa
@@ -651,87 +639,87 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       {deleteError && (
         <div
           role="alert"
-          className="rounded-2xl bg-[#FF3B30]/10 px-4 py-3 text-xs font-semibold text-[#D70015]"
+          className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700"
         >
           {deleteError}
         </div>
       )}
 
       {/* Header & Data Cutoff Disclosure */}
-      <section className="apple-widget space-y-4 rounded-[24px] p-5 sm:p-6">
-        <div className="flex flex-col gap-1.5 text-xs text-[#6E6E73] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
+      <section className="vbse-card space-y-4 rounded-2xl p-5 sm:p-6">
+        <div className="flex flex-col gap-1.5 text-xs text-slate-500 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-2">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full bg-[#007AFF]/10 px-2.5 py-0.5 text-[11px] font-bold text-[#007AFF]">
+            <span className="rounded-md bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#004E8E]">
               {meta.shortLabel}
             </span>
-            <span className="font-semibold text-[#1D1D1F]">
+            <span className="font-semibold text-slate-700">
               {meta.englishName} ({insight.scheduledWindow})
             </span>
             <span aria-hidden="true">·</span>
             <span>
-              Tác giả: {insight.author}
+              Tác giả: <strong className="text-slate-700">{insight.author}</strong>
               {insight.authorRole ? ` (${insight.authorRole})` : ''}
             </span>
           </div>
 
           <div className="font-mono-num flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-            <span className="inline-flex items-center gap-1 text-[#6E6E73]">
-              <Calendar className="h-3.5 w-3.5 text-[#86868B]" />
+            <span className="inline-flex items-center gap-1 text-slate-500">
+              <Calendar className="h-3.5 w-3.5 text-slate-400" />
               Phiên {formatInsightSessionDate(insight.sessionDate)}
             </span>
-            <span className="inline-flex items-center gap-1 font-semibold text-[#1D1D1F]">
-              <Clock className="h-3.5 w-3.5 text-[#007AFF]" />
+            <span className="inline-flex items-center gap-1 font-semibold text-[#0F172A]">
+              <Clock className="h-3.5 w-3.5 text-[#004E8E]" />
               Chốt dữ liệu: {insight.dataCutoffTime}
             </span>
           </div>
         </div>
 
-        <h1 className="font-display text-xl leading-snug font-extrabold tracking-tight text-[#1D1D1F] sm:text-2xl">
+        <h1 className="font-display text-xl leading-snug font-extrabold tracking-tight text-[#0F172A] sm:text-2xl">
           {insight.title}
         </h1>
-        <p className="text-sm leading-relaxed text-[#6E6E73] sm:text-[15px]">{insight.summary}</p>
+        <p className="text-sm leading-relaxed text-slate-600 sm:text-[15px]">{insight.summary}</p>
 
         {/* Source & Session Tag Disclosure */}
         <div
-          className={`flex flex-wrap items-center justify-between gap-2 rounded-2xl px-4 py-3 text-xs leading-relaxed ${
+          className={`flex flex-wrap items-center justify-between gap-2 rounded-xl border px-4 py-3 text-xs leading-relaxed ${
             insight.dataSessionTag === 'TRONG_PHIEN'
-              ? 'bg-[#FF9500]/12 text-[#9A3412]'
-              : 'bg-[#F5F5F7] text-[#6E6E73]'
+              ? 'border-amber-200 bg-amber-50/70 text-amber-900'
+              : 'border-slate-200/80 bg-slate-50/70 text-slate-600'
           }`}
         >
           <div className="flex items-start gap-2 font-medium sm:items-center">
             {insight.dataSessionTag === 'TRONG_PHIEN' ? (
-              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-[#FF9500] sm:mt-0" />
+              <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 sm:mt-0" />
             ) : (
-              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#007AFF] sm:mt-0" />
+              <Clock className="mt-0.5 h-4 w-4 shrink-0 text-[#004E8E] sm:mt-0" />
             )}
             <span>
               {DATA_SESSION_TAG_LABELS[insight.dataSessionTag]} — Chốt lúc{' '}
-              <strong className="font-mono-num text-[#1D1D1F]">{insight.dataCutoffTime}</strong>
+              <strong className="font-mono-num text-[#0F172A]">{insight.dataCutoffTime}</strong>
               {insight.dataSessionTag === 'TRONG_PHIEN'
                 ? ' (Không dùng số liệu tạm tính trong phiên làm kết quả đóng cửa).'
                 : ''}
             </span>
           </div>
-          <span className="font-mono-num font-semibold text-[#1D1D1F]">
+          <span className="font-mono-num font-semibold text-[#0F172A]">
             Nguồn: {insight.dataSource}
           </span>
         </div>
 
-        {/* Multi-Format Apple Segmented Control */}
-        <div className="border-t border-black/[0.06] pt-4">
+        {/* Multi-Format Segmented Control */}
+        <div className="border-t border-slate-100 pt-4">
           <div className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-            <span className="text-[11px] font-bold tracking-wider text-[#86868B] uppercase">
+            <span className="text-[11px] font-bold tracking-wider text-slate-400 uppercase">
               Định dạng xuất bản
             </span>
-            <div className="no-scrollbar inline-flex w-full items-center gap-0.5 overflow-x-auto rounded-[12px] bg-[#F2F2F7] p-1 lg:w-fit">
+            <div className="vbse-segmented no-scrollbar inline-flex w-full items-center gap-0.5 overflow-x-auto rounded-xl p-1 lg:w-fit">
               <button
                 type="button"
                 onClick={() => setFormatTab('article')}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
                   formatTab === 'article'
-                    ? 'bg-white text-[#1D1D1F] shadow-xs'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-white text-[#004E8E] shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <FileText className="h-3.5 w-3.5" />
@@ -740,10 +728,10 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
               <button
                 type="button"
                 onClick={() => setFormatTab('social')}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
                   formatTab === 'social'
-                    ? 'bg-white text-[#1D1D1F] shadow-xs'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-white text-[#004E8E] shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Share2 className="h-3.5 w-3.5" />
@@ -752,10 +740,10 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
               <button
                 type="button"
                 onClick={() => setFormatTab('infographic')}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
                   formatTab === 'infographic'
-                    ? 'bg-white text-[#1D1D1F] shadow-xs'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-white text-[#004E8E] shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <ImageIcon className="h-3.5 w-3.5" />
@@ -764,10 +752,10 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
               <button
                 type="button"
                 onClick={() => setFormatTab('video')}
-                className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-all ${
                   formatTab === 'video'
-                    ? 'bg-white text-[#1D1D1F] shadow-xs'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-white text-[#004E8E] shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <Video className="h-3.5 w-3.5" />
@@ -782,22 +770,20 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       {isAdmin && verifyOpen && (
         <form
           onSubmit={handleSaveVerification}
-          className="apple-widget space-y-4 rounded-[24px] p-5 ring-1 ring-[#007AFF]/20 sm:p-6"
+          className="vbse-card space-y-4 rounded-2xl border-[#004E8E]/30 p-5 sm:p-6"
         >
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-display text-base font-bold text-[#1D1D1F]">
-                Cập nhật đối chiếu Kịch bản thị trường (Market Scenario Tracker)
-              </h2>
-              <p className="mt-0.5 text-xs leading-relaxed text-[#86868B]">
-                Nhập số liệu đóng cửa thực tế và tóm tắt diễn biến. Nếu thiếu số liệu thực tế, hệ thống giữ nguyên trạng thái Chưa xác minh.
-              </p>
-            </div>
+          <div>
+            <h2 className="font-display text-base font-bold text-[#0F172A]">
+              Cập nhật đối chiếu Kịch bản thị trường (Market Scenario Tracker)
+            </h2>
+            <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+              Nhập số liệu đóng cửa thực tế và tóm tắt diễn biến. Nếu thiếu số liệu thực tế, hệ thống giữ nguyên trạng thái Chưa xác minh.
+            </p>
           </div>
 
           <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-3 sm:gap-4">
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Kết quả đối chiếu
               </label>
               <select
@@ -805,7 +791,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                 onChange={(e) =>
                   setVerifyStatus(e.target.value as ScenarioVerificationStatus)
                 }
-                className="min-h-[44px] w-full rounded-2xl border-0 bg-[#F5F5F7] px-3.5 py-2 text-base font-semibold text-[#1D1D1F] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30 focus:outline-none sm:text-sm"
+                className="fin-input min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-semibold text-[#0F172A] focus:outline-none"
               >
                 <option value="UNVERIFIED">Chưa xác minh</option>
                 <option value="POSITIVE_HIT">Khớp kịch bản tích cực</option>
@@ -815,7 +801,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 VN-Index đóng cửa thực tế
               </label>
               <input
@@ -824,12 +810,12 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                 value={actualCloseInput}
                 onChange={(e) => setActualCloseInput(e.target.value)}
                 placeholder="VD: 1276.40"
-                className="font-mono-num min-h-[44px] w-full rounded-2xl border-0 bg-[#F5F5F7] px-3.5 py-2 text-base text-[#1D1D1F] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30 focus:outline-none sm:text-sm"
+                className="fin-input font-mono-num min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0F172A] focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
                 Biến động thực tế (%)
               </label>
               <input
@@ -838,13 +824,13 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                 value={actualPctInput}
                 onChange={(e) => setActualPctInput(e.target.value)}
                 placeholder="VD: +0.63"
-                className="font-mono-num min-h-[44px] w-full rounded-2xl border-0 bg-[#F5F5F7] px-3.5 py-2 text-base text-[#1D1D1F] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30 focus:outline-none sm:text-sm"
+                className="fin-input font-mono-num min-h-[42px] w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-[#0F172A] focus:outline-none"
               />
             </div>
           </div>
 
           <div>
-            <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+            <label className="mb-1.5 block text-xs font-semibold text-slate-700">
               Diễn biến đối chiếu thực tế
             </label>
             <textarea
@@ -852,7 +838,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
               value={actualSummaryInput}
               onChange={(e) => setActualSummaryInput(e.target.value)}
               placeholder="Ghi chú lại thực tế thị trường cuối phiên (ít nhất 6 ký tự để xác minh)..."
-              className="w-full rounded-2xl border-0 bg-[#F5F5F7] px-3.5 py-2.5 text-base leading-relaxed text-[#1D1D1F] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30 focus:outline-none sm:text-sm"
+              className="fin-input w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm leading-relaxed text-[#0F172A] focus:outline-none"
             />
           </div>
 
@@ -860,14 +846,14 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             <button
               type="button"
               onClick={() => setVerifyOpen(false)}
-              className="min-h-[40px] rounded-full bg-black/[0.06] px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1]"
+              className="vbse-btn-secondary min-h-[38px] rounded-lg px-4 py-1.5 text-xs font-semibold"
             >
               Đóng
             </button>
             <button
               type="submit"
               disabled={savingVerify}
-              className="min-h-[40px] rounded-full bg-[#007AFF] px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0066D6] disabled:opacity-50"
+              className="vbse-btn-primary min-h-[38px] rounded-lg px-4 py-1.5 text-xs font-semibold disabled:opacity-50"
             >
               {savingVerify ? 'Đang lưu...' : 'Lưu đối chiếu kịch bản'}
             </button>
@@ -878,16 +864,16 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       {/* TAB 1: FULL WEBSITE ARTICLE */}
       {formatTab === 'article' && (
         <div className="space-y-5">
-          {/* Index Snapshot Apple Bento Strip */}
-          <section className="apple-widget grid grid-cols-2 divide-y divide-black/[0.06] overflow-hidden rounded-[24px] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+          {/* Index Snapshot Bento Strip */}
+          <section className="vbse-card grid grid-cols-2 divide-y divide-slate-200/80 overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-x sm:divide-y-0">
             <div className="p-4 sm:p-5">
-              <div className="text-[11px] font-semibold text-[#86868B]">VN-Index</div>
-              <div className="font-mono-num mt-1 text-xl font-extrabold text-[#1D1D1F] sm:text-2xl">
+              <div className="text-[11px] font-semibold text-slate-500">VN-Index</div>
+              <div className="font-mono-num mt-1 text-xl font-extrabold text-[#0F172A] sm:text-2xl">
                 {snap.vnIndex.toFixed(2)}
               </div>
               <div
                 className={`font-mono-num mt-1 text-xs font-bold ${
-                  vnUp ? 'text-[#1E8E3E]' : 'text-[#D70015]'
+                  vnUp ? 'text-emerald-700' : 'text-rose-600'
                 }`}
               >
                 {vnUp ? '+' : ''}
@@ -897,13 +883,13 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             </div>
 
             <div className="p-4 sm:p-5">
-              <div className="text-[11px] font-semibold text-[#86868B]">VN30</div>
-              <div className="font-mono-num mt-1 text-xl font-extrabold text-[#1D1D1F] sm:text-2xl">
+              <div className="text-[11px] font-semibold text-slate-500">VN30</div>
+              <div className="font-mono-num mt-1 text-xl font-extrabold text-[#0F172A] sm:text-2xl">
                 {snap.vn30.toFixed(2)}
               </div>
               <div
                 className={`font-mono-num mt-1 text-xs font-bold ${
-                  vn30Up ? 'text-[#1E8E3E]' : 'text-[#D70015]'
+                  vn30Up ? 'text-emerald-700' : 'text-rose-600'
                 }`}
               >
                 {vn30Up ? '+' : ''}
@@ -913,15 +899,15 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             </div>
 
             <div className="p-4 sm:p-5">
-              <div className="text-[11px] font-semibold text-[#86868B]">
+              <div className="text-[11px] font-semibold text-slate-500">
                 Thanh khoản &amp; Khối ngoại
               </div>
-              <div className="font-mono-num mt-1 text-lg font-extrabold text-[#1D1D1F]">
+              <div className="font-mono-num mt-1 text-lg font-extrabold text-[#0F172A]">
                 {typeof snap.totalLiquidityBillionVnd === 'number'
                   ? `${snap.totalLiquidityBillionVnd.toLocaleString('vi-VN')} tỷ`
                   : 'Chưa ghi nhận'}
               </div>
-              <div className="font-mono-num mt-1 text-xs text-[#6E6E73]">
+              <div className="font-mono-num mt-1 text-xs text-slate-500">
                 {typeof snap.foreignNetBillionVnd === 'number'
                   ? `Khối ngoại: ${snap.foreignNetBillionVnd >= 0 ? '+' : ''}${snap.foreignNetBillionVnd.toLocaleString('vi-VN')} tỷ`
                   : 'Độ rộng: Theo dõi đầu phiên'}
@@ -929,27 +915,27 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             </div>
 
             <div className="p-4 sm:p-5">
-              <div className="text-[11px] font-semibold text-[#86868B]">
+              <div className="text-[11px] font-semibold text-slate-500">
                 Hỗ trợ / Kháng cự
               </div>
-              <div className="font-mono-num mt-1 text-sm font-extrabold text-[#007AFF] sm:text-base">
+              <div className="font-mono-num mt-1 text-sm font-extrabold text-[#004E8E] sm:text-base">
                 HT: {snap.supportZones}
               </div>
-              <div className="font-mono-num mt-1 text-xs font-bold text-[#1D1D1F]">
+              <div className="font-mono-num mt-1 text-xs font-bold text-[#0F172A]">
                 KC: {snap.resistanceZones}
               </div>
             </div>
           </section>
 
           {/* Scenarios Tracker Section */}
-          <section className="apple-widget space-y-4 rounded-[24px] p-5 sm:p-6">
+          <section className="vbse-card space-y-4 rounded-2xl p-5 sm:p-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h2 className="font-display text-[17px] font-bold tracking-tight text-[#1D1D1F]">
+                <h2 className="font-display text-base font-bold tracking-tight text-[#0F172A]">
                   Kịch bản thị trường &amp; Đối chiếu thực tế
                 </h2>
                 {isAdmin && (
-                  <p className="mt-0.5 text-xs text-[#86868B]">
+                  <p className="mt-0.5 text-xs text-slate-500">
                     Hai kịch bản hành động theo điều kiện kích hoạt rõ ràng.
                   </p>
                 )}
@@ -957,12 +943,12 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
               <span
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
                   svStatus === 'POSITIVE_HIT'
-                    ? 'bg-[#34C759]/14 text-[#1E8E3E]'
+                    ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
                     : svStatus === 'NEGATIVE_HIT'
-                      ? 'bg-[#FF3B30]/14 text-[#D70015]'
+                      ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20'
                       : svStatus === 'NEUTRAL'
-                        ? 'bg-[#FF9500]/14 text-[#C93400]'
-                        : 'bg-black/[0.06] text-[#6E6E73]'
+                        ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-500/25'
+                        : 'bg-slate-100 text-slate-600'
                 }`}
               >
                 {svStatus === 'UNVERIFIED' ? (
@@ -974,43 +960,43 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
               </span>
             </div>
 
-            <div className="grid grid-cols-1 gap-3.5 md:grid-cols-2">
-              <div className="space-y-2 rounded-2xl bg-[#34C759]/10 p-4">
-                <div className="text-[11px] font-bold tracking-wider text-[#1E8E3E] uppercase">
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+              <div className="space-y-2 rounded-xl border border-emerald-200 border-l-4 border-l-emerald-600 bg-emerald-50/35 p-4">
+                <div className="text-[11px] font-bold tracking-wider text-emerald-800 uppercase">
                   Kịch bản tích cực
                 </div>
-                <div className="text-sm font-bold text-[#1D1D1F]">
+                <div className="text-sm font-bold text-[#0F172A]">
                   {insight.positiveScenario.title}
                 </div>
-                <div className="text-sm leading-relaxed text-[#1D1D1F]/85">
-                  <span className="font-semibold">Điều kiện: </span>
+                <div className="text-sm leading-relaxed text-slate-700">
+                  <span className="font-semibold text-[#0F172A]">Điều kiện: </span>
                   {insight.positiveScenario.triggerCondition}
                 </div>
-                <div className="font-mono-num text-xs font-bold text-[#1E8E3E]">
+                <div className="font-mono-num text-xs font-bold text-emerald-700">
                   Vùng mục tiêu: {insight.positiveScenario.targetZone}
                 </div>
-                <div className="text-sm leading-relaxed text-[#6E6E73]">
-                  <span className="font-semibold text-[#1D1D1F]">Hành động: </span>
+                <div className="text-sm leading-relaxed text-slate-600">
+                  <span className="font-semibold text-[#0F172A]">Hành động: </span>
                   {insight.positiveScenario.actionPlan}
                 </div>
               </div>
 
-              <div className="space-y-2 rounded-2xl bg-[#FF3B30]/10 p-4">
-                <div className="text-[11px] font-bold tracking-wider text-[#D70015] uppercase">
+              <div className="space-y-2 rounded-xl border border-rose-200 border-l-4 border-l-rose-600 bg-rose-50/35 p-4">
+                <div className="text-[11px] font-bold tracking-wider text-rose-800 uppercase">
                   Kịch bản tiêu cực
                 </div>
-                <div className="text-sm font-bold text-[#1D1D1F]">
+                <div className="text-sm font-bold text-[#0F172A]">
                   {insight.negativeScenario.title}
                 </div>
-                <div className="text-sm leading-relaxed text-[#1D1D1F]/85">
-                  <span className="font-semibold">Điều kiện: </span>
+                <div className="text-sm leading-relaxed text-slate-700">
+                  <span className="font-semibold text-[#0F172A]">Điều kiện: </span>
                   {insight.negativeScenario.triggerCondition}
                 </div>
-                <div className="font-mono-num text-xs font-bold text-[#D70015]">
+                <div className="font-mono-num text-xs font-bold text-rose-600">
                   Vùng kiểm định: {insight.negativeScenario.targetZone}
                 </div>
-                <div className="text-sm leading-relaxed text-[#6E6E73]">
-                  <span className="font-semibold text-[#1D1D1F]">Hành động: </span>
+                <div className="text-sm leading-relaxed text-slate-600">
+                  <span className="font-semibold text-[#0F172A]">Hành động: </span>
                   {insight.negativeScenario.actionPlan}
                 </div>
               </div>
@@ -1018,8 +1004,8 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
 
             {insight.scenarioVerification?.status !== 'UNVERIFIED' &&
               insight.scenarioVerification?.actualSummary && (
-                <div className="space-y-1 rounded-2xl bg-[#F5F5F7] p-4 text-sm leading-relaxed text-[#1D1D1F]">
-                  <div className="font-bold text-[#1D1D1F]">
+                <div className="space-y-1 rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 text-sm leading-relaxed text-[#0F172A]">
+                  <div className="font-bold text-[#0F172A]">
                     Kết quả đối chiếu thực tế
                     {typeof insight.scenarioVerification.actualCloseIndex === 'number'
                       ? ` · VN-Index đóng cửa ${insight.scenarioVerification.actualCloseIndex.toFixed(2)}`
@@ -1028,12 +1014,12 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                       ? ` (${insight.scenarioVerification.actualIndexChangePct >= 0 ? '+' : ''}${insight.scenarioVerification.actualIndexChangePct.toFixed(2)}%)`
                       : ''}
                   </div>
-                  <p className="text-[#6E6E73]">{insight.scenarioVerification.actualSummary}</p>
+                  <p className="text-slate-600">{insight.scenarioVerification.actualSummary}</p>
                 </div>
               )}
           </section>
 
-          {/* Dynamic Matrix Narrative Sections */}
+          {/* Dynamic Narrative Sections */}
           <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             {narrativeSections
               .filter(
@@ -1042,11 +1028,11 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                   sec.content.trim().length > 0
               )
               .map((sec) => (
-                <div key={sec.key} className="apple-widget space-y-2 rounded-[24px] p-5">
-                  <h3 className="font-display text-[15px] font-bold text-[#007AFF]">
+                <div key={sec.key} className="vbse-card space-y-2 rounded-2xl p-5">
+                  <h3 className="font-display text-sm font-bold tracking-wide text-[#004E8E] uppercase">
                     {sec.title}
                   </h3>
-                  <p className="whitespace-pre-line text-sm leading-relaxed text-[#1D1D1F] sm:text-[15px]">
+                  <p className="whitespace-pre-line text-sm leading-relaxed text-[#0F172A] sm:text-[15px]">
                     {sec.content}
                   </p>
                 </div>
@@ -1055,68 +1041,66 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
 
           {/* Weekly Recommendation Performance Auto-Summary */}
           {isSectionEnabledForType(insight.type, 'recommendationPerformance') && (
-            <section className="apple-widget space-y-4 rounded-[24px] p-5 sm:p-6">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <div>
-                  <h2 className="font-display text-[17px] font-bold tracking-tight text-[#1D1D1F]">
-                    Thống kê hiệu suất khuyến nghị
-                  </h2>
-                  {isAdmin && (
-                    <p className="mt-0.5 text-xs leading-relaxed text-[#86868B]">
-                      Dữ liệu tổng hợp trực tiếp từ các khuyến nghị cổ phiếu trên Hoàng Dự Investment Tracker.
-                    </p>
-                  )}
-                </div>
+            <section className="vbse-card space-y-4 rounded-2xl p-5 sm:p-6">
+              <div>
+                <h2 className="font-display text-base font-bold tracking-tight text-[#0F172A]">
+                  Thống kê hiệu suất khuyến nghị
+                </h2>
+                {isAdmin && (
+                  <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                    Dữ liệu tổng hợp trực tiếp từ danh mục khuyến nghị Hoàng Dự VBSE.
+                  </p>
+                )}
               </div>
 
-              <div className="grid grid-cols-2 divide-y divide-black/[0.06] overflow-hidden rounded-2xl bg-[#F5F5F7] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+              <div className="grid grid-cols-2 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
                 <div className="p-4">
-                  <div className="text-[11px] font-semibold text-[#86868B]">
+                  <div className="text-[11px] font-semibold text-slate-500">
                     Tổng khuyến nghị
                   </div>
-                  <div className="font-mono-num mt-1 text-xl font-extrabold text-[#1D1D1F]">
+                  <div className="font-mono-num mt-1 text-xl font-extrabold text-[#0F172A]">
                     {performanceReport.overview.total}
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[#86868B]">
+                  <div className="mt-0.5 text-[11px] text-slate-500">
                     {performanceReport.overview.open} đang mở · {performanceReport.overview.targetHit} đạt mục tiêu
                   </div>
                 </div>
 
                 <div className="p-4">
-                  <div className="text-[11px] font-semibold text-[#86868B]">
+                  <div className="text-[11px] font-semibold text-slate-500">
                     Tỷ lệ thành công
                   </div>
-                  <div className="font-mono-num mt-1 text-xl font-extrabold text-[#1E8E3E]">
+                  <div className="font-mono-num mt-1 text-xl font-extrabold text-emerald-700">
                     {performanceReport.overview.winRatePct.toFixed(1)}%
                   </div>
                   {isAdmin && (
-                    <div className="mt-0.5 text-[11px] text-[#86868B]">
+                    <div className="mt-0.5 text-[11px] text-slate-500">
                       Trên các vị thế đã đóng
                     </div>
                   )}
                 </div>
 
                 <div className="p-4">
-                  <div className="text-[11px] font-semibold text-[#86868B]">
+                  <div className="text-[11px] font-semibold text-slate-500">
                     Lợi nhuận trung bình
                   </div>
-                  <div className="font-mono-num mt-1 text-xl font-extrabold text-[#007AFF]">
+                  <div className="font-mono-num mt-1 text-xl font-extrabold text-[#004E8E]">
                     {performanceReport.overview.avgReturnPct >= 0 ? '+' : ''}
                     {performanceReport.overview.avgReturnPct.toFixed(2)}%
                   </div>
-                  <div className="mt-0.5 text-[11px] text-[#86868B]">
+                  <div className="mt-0.5 text-[11px] text-slate-500">
                     Payoff: {performanceReport.overview.payoffRatio.toFixed(2)}x
                   </div>
                 </div>
 
                 <div className="p-4">
-                  <div className="text-[11px] font-semibold text-[#86868B]">
+                  <div className="text-[11px] font-semibold text-slate-500">
                     Mã nổi bật nhất
                   </div>
-                  <div className="font-mono-num mt-1 text-xl font-extrabold text-[#1D1D1F]">
+                  <div className="font-mono-num mt-1 text-xl font-extrabold text-[#0F172A]">
                     {performanceReport.overview.bestTicker ?? '—'}
                   </div>
-                  <div className="font-mono-num mt-0.5 text-xs font-bold text-[#1E8E3E]">
+                  <div className="font-mono-num mt-0.5 text-xs font-bold text-emerald-700">
                     {performanceReport.overview.bestReturnPct !== null
                       ? `+${performanceReport.overview.bestReturnPct.toFixed(2)}%`
                       : ''}
@@ -1125,33 +1109,31 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
               </div>
 
               {insight.weeklyPerformanceNote && (
-                <p className="text-[15px] leading-relaxed text-[#1D1D1F]">
+                <p className="text-[15px] leading-relaxed text-[#0F172A]">
                   {insight.weeklyPerformanceNote}
                 </p>
               )}
             </section>
           )}
 
-          {/* Recommendation Link: Live Connected Stock Recommendations */}
-          <section className="apple-widget space-y-4 rounded-[24px] p-5 sm:p-6">
-            <div className="flex items-center justify-between gap-2">
-              <div>
-                <h2 className="font-display flex items-center gap-2 text-[17px] font-bold tracking-tight text-[#1D1D1F]">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#007AFF]/12 text-[#007AFF]">
-                    <Layers className="h-3.5 w-3.5" />
-                  </span>
-                  Cổ phiếu khuyến nghị được liên kết trực tiếp
-                </h2>
-                {isAdmin && (
-                  <p className="mt-1 text-xs leading-relaxed text-[#86868B]">
-                    Giá hiện tại, vùng mua, mục tiêu và cắt lỗ được đồng bộ tự động từ danh sách Khuyến nghị — nhấn vào mã để xem biểu đồ &amp; luận điểm đầy đủ.
-                  </p>
-                )}
-              </div>
+          {/* Connected Stock Recommendations */}
+          <section className="vbse-card space-y-4 rounded-2xl p-5 sm:p-6">
+            <div>
+              <h2 className="font-display flex items-center gap-2 text-base font-bold tracking-tight text-[#0F172A]">
+                <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#004E8E]">
+                  <Layers className="h-3.5 w-3.5" />
+                </span>
+                Cổ phiếu khuyến nghị liên kết trực tiếp
+              </h2>
+              {isAdmin && (
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">
+                  Giá hiện tại, vùng mua, mục tiêu và cắt lỗ được đồng bộ tự động từ danh sách Khuyến nghị.
+                </p>
+              )}
             </div>
 
             {linkedRecs.length === 0 ? (
-              <div className="rounded-2xl bg-[#F5F5F7] p-4 text-sm text-[#86868B]">
+              <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 text-sm text-slate-500">
                 Bản tin này chưa gắn mã cổ phiếu khuyến nghị cụ thể.
               </div>
             ) : (
@@ -1167,39 +1149,39 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                       key={rec.id}
                       type="button"
                       onClick={() => onSelectRecommendation(rec)}
-                      className="min-h-[44px] rounded-2xl bg-[#F5F5F7] p-4 text-left transition-all hover:bg-[#ECECF0]"
+                      className="min-h-[44px] rounded-xl border border-slate-200/80 bg-slate-50/60 p-4 text-left transition-all hover:border-[#004E8E]/35 hover:bg-white"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-display text-base font-extrabold text-[#1D1D1F]">
+                            <span className="font-display text-base font-extrabold text-[#0F172A]">
                               {rec.ticker}
                             </span>
                             <span
-                              className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                              className={`rounded px-2 py-0.5 text-[11px] font-bold ${
                                 rec.action === 'MUA'
-                                  ? 'bg-[#34C759]/14 text-[#1E8E3E]'
-                                  : 'bg-[#FF3B30]/14 text-[#D70015]'
+                                  ? 'bg-emerald-50 text-emerald-700'
+                                  : 'bg-rose-50 text-rose-700'
                               }`}
                             >
                               {rec.action}
                             </span>
                           </div>
-                          <div className="mt-0.5 line-clamp-1 text-xs text-[#86868B]">
+                          <div className="mt-0.5 line-clamp-1 text-xs text-slate-500">
                             {rec.companyName}
                           </div>
                         </div>
-                        <ArrowUpRight className="h-4 w-4 shrink-0 text-[#86868B]" />
+                        <ArrowUpRight className="h-4 w-4 shrink-0 text-slate-400" />
                       </div>
 
-                      <div className="font-mono-num mt-3 grid grid-cols-2 gap-2.5 border-t border-black/[0.06] pt-3 text-xs">
+                      <div className="font-mono-num mt-3 grid grid-cols-2 gap-2.5 border-t border-slate-200/70 pt-3 text-xs">
                         <div>
-                          <div className="text-[11px] text-[#86868B]">Hiện tại</div>
-                          <div className="font-bold text-[#1D1D1F]">
+                          <div className="text-[11px] text-slate-500">Hiện tại</div>
+                          <div className="font-bold text-[#0F172A]">
                             {rec.currentPrice.toFixed(2)}{' '}
                             <span
                               className={
-                                ret >= 0 ? 'text-[#1E8E3E]' : 'text-[#D70015]'
+                                ret >= 0 ? 'text-emerald-700' : 'text-rose-600'
                               }
                             >
                               ({ret >= 0 ? '+' : ''}
@@ -1208,20 +1190,20 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#86868B]">Trạng thái</div>
-                          <div className="font-bold text-[#007AFF]">
+                          <div className="text-[11px] text-slate-500">Trạng thái</div>
+                          <div className="font-bold text-[#004E8E]">
                             {formatStatusLabel(rec.status)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#86868B]">Mục tiêu</div>
-                          <div className="font-bold text-[#1E8E3E]">
+                          <div className="text-[11px] text-slate-500">Mục tiêu</div>
+                          <div className="font-bold text-emerald-700">
                             {rec.targetPrice.toFixed(2)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-[11px] text-[#86868B]">Cắt lỗ</div>
-                          <div className="font-bold text-[#D70015]">
+                          <div className="text-[11px] text-slate-500">Cắt lỗ</div>
+                          <div className="font-bold text-rose-600">
                             {rec.stopLossPrice.toFixed(2)}
                           </div>
                         </div>
@@ -1237,14 +1219,14 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
 
       {/* TAB 2: FACEBOOK / ZALO SUMMARY */}
       {formatTab === 'social' && (
-        <section className="apple-widget space-y-4 rounded-[24px] p-5 sm:p-6">
+        <section className="vbse-card space-y-4 rounded-2xl p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-[17px] font-bold tracking-tight text-[#1D1D1F]">
+              <h2 className="font-display text-base font-bold tracking-tight text-[#0F172A]">
                 Bản tóm tắt đăng Facebook / Zalo
               </h2>
               {isAdmin && (
-                <p className="mt-0.5 text-xs leading-relaxed text-[#86868B]">
+                <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
                   Định dạng sẵn cấu trúc rõ ràng kèm mốc thời gian chốt số liệu, nguồn dữ liệu và cổ phiếu liên kết.
                 </p>
               )}
@@ -1252,7 +1234,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             <button
               type="button"
               onClick={() => void handleCopy(socialPostWithLink, 'social')}
-              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full bg-[#007AFF] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0066D6] whitespace-nowrap sm:w-auto"
+              className="vbse-btn-primary inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap sm:w-auto"
             >
               {copiedKey === 'social' ? (
                 <>
@@ -1268,19 +1250,19 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             </button>
           </div>
 
-          <div className="flex flex-col gap-2 rounded-2xl bg-[#007AFF]/[0.06] p-3.5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col gap-2 rounded-xl border border-[#004E8E]/20 bg-[#EFF6FF]/60 p-3.5 sm:flex-row sm:items-center sm:justify-between">
             <div className="min-w-0">
-              <div className="text-[11px] font-bold tracking-wider text-[#007AFF] uppercase">
+              <div className="text-[11px] font-bold tracking-wider text-[#004E8E] uppercase">
                 Đường link chia sẻ trực tiếp bài viết
               </div>
-              <div className="font-mono-num mt-0.5 truncate text-xs font-semibold text-[#1D1D1F]">
+              <div className="font-mono-num mt-0.5 truncate text-xs font-semibold text-[#0F172A]">
                 {shareUrl}
               </div>
             </div>
             <button
               type="button"
               onClick={() => void handleCopy(shareUrl, 'link')}
-              className="inline-flex min-h-[36px] shrink-0 items-center justify-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-xs font-semibold text-[#007AFF] shadow-xs ring-1 ring-black/[0.06] transition-colors hover:bg-[#007AFF] hover:text-white whitespace-nowrap"
+              className="inline-flex min-h-[34px] shrink-0 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-[#004E8E] shadow-2xs transition-colors hover:bg-[#004E8E] hover:text-white whitespace-nowrap"
             >
               {copiedKey === 'link' ? (
                 <>
@@ -1296,7 +1278,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             </button>
           </div>
 
-          <pre className="whitespace-pre-wrap rounded-2xl bg-[#F5F5F7] p-4 font-sans text-[15px] leading-relaxed text-[#1D1D1F] sm:p-5 sm:text-sm">
+          <pre className="whitespace-pre-wrap rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 font-sans text-[15px] leading-relaxed text-[#0F172A] sm:p-5 sm:text-sm">
             {socialPostWithLink}
           </pre>
         </section>
@@ -1305,29 +1287,29 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       {/* TAB 3: INFOGRAPHIC 4:5 (1080 x 1350) */}
       {formatTab === 'infographic' && (
         <section className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:gap-6">
-          <div className="apple-widget space-y-4 rounded-[24px] p-5 sm:p-6 lg:col-span-4">
-            <h2 className="font-display text-[17px] font-bold tracking-tight text-[#1D1D1F]">
+          <div className="vbse-card space-y-4 rounded-2xl p-5 sm:p-6 lg:col-span-4">
+            <h2 className="font-display text-base font-bold tracking-tight text-[#0F172A]">
               Xuất Infographic 4:5 (1080 × 1350)
             </h2>
             {isAdmin && (
-              <p className="text-sm leading-relaxed text-[#6E6E73] sm:text-xs">
+              <p className="text-sm leading-relaxed text-slate-600 sm:text-xs">
                 Tự động trình bày điểm số VN-Index, VN30, vùng hỗ trợ/kháng cự, hai kịch bản, chiến lược và cổ phiếu liên kết theo chuẩn tỷ lệ chia sẻ trên Facebook và Zalo.
               </p>
             )}
-            <div className="divide-y divide-black/[0.06] overflow-hidden rounded-2xl bg-[#F5F5F7] text-xs">
+            <div className="divide-y divide-slate-200/70 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 text-xs">
               <div className="flex items-center justify-between gap-2 px-4 py-3">
-                <span className="text-[#6E6E73]">Thời điểm chốt</span>
-                <strong className="font-mono-num text-[#1D1D1F]">
+                <span className="text-slate-600">Thời điểm chốt</span>
+                <strong className="font-mono-num text-[#0F172A]">
                   {insight.dataCutoffTime}
                 </strong>
               </div>
               <div className="flex items-center justify-between gap-2 px-4 py-3">
-                <span className="text-[#6E6E73]">Nguồn dữ liệu</span>
-                <strong className="text-right text-[#1D1D1F]">{insight.dataSource}</strong>
+                <span className="text-slate-600">Nguồn dữ liệu</span>
+                <strong className="text-right text-[#0F172A]">{insight.dataSource}</strong>
               </div>
               <div className="flex items-center justify-between gap-2 px-4 py-3">
-                <span className="text-[#6E6E73]">Kích thước PNG</span>
-                <strong className="font-mono-num text-[#1D1D1F]">
+                <span className="text-slate-600">Kích thước PNG</span>
+                <strong className="font-mono-num text-[#0F172A]">
                   1080 × 1350 px
                 </strong>
               </div>
@@ -1335,18 +1317,18 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             <button
               type="button"
               onClick={handleDownloadInfographic}
-              className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-full bg-[#007AFF] px-4 py-3 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0066D6]"
+              className="vbse-btn-primary inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-lg px-4 py-2.5 text-xs font-semibold"
             >
               <Download className="h-4 w-4" />
               Tải xuống ảnh Infographic PNG
             </button>
           </div>
 
-          <div className="apple-widget flex items-center justify-center rounded-[24px] p-4 sm:p-6 lg:col-span-8">
+          <div className="vbse-card flex items-center justify-center rounded-2xl bg-slate-50/50 p-4 sm:p-6 lg:col-span-8">
             <canvas
               ref={canvasRef}
               data-testid="market-insight-infographic-canvas"
-              className="h-auto max-h-[680px] w-full max-w-[540px] rounded-2xl bg-white shadow-[0_12px_36px_rgba(0,0,0,0.12)] ring-1 ring-black/[0.06]"
+              className="h-auto max-h-[680px] w-full max-w-[540px] rounded-xl bg-white shadow-lg ring-1 ring-slate-200"
             />
           </div>
         </section>
@@ -1354,16 +1336,16 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
 
       {/* TAB 4: 60-90s VIDEO VOICEOVER SCRIPT */}
       {formatTab === 'video' && (
-        <section className="apple-widget space-y-4 rounded-[24px] p-5 sm:p-6">
+        <section className="vbse-card space-y-4 rounded-2xl p-5 sm:p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <h2 className="font-display text-[17px] font-bold tracking-tight text-[#1D1D1F]">
+              <h2 className="font-display text-base font-bold tracking-tight text-[#0F172A]">
                 Kịch bản lời đọc Video ngắn (60–90 giây)
               </h2>
               {isAdmin && (
-                <p className="font-mono-num mt-0.5 text-xs text-[#86868B]">
+                <p className="font-mono-num mt-0.5 text-xs text-slate-500">
                   Độ dài: {videoScript.wordCount} từ · Thời lượng đọc ước tính:{' '}
-                  <strong className="text-[#007AFF]">
+                  <strong className="text-[#004E8E]">
                     {videoScript.estimatedSeconds} giây
                   </strong>{' '}
                   (Phù hợp TikTok, Reels &amp; YouTube Shorts)
@@ -1373,7 +1355,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             <button
               type="button"
               onClick={() => handleCopy(videoScript.script, 'video')}
-              className="inline-flex min-h-[40px] w-full items-center justify-center gap-1.5 rounded-full bg-[#007AFF] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0066D6] whitespace-nowrap sm:w-auto"
+              className="vbse-btn-primary inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap sm:w-auto"
             >
               {copiedKey === 'video' ? (
                 <>
@@ -1389,7 +1371,7 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
             </button>
           </div>
 
-          <pre className="whitespace-pre-wrap rounded-2xl bg-[#F5F5F7] p-4 font-sans text-[15px] leading-relaxed text-[#1D1D1F] sm:p-5 sm:text-sm">
+          <pre className="whitespace-pre-wrap rounded-xl border border-slate-200/80 bg-slate-50/70 p-4 font-sans text-[15px] leading-relaxed text-[#0F172A] sm:p-5 sm:text-sm">
             {videoScript.script}
           </pre>
         </section>

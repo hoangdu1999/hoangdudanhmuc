@@ -65,17 +65,17 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="vbse-modal-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="close-position-modal-title"
     >
-      <div className="pb-safe max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[28px] bg-white shadow-[0_24px_60px_rgba(0,0,0,0.22)] ring-1 ring-black/[0.06] sm:rounded-[28px]">
+      <div className="vbse-modal-panel pb-safe max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl sm:rounded-2xl">
         <div
           className={`flex items-center justify-between px-5 py-4 text-white transition-colors sm:px-6 ${
             isTakeProfit
-              ? 'bg-gradient-to-br from-[#34C759] to-[#1E8E3E]'
-              : 'bg-gradient-to-br from-[#FF3B30] to-[#C91D14]'
+              ? 'bg-gradient-to-r from-[#065F46] to-[#059669]'
+              : 'bg-gradient-to-r from-[#991B1B] to-[#DC2626]'
           }`}
         >
           <div className="flex items-center gap-2.5">
@@ -89,7 +89,7 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
                 Đóng vị thế {recommendation.ticker}
               </h2>
               <p className="text-xs text-white/90">
-                Chọn kết quả đóng vị thế và ghi nhận mức giá thực hiện ngay lập tức
+                Chọn kết quả đóng vị thế và ghi nhận mức giá thực hiện
               </p>
             </div>
           </div>
@@ -97,7 +97,7 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng cửa sổ"
-            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/15 text-white transition-colors hover:bg-white/25"
+            className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/15 text-white transition-colors hover:bg-white/25"
           >
             <X className="h-4 w-4" />
           </button>
@@ -105,48 +105,48 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
 
         <form onSubmit={handleSubmit} className="space-y-4 p-5 sm:p-6">
           {error && (
-            <div className="rounded-2xl bg-[#FF3B30]/10 px-4 py-3 text-xs font-semibold text-[#D70015]">
+            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
               {error}
             </div>
           )}
 
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#F5F5F7] px-4 py-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-xs">
             <div>
-              <div className="font-bold text-[#1D1D1F]">
+              <div className="font-bold text-[#0F172A]">
                 {recommendation.ticker} ·{' '}
                 <span
                   className={
                     recommendation.action === 'MUA'
-                      ? 'text-[#1E8E3E]'
-                      : 'text-[#D70015]'
+                      ? 'text-emerald-700'
+                      : 'text-rose-600'
                   }
                 >
                   {recommendation.action === 'MUA' ? 'MUA' : 'BÁN'}
                 </span>
               </div>
-              <div className="text-[#86868B]">{recommendation.companyName}</div>
+              <div className="text-slate-500">{recommendation.companyName}</div>
             </div>
             <div className="font-mono-num text-right">
-              <div className="text-[#86868B]">Giá khuyến nghị</div>
-              <div className="font-bold text-[#1D1D1F]">
+              <div className="text-slate-500">Giá khuyến nghị</div>
+              <div className="font-bold text-[#0F172A]">
                 {recommendation.basePrice.toFixed(2)}
               </div>
             </div>
           </div>
 
           <div>
-            <span className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+            <span className="mb-1.5 block text-xs font-semibold text-slate-700">
               Kết quả đóng vị thế
             </span>
-            <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-[#F2F2F7] p-1">
+            <div className="vbse-segmented grid grid-cols-2 gap-1 rounded-xl p-1">
               <button
                 type="button"
                 onClick={() => setSelectedOutcome('TARGET_HIT')}
                 aria-pressed={isTakeProfit}
-                className={`flex min-h-[42px] items-center justify-center gap-2 rounded-[12px] px-3 py-2 text-xs font-bold transition-all ${
+                className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition-all ${
                   isTakeProfit
-                    ? 'bg-[#34C759] text-white shadow-xs'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-emerald-600 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <CheckCircle2 className="h-4 w-4" />
@@ -156,10 +156,10 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
                 type="button"
                 onClick={() => setSelectedOutcome('STOP_LOSS')}
                 aria-pressed={!isTakeProfit}
-                className={`flex min-h-[42px] items-center justify-center gap-2 rounded-[12px] px-3 py-2 text-xs font-bold transition-all ${
+                className={`flex min-h-[40px] items-center justify-center gap-2 rounded-lg px-3 py-2 text-xs font-bold transition-all ${
                   !isTakeProfit
-                    ? 'bg-[#FF3B30] text-white shadow-xs'
-                    : 'text-[#6E6E73] hover:text-[#1D1D1F]'
+                    ? 'bg-rose-600 text-white shadow-2xs'
+                    : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 <ShieldAlert className="h-4 w-4" />
@@ -171,9 +171,9 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
           <div>
             <label
               htmlFor="close-position-price"
-              className="mb-1.5 block text-xs font-semibold text-[#6E6E73]"
+              className="mb-1.5 block text-xs font-semibold text-slate-700"
             >
-              Giá đóng vị thế thực tế (nghìn đồng trên cổ phiếu)
+              Giá đóng vị thế thực tế (nghìn đồng / cổ phiếu)
             </label>
             <input
               id="close-position-price"
@@ -183,13 +183,13 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
               autoFocus
               value={priceInput}
               onChange={(e) => setPriceInput(e.target.value)}
-              className="font-mono-num min-h-[46px] w-full rounded-2xl border-0 bg-[#F5F5F7] px-4 py-2.5 text-base font-bold text-[#1D1D1F] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/30 focus:outline-none sm:text-sm"
+              className="fin-input font-mono-num min-h-[44px] w-full rounded-lg border border-slate-300 bg-white px-4 py-2 text-base font-bold text-[#0F172A] focus:outline-none sm:text-sm"
             />
             <div className="mt-2.5 grid grid-cols-3 gap-1.5">
               <button
                 type="button"
                 onClick={() => setPriceInput(String(recommendation.currentPrice))}
-                className="min-h-[36px] truncate rounded-full bg-black/[0.06] px-2.5 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1]"
+                className="vbse-btn-secondary min-h-[34px] truncate rounded-lg px-2.5 py-1.5 text-xs font-semibold"
               >
                 HT ({recommendation.currentPrice.toFixed(2)})
               </button>
@@ -199,7 +199,7 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
                   setSelectedOutcome('TARGET_HIT');
                   setPriceInput(String(recommendation.targetPrice));
                 }}
-                className="min-h-[36px] truncate rounded-full bg-[#34C759]/14 px-2.5 py-1.5 text-xs font-semibold text-[#1E8E3E] transition-colors hover:bg-[#34C759]/22"
+                className="min-h-[34px] truncate rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-100"
               >
                 MT ({recommendation.targetPrice.toFixed(2)})
               </button>
@@ -209,23 +209,23 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
                   setSelectedOutcome('STOP_LOSS');
                   setPriceInput(String(recommendation.stopLossPrice));
                 }}
-                className="min-h-[36px] truncate rounded-full bg-[#FF3B30]/14 px-2.5 py-1.5 text-xs font-semibold text-[#D70015] transition-colors hover:bg-[#FF3B30]/22"
+                className="min-h-[34px] truncate rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
               >
                 CL ({recommendation.stopLossPrice.toFixed(2)})
               </button>
             </div>
           </div>
 
-          <div className="divide-y divide-black/[0.06] overflow-hidden rounded-2xl bg-[#F5F5F7] text-xs">
+          <div className="divide-y divide-slate-200/70 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 text-xs">
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-[#6E6E73]">Hiệu suất ghi nhận</span>
+              <span className="text-slate-600">Hiệu suất ghi nhận</span>
               <span
                 className={`font-mono-num text-sm font-bold ${
                   previewReturn === null
-                    ? 'text-[#86868B]'
+                    ? 'text-slate-400'
                     : previewReturn >= 0
-                      ? 'text-[#1E8E3E]'
-                      : 'text-[#D70015]'
+                      ? 'text-emerald-700'
+                      : 'text-rose-600'
                 }`}
               >
                 {previewReturn === null
@@ -234,17 +234,17 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
               </span>
             </div>
             <div className="flex items-center justify-between px-4 py-3">
-              <span className="text-[#6E6E73]">Trạng thái sau khi đóng</span>
+              <span className="text-slate-600">Trạng thái sau khi đóng</span>
               <span
                 className={`font-bold ${
-                  isTakeProfit ? 'text-[#1E8E3E]' : 'text-[#D70015]'
+                  isTakeProfit ? 'text-emerald-700' : 'text-rose-600'
                 }`}
               >
                 {isTakeProfit ? 'Đã chốt lời' : 'Đã cắt lỗ'}
               </span>
             </div>
-            <div className="px-4 py-3 text-xs leading-relaxed text-[#86868B]">
-              Hệ thống sẽ khóa mức giá đóng vị thế, ghi nhận thời điểm hiện tại và cập nhật báo cáo hiệu suất, lịch sử cũng như gửi cảnh báo nếu đã kích hoạt.
+            <div className="px-4 py-3 text-xs leading-relaxed text-slate-500">
+              Hệ thống sẽ khóa mức giá đóng vị thế, ghi nhận thời điểm hiện tại và cập nhật báo cáo hiệu suất, lịch sử cũng như gửi cảnh báo nếu đã bật.
             </div>
           </div>
 
@@ -252,17 +252,17 @@ export const ClosePositionModal: React.FC<ClosePositionModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="min-h-[42px] rounded-full bg-black/[0.06] px-5 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1]"
+              className="vbse-btn-secondary min-h-[40px] rounded-lg px-4 py-2 text-xs font-semibold"
             >
               Hủy bỏ
             </button>
             <button
               type="submit"
               disabled={submitting}
-              className={`min-h-[42px] flex-1 rounded-full px-5 py-2 text-xs font-semibold text-white shadow-xs transition-colors disabled:opacity-50 sm:flex-initial ${
+              className={`min-h-[40px] flex-1 rounded-lg px-5 py-2 text-xs font-bold text-white shadow-2xs transition-colors disabled:opacity-50 sm:flex-initial ${
                 isTakeProfit
-                  ? 'bg-[#34C759] hover:bg-[#1E8E3E]'
-                  : 'bg-[#FF3B30] hover:bg-[#D70015]'
+                  ? 'bg-emerald-600 hover:bg-emerald-700'
+                  : 'bg-rose-600 hover:bg-rose-700'
               }`}
             >
               {submitting

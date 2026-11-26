@@ -37,9 +37,9 @@ export const StockChart: React.FC<StockChartProps> = ({
         ];
 
   const width = 760;
-  const height = 300;
+  const height = 304;
   const padLeft = 16;
-  const padRight = 72;
+  const padRight = 76;
   const padTop = 20;
   const padBottom = 34;
 
@@ -85,44 +85,51 @@ export const StockChart: React.FC<StockChartProps> = ({
 
   return (
     <div className="w-full">
-      <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200/80 bg-slate-50/70 px-3.5 py-2 text-xs text-slate-600">
         <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1">
-          <span className="font-mono-num font-semibold text-slate-900">
+          <span className="font-mono-num font-bold text-[#0F172A]">
             {activeCandle.date}
           </span>
           <span className="font-mono-num">
-            Mở: <strong className="text-slate-900">{activeCandle.open.toFixed(2)}</strong>
+            Mở <strong className="text-[#0F172A]">{activeCandle.open.toFixed(2)}</strong>
           </span>
           <span className="font-mono-num">
-            Cao: <strong className="text-slate-900">{activeCandle.high.toFixed(2)}</strong>
+            Cao <strong className="text-emerald-700">{activeCandle.high.toFixed(2)}</strong>
           </span>
           <span className="font-mono-num">
-            Thấp: <strong className="text-slate-900">{activeCandle.low.toFixed(2)}</strong>
+            Thấp <strong className="text-rose-600">{activeCandle.low.toFixed(2)}</strong>
           </span>
           <span className="font-mono-num">
-            Đóng: <strong className="text-slate-900">{activeCandle.close.toFixed(2)}</strong>
+            Đóng <strong className="text-[#0F172A]">{activeCandle.close.toFixed(2)}</strong>
           </span>
         </div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
-          <span className="font-medium text-emerald-700">Mục tiêu {targetPrice.toFixed(2)}</span>
-          <span className="font-medium text-[#005A9C]">
-            Vùng mua {buyZoneMin.toFixed(2)}–{buyZoneMax.toFixed(2)}
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs font-semibold">
+          <span className="inline-flex items-center gap-1 text-emerald-700">
+            <span className="h-2 w-2 rounded-full bg-emerald-600" />
+            MT {targetPrice.toFixed(2)}
           </span>
-          <span className="font-medium text-rose-600">Cắt lỗ {stopLossPrice.toFixed(2)}</span>
+          <span className="inline-flex items-center gap-1 text-[#004E8E]">
+            <span className="h-2 w-2 rounded-full bg-[#004E8E]" />
+            Mua {buyZoneMin.toFixed(2)}–{buyZoneMax.toFixed(2)}
+          </span>
+          <span className="inline-flex items-center gap-1 text-rose-600">
+            <span className="h-2 w-2 rounded-full bg-rose-600" />
+            CL {stopLossPrice.toFixed(2)}
+          </span>
         </div>
       </div>
 
-      <div className="relative w-full overflow-hidden rounded-xl border border-slate-200 bg-white">
+      <div className="relative w-full overflow-hidden rounded-xl border border-slate-200/90 bg-white">
         <svg
           viewBox={`0 0 ${width} ${height}`}
-          className="h-52 w-full select-none sm:h-64"
+          className="h-56 w-full select-none sm:h-68"
           role="img"
           aria-label="Biểu đồ diễn biến giá và các mốc khuyến nghị"
         >
           <defs>
             <linearGradient id="vbsePriceArea" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#005A9C" stopOpacity="0.18" />
-              <stop offset="100%" stopColor="#005A9C" stopOpacity="0.01" />
+              <stop offset="0%" stopColor="#004E8E" stopOpacity="0.16" />
+              <stop offset="100%" stopColor="#004E8E" stopOpacity="0.01" />
             </linearGradient>
           </defs>
 
@@ -137,9 +144,8 @@ export const StockChart: React.FC<StockChartProps> = ({
                   y1={gy}
                   x2={padLeft + plotWidth}
                   y2={gy}
-                  stroke="#E2E8F0"
+                  stroke="#F1F5F9"
                   strokeWidth="1"
-                  strokeDasharray="3 3"
                 />
                 <text
                   x={padLeft + plotWidth + 8}
@@ -159,9 +165,9 @@ export const StockChart: React.FC<StockChartProps> = ({
             x={padLeft}
             y={buyTop}
             width={plotWidth}
-            height={Math.max(4, buyBottom - buyTop)}
-            fill="#005A9C"
-            fillOpacity="0.08"
+            height={Math.max(5, buyBottom - buyTop)}
+            fill="#004E8E"
+            fillOpacity="0.07"
           />
 
           {/* Base Price Line */}
@@ -170,10 +176,10 @@ export const StockChart: React.FC<StockChartProps> = ({
             y1={baseY}
             x2={padLeft + plotWidth}
             y2={baseY}
-            stroke="#005A9C"
+            stroke="#004E8E"
             strokeWidth="1"
-            strokeDasharray="2 3"
-            opacity="0.65"
+            strokeDasharray="3 3"
+            opacity="0.55"
           />
 
           {/* Target Price Line */}
@@ -183,22 +189,22 @@ export const StockChart: React.FC<StockChartProps> = ({
             x2={padLeft + plotWidth}
             y2={targetY}
             stroke="#059669"
-            strokeWidth="1.5"
-            strokeDasharray="6 4"
+            strokeWidth="1.4"
+            strokeDasharray="5 4"
           />
           <rect
-            x={padLeft + plotWidth + 4}
+            x={padLeft + plotWidth + 5}
             y={targetY - 9}
-            width="62"
+            width="64"
             height="18"
-            rx="4"
+            rx="5"
             fill="#059669"
           />
           <text
-            x={padLeft + plotWidth + 35}
-            y={targetY + 4}
+            x={padLeft + plotWidth + 37}
+            y={targetY + 3.5}
             fontSize="10"
-            fontWeight="600"
+            fontWeight="700"
             fill="#FFFFFF"
             textAnchor="middle"
             className="font-mono-num"
@@ -212,23 +218,23 @@ export const StockChart: React.FC<StockChartProps> = ({
             y1={stopY}
             x2={padLeft + plotWidth}
             y2={stopY}
-            stroke="#E11D48"
-            strokeWidth="1.5"
-            strokeDasharray="6 4"
+            stroke="#DC2626"
+            strokeWidth="1.4"
+            strokeDasharray="5 4"
           />
           <rect
-            x={padLeft + plotWidth + 4}
+            x={padLeft + plotWidth + 5}
             y={stopY - 9}
-            width="62"
+            width="64"
             height="18"
-            rx="4"
-            fill="#E11D48"
+            rx="5"
+            fill="#DC2626"
           />
           <text
-            x={padLeft + plotWidth + 35}
-            y={stopY + 4}
+            x={padLeft + plotWidth + 37}
+            y={stopY + 3.5}
             fontSize="10"
-            fontWeight="600"
+            fontWeight="700"
             fill="#FFFFFF"
             textAnchor="middle"
             className="font-mono-num"
@@ -241,7 +247,7 @@ export const StockChart: React.FC<StockChartProps> = ({
           <path
             d={linePath}
             fill="none"
-            stroke="#005A9C"
+            stroke="#004E8E"
             strokeWidth="2.4"
             strokeLinejoin="round"
             strokeLinecap="round"
@@ -249,16 +255,16 @@ export const StockChart: React.FC<StockChartProps> = ({
 
           {/* Current Price Marker */}
           <rect
-            x={padLeft + plotWidth + 4}
+            x={padLeft + plotWidth + 5}
             y={currentY - 9}
-            width="62"
+            width="64"
             height="18"
-            rx="4"
-            fill="#0F172A"
+            rx="5"
+            fill="#0B1F3A"
           />
           <text
-            x={padLeft + plotWidth + 35}
-            y={currentY + 4}
+            x={padLeft + plotWidth + 37}
+            y={currentY + 3.5}
             fontSize="10"
             fontWeight="700"
             fill="#FFFFFF"
@@ -275,12 +281,23 @@ export const StockChart: React.FC<StockChartProps> = ({
             const isHovered = hoveredIdx === idx;
             return (
               <g key={c.date}>
+                {isHovered && (
+                  <line
+                    x1={cx}
+                    y1={padTop}
+                    x2={cx}
+                    y2={padTop + plotHeight}
+                    stroke="#CBD5E1"
+                    strokeWidth="1"
+                    strokeDasharray="2 2"
+                  />
+                )}
                 {(isHovered || idx === data.length - 1) && (
                   <circle
                     cx={cx}
                     cy={cy}
-                    r={isHovered ? 5 : 3.5}
-                    fill="#005A9C"
+                    r={isHovered ? 5 : 3.8}
+                    fill="#004E8E"
                     stroke="#FFFFFF"
                     strokeWidth="2"
                   />

@@ -259,7 +259,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 value={ticker}
                 onChange={(e) => setTicker(e.target.value.toUpperCase())}
                 placeholder="Ví dụ: VNM"
-                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base font-semibold uppercase text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base font-semibold uppercase text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -273,7 +273,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 value={companyName}
                 onChange={(e) => setCompanyName(e.target.value)}
                 placeholder="Ví dụ: Công ty Cổ phần Sữa Việt Nam"
-                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               />
             </div>
           </div>
@@ -287,7 +287,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 id="rec-action"
                 value={action}
                 onChange={(e) => setAction(e.target.value as RecommendationAction)}
-                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base font-semibold text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base font-semibold text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               >
                 <option value="MUA">MUA</option>
                 <option value="BAN">BÁN</option>
@@ -302,7 +302,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 id="rec-exchange"
                 value={exchange}
                 onChange={(e) => setExchange(e.target.value as ExchangeCode)}
-                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               >
                 <option value="HOSE">HOSE</option>
                 <option value="HNX">HNX</option>
@@ -318,7 +318,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 id="rec-sector"
                 value={sector}
                 onChange={(e) => setSector(e.target.value as Sector)}
-                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               >
                 <optgroup label="Danh sách ngành">
                   {STANDARD_SECTORS.map((s) => (
@@ -350,7 +350,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 value={basePrice}
                 onChange={(e) => setBasePrice(e.target.value)}
                 placeholder="25.50"
-                className="fin-input font-mono-num min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input font-mono-num min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -365,7 +365,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 value={currentPrice}
                 onChange={(e) => setCurrentPrice(e.target.value)}
                 placeholder="25.50"
-                className="fin-input font-mono-num min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input font-mono-num min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -410,7 +410,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 value={buyZoneMin}
                 onChange={(e) => setBuyZoneMin(e.target.value)}
                 placeholder="24.80"
-                className="fin-input font-mono-num min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input font-mono-num min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -425,7 +425,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 value={buyZoneMax}
                 onChange={(e) => setBuyZoneMax(e.target.value)}
                 placeholder="26.00"
-                className="fin-input font-mono-num min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+                className="fin-input font-mono-num min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
               />
             </div>
           </div>
@@ -459,7 +459,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
               id="rec-publish"
               value={publishStatus}
               onChange={(e) => setPublishStatus(e.target.value as PublishStatus)}
-              className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+              className="fin-input min-h-[44px] w-full rounded-xl border border-slate-300 px-3.5 py-2 text-base text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
             >
               <option value="PUBLISHED">Công bố ngay</option>
               <option value="DRAFT">Lưu nháp nội bộ</option>
@@ -469,7 +469,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
           <div className="rounded-xl border border-blue-200/80 bg-gradient-to-br from-blue-50/85 via-white to-slate-50 p-4">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <div className="flex items-center gap-1.5 text-sm font-bold text-[#005A9C]">
+                <div className="flex items-center gap-1.5 text-sm font-bold text-[#004E8E]">
                   <Sparkles className="h-4 w-4 shrink-0" />
                   <span>Trợ lý AI viết Luận điểm &amp; Rủi ro theo thời gian thực</span>
                 </div>
@@ -528,7 +528,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                         href={src.uri}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#005A9C] hover:border-[#005A9C]"
+                        className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-[#004E8E] hover:border-[#004E8E]"
                       >
                         <span className="max-w-[200px] truncate">{src.title}</span>
                         <ExternalLink className="h-3 w-3 shrink-0" />
@@ -550,7 +550,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
               value={thesis}
               onChange={(e) => setThesis(e.target.value)}
               placeholder="Trình bày động lực tăng trưởng, định giá và tín hiệu kỹ thuật chính hoặc bấm AI viết Luận điểm & Rủi ro..."
-              className="fin-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base leading-relaxed text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+              className="fin-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base leading-relaxed text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -564,7 +564,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
               value={risks}
               onChange={(e) => setRisks(e.target.value)}
               placeholder="Ví dụ: Biến động tỷ giá hoặc áp lực bán ròng khối ngoại"
-              className="fin-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base leading-relaxed text-slate-900 focus:border-[#005A9C] focus:outline-none sm:text-sm"
+              className="fin-input w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-base leading-relaxed text-slate-900 focus:border-[#004E8E] focus:outline-none sm:text-sm"
             />
           </div>
 
@@ -574,7 +574,7 @@ export const RecommendationFormModal: React.FC<RecommendationFormModalProps> = (
                 type="checkbox"
                 checked={forceReopen}
                 onChange={(e) => setForceReopen(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-[#005A9C]"
+                className="h-4 w-4 rounded border-slate-300 text-[#004E8E]"
               />
               <span>Mở lại trạng thái Đang mở để đánh giá lại theo mức giá mới</span>
             </label>

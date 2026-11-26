@@ -38,9 +38,9 @@ export class ErrorBoundary extends React.Component<
       }
 
       return (
-        <div className="flex min-h-screen items-center justify-center bg-slate-50 p-6">
-          <div className="w-full max-w-md rounded-2xl border border-rose-200 bg-white p-6 shadow-lg">
-            <h1 className="text-base font-bold text-rose-700">
+        <div className="flex min-h-screen items-center justify-center bg-[#F8FAFC] p-6">
+          <div className="vbse-card w-full max-w-md rounded-2xl p-6">
+            <h1 className="font-display text-base font-bold text-rose-700">
               Không thể tải dữ liệu hệ thống
             </h1>
             <p className="mt-2 break-words text-xs leading-relaxed text-slate-600">
@@ -49,7 +49,7 @@ export class ErrorBoundary extends React.Component<
             <button
               type="button"
               onClick={() => window.location.reload()}
-              className="mt-4 rounded-lg bg-[#005A9C] px-4 py-2 text-xs font-semibold text-white hover:bg-[#004378]"
+              className="vbse-btn-primary mt-4 rounded-lg px-4 py-2 text-xs font-semibold"
             >
               Tải lại trang
             </button>

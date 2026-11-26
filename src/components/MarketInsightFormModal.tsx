@@ -349,27 +349,27 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
   };
 
   const inputClass =
-    'fin-input min-h-[42px] w-full rounded-xl bg-white px-3.5 py-2 text-base text-[#1D1D1F] ring-1 ring-black/[0.08] placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/40 focus:outline-none sm:text-sm';
+    'fin-input min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#004E8E] focus:outline-none sm:text-sm';
   const softInputClass =
-    'fin-input min-h-[42px] w-full rounded-xl bg-[#F5F5F7] px-3.5 py-2 text-base text-[#1D1D1F] placeholder:text-[#AEAEB2] focus:bg-white focus:ring-2 focus:ring-[#007AFF]/35 focus:outline-none sm:text-sm';
+    'fin-input min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#004E8E] focus:bg-white focus:outline-none sm:text-sm';
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-black/35 p-0 backdrop-blur-md sm:items-center sm:p-4"
+      className="vbse-modal-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="insight-modal-title"
     >
-      <div className="pb-safe flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-[28px] bg-white shadow-2xl ring-1 ring-black/[0.08] sm:rounded-[28px]">
+      <div className="vbse-modal-panel pb-safe flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl">
         {/* Modal Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-black/[0.06] px-5 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 id="insight-modal-title" className="font-display text-lg font-extrabold tracking-tight text-[#1D1D1F]">
+            <h2 id="insight-modal-title" className="font-display text-lg font-bold tracking-tight text-[#0B1F3A]">
               {initialData
                 ? 'Chỉnh sửa bản tin Góc nhìn thị trường'
                 : 'Tạo bản tin Góc nhìn thị trường mới'}
             </h2>
-            <p className="mt-0.5 text-xs text-[#86868B]">
+            <p className="mt-0.5 text-xs text-slate-500">
               Biểu mẫu tự động hiển thị đúng các hạng mục chuẩn cho từng phiên ({meta.englishName} · {meta.recommendedWindow}).
             </p>
           </div>
@@ -377,7 +377,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-black/[0.06] text-[#6E6E73] transition-colors hover:bg-black/[0.1] hover:text-[#1D1D1F]"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-4 w-4" />
           </button>
@@ -413,12 +413,12 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                     onClick={() => handleTypeChange(t)}
                     className={`min-h-[56px] rounded-2xl p-3.5 text-left transition-all ${
                       selected
-                        ? 'bg-[#007AFF]/10 ring-2 ring-[#007AFF]'
+                        ? 'bg-[#004E8E]/10 ring-2 ring-[#004E8E]'
                         : 'bg-[#F5F5F7] hover:bg-[#EBEBF0]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-xs font-extrabold text-[#007AFF]">
+                      <span className="text-xs font-extrabold text-[#004E8E]">
                         {m.englishName}
                       </span>
                       {m.priorityBadge && (
@@ -486,7 +486,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
                 placeholder="Tóm lược diễn biến chính của phiên/tuần trong 1-2 câu..."
-                className="fin-input w-full rounded-xl bg-white px-3.5 py-2.5 text-base leading-relaxed text-[#1D1D1F] ring-1 ring-black/[0.08] placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#007AFF]/40 focus:outline-none sm:text-sm"
+                className="fin-input w-full rounded-xl bg-white px-3.5 py-2.5 text-base leading-relaxed text-[#1D1D1F] ring-1 ring-black/[0.08] placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#004E8E]/40 focus:outline-none sm:text-sm"
               />
             </div>
 
@@ -946,7 +946,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
           {/* 6. Recommendation Link Multi-Selector */}
           <div className="space-y-3 rounded-2xl bg-[#F5F5F7] p-4 sm:p-5">
             <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider text-[#1D1D1F] uppercase">
-              <Layers className="h-4 w-4 text-[#007AFF]" />
+              <Layers className="h-4 w-4 text-[#004E8E]" />
               6. Liên kết trực tiếp với Khuyến nghị cổ phiếu (Recommendation Link)
             </div>
             <p className="text-xs leading-relaxed text-[#6E6E73]">
@@ -962,7 +962,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                     onClick={() => toggleLinkedId(rec.id)}
                     className={`flex min-h-[52px] items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-left text-xs transition-all ${
                       selected
-                        ? 'bg-[#007AFF]/12 text-[#007AFF] ring-1 ring-[#007AFF]'
+                        ? 'bg-[#004E8E]/12 text-[#004E8E] ring-1 ring-[#004E8E]'
                         : 'bg-white text-[#1D1D1F] ring-1 ring-black/[0.06] hover:bg-[#FAFAFC]'
                     }`}
                   >
@@ -1031,14 +1031,14 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 type="button"
                 disabled={submitting || deleting}
                 onClick={onClose}
-                className="min-h-[42px] flex-1 rounded-full bg-black/[0.06] px-5 py-2 text-sm font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] disabled:opacity-50 sm:flex-initial"
+                className="vbse-btn-secondary min-h-[42px] flex-1 rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-initial"
               >
                 Hủy bỏ
               </button>
               <button
                 type="submit"
                 disabled={submitting || deleting}
-                className="min-h-[42px] flex-1 rounded-full bg-[#007AFF] px-6 py-2 text-sm font-bold text-white shadow-xs transition-colors hover:bg-[#0066D6] disabled:opacity-50 sm:flex-initial"
+                className="vbse-btn-primary min-h-[42px] flex-1 rounded-xl px-6 py-2 text-sm font-bold text-white disabled:opacity-50 sm:flex-initial"
               >
                 {submitting
                   ? 'Đang lưu...'

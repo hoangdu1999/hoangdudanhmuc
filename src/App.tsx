@@ -5,6 +5,7 @@ import {
   Bell,
   Calculator,
   Check,
+  ChevronRight,
   ExternalLink,
   Eye,
   FileText,
@@ -18,7 +19,6 @@ import {
   Newspaper,
   Plus,
   RefreshCw,
-  Search,
   ShieldCheck,
   TrendingUp,
   UserPlus,
@@ -143,7 +143,6 @@ export default function App() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [copiedHeaderLink, setCopiedHeaderLink] = useState(false);
   const [fatalError, setFatalError] = useState<Error | null>(null);
-  const [globalSearchQuery, setGlobalSearchQuery] = useState('');
   const [clientsNavState, setClientsNavState] = useState<{
     filter: ClientFilter;
     ticker: string | null;
@@ -256,14 +255,12 @@ export default function App() {
     };
   }, [authReady, isAdminAuthenticated, adminUser]);
 
-  // If user directly navigated to /admin while unauthenticated, open login modal after auth check
   useEffect(() => {
     if (authReady && viewMode === 'admin' && !isAdminAuthenticated) {
       setLoginModalOpen(true);
     }
   }, [authReady, viewMode, isAdminAuthenticated]);
 
-  // Listen to browser Back / Forward navigation
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const handlePopState = () => {
@@ -294,7 +291,6 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, []);
 
-  // Synchronize clean URL path whenever route state changes
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const targetPath = buildAppPath({
@@ -621,7 +617,6 @@ export default function App() {
     key: NavTab;
     label: string;
     icon: React.ComponentType<{ className?: string }>;
-    iconBg: string;
     badge?: number;
     badgeTone?: 'muted' | 'danger';
     section?: 'primary' | 'secondary';
@@ -632,14 +627,12 @@ export default function App() {
       key: 'dashboard',
       label: 'Tổng quan',
       icon: LayoutDashboard,
-      iconBg: 'bg-[#007AFF]',
       section: 'primary',
     },
     {
       key: 'stock-analysis',
-      label: 'Khuyến nghị',
+      label: 'Khuyến nghị cổ phiếu',
       icon: TrendingUp,
-      iconBg: 'bg-[#AF52DE]',
       badge: visibleRecommendations.length > 0 ? visibleRecommendations.length : undefined,
       badgeTone: 'muted',
       section: 'primary',
@@ -648,30 +641,26 @@ export default function App() {
       key: 'market-insights',
       label: 'Góc nhìn thị trường',
       icon: Newspaper,
-      iconBg: 'bg-[#5856D6]',
       badge: visibleInsights.length > 0 ? visibleInsights.length : undefined,
       badgeTone: 'muted',
-      section: 'secondary',
+      section: 'primary',
     },
     {
       key: 'analytics',
       label: 'Phân tích hiệu suất',
       icon: BarChart3,
-      iconBg: 'bg-[#34C759]',
       section: 'secondary',
     },
     {
       key: 'history',
       label: 'Lịch sử khuyến nghị',
       icon: History,
-      iconBg: 'bg-[#8E8E93]',
       section: 'secondary',
     },
     {
       key: 'calculator',
       label: 'Tính vốn đầu tư',
       icon: Calculator,
-      iconBg: 'bg-[#FF9500]',
       section: 'secondary',
     },
   ];
@@ -679,25 +668,22 @@ export default function App() {
   const adminNavItems: NavItemConfig[] = [
     {
       key: 'dashboard',
-      label: 'Tổng quan',
+      label: 'Tổng quan điều hành',
       icon: LayoutDashboard,
-      iconBg: 'bg-[#007AFF]',
       section: 'primary',
     },
     {
       key: 'clients',
-      label: 'Khách hàng',
+      label: 'Danh mục khách hàng',
       icon: Users,
-      iconBg: 'bg-[#34C759]',
       badge: clientPortfolios.length,
       badgeTone: 'muted',
       section: 'primary',
     },
     {
       key: 'margin',
-      label: 'Margin',
+      label: 'Quản trị Margin',
       icon: Wallet,
-      iconBg: 'bg-[#FF9500]',
       badge:
         marginNavCounts.dueSoonMarginClients > 0
           ? marginNavCounts.dueSoonMarginClients
@@ -707,58 +693,53 @@ export default function App() {
     },
     {
       key: 'stock-analysis',
-      label: 'Khuyến nghị',
+      label: 'Khuyến nghị cổ phiếu',
       icon: TrendingUp,
-      iconBg: 'bg-[#AF52DE]',
       badge: visibleRecommendations.length > 0 ? visibleRecommendations.length : undefined,
       badgeTone: 'muted',
-      section: 'primary',
-    },
-    {
-      key: 'poster',
-      label: 'Ảnh khuyến nghị',
-      icon: ImageIcon,
-      iconBg: 'bg-[#FF2D55]',
-      section: 'primary',
-    },
-    {
-      key: 'notifications',
-      label: 'Cảnh báo',
-      icon: Bell,
-      iconBg: 'bg-[#FF3B30]',
-      badge: alerts.length + marginNavCounts.dueSoonMarginClients,
-      badgeTone:
-        alerts.length + marginNavCounts.dueSoonMarginClients > 0 ? 'muted' : 'muted',
       section: 'primary',
     },
     {
       key: 'market-insights',
       label: 'Góc nhìn thị trường',
       icon: Newspaper,
-      iconBg: 'bg-[#5856D6]',
       badge: visibleInsights.length > 0 ? visibleInsights.length : undefined,
       badgeTone: 'muted',
-      section: 'secondary',
+      section: 'primary',
     },
     {
       key: 'analytics',
       label: 'Phân tích hiệu suất',
       icon: BarChart3,
-      iconBg: 'bg-[#30B0C7]',
       section: 'secondary',
     },
     {
       key: 'history',
       label: 'Lịch sử khuyến nghị',
       icon: History,
-      iconBg: 'bg-[#8E8E93]',
       section: 'secondary',
     },
     {
       key: 'calculator',
       label: 'Tính vốn đầu tư',
       icon: Calculator,
-      iconBg: 'bg-[#FF9500]',
+      section: 'secondary',
+    },
+    {
+      key: 'poster',
+      label: 'Xuất ảnh khuyến nghị',
+      icon: ImageIcon,
+      section: 'secondary',
+    },
+    {
+      key: 'notifications',
+      label: 'Cảnh báo tự động',
+      icon: Bell,
+      badge:
+        alerts.length + marginNavCounts.dueSoonMarginClients > 0
+          ? alerts.length + marginNavCounts.dueSoonMarginClients
+          : undefined,
+      badgeTone: marginNavCounts.dueSoonMarginClients > 0 ? 'danger' : 'muted',
       section: 'secondary',
     },
   ];
@@ -768,16 +749,16 @@ export default function App() {
   const secondaryNavItems = navItems.filter((item) => item.section !== 'primary');
 
   const pageTitleMap: Record<NavTab, string> = {
-    dashboard: 'Tổng quan',
+    dashboard: effectiveAdminUi ? 'Tổng quan điều hành' : 'Tổng quan khuyến nghị',
     'market-insights': 'Góc nhìn thị trường',
-    'stock-analysis': 'Khuyến nghị',
+    'stock-analysis': 'Phân tích cổ phiếu',
     analytics: 'Phân tích hiệu suất',
     history: 'Lịch sử khuyến nghị',
-    calculator: 'Tính vốn đầu tư',
-    clients: 'Khách hàng',
-    margin: 'Quản lý Margin',
-    notifications: 'Cảnh báo',
-    poster: 'Ảnh khuyến nghị',
+    calculator: 'Công cụ tính vốn đầu tư',
+    clients: 'Quản lý danh mục khách hàng',
+    margin: 'Quản trị hợp đồng Margin',
+    notifications: 'Cảnh báo Email & Telegram',
+    poster: 'Thiết kế ấn phẩm khuyến nghị',
   };
 
   useEffect(() => {
@@ -861,39 +842,133 @@ export default function App() {
     [realtimeNow]
   );
 
-  const renderSidebarFooter = () => (
-    <div className="border-t border-black/[0.06] px-4 py-3.5 space-y-1.5 text-xs">
-      <div className="px-1.5 pb-0.5 text-[11px] font-semibold text-[#86868B]">
-        Tài khoản &amp; Hệ thống
-      </div>
-      <div className="space-y-0.5">
-        <a
-          href={VBSE_OPEN_ACCOUNT_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="Mở tài khoản VBSE"
-          className="flex items-center justify-between rounded-xl px-2.5 py-2 text-[13px] font-semibold text-[#007AFF] transition-colors hover:bg-[#007AFF]/10"
-        >
-          <span>Mở tài khoản VBSE</span>
-          <ExternalLink className="h-3.5 w-3.5 opacity-75" />
-        </a>
+  const renderNavButton = (item: NavItemConfig) => {
+    const Icon = item.icon;
+    const active = activeTab === item.key && !selectedRec;
+    return (
+      <button
+        key={item.key}
+        type="button"
+        onClick={() => navigateTo(item.key)}
+        className={`group relative flex w-full items-center justify-between gap-2.5 rounded-xl px-3 py-2.5 text-[13.5px] transition-all whitespace-nowrap ${
+          active
+            ? 'bg-[#EFF6FF] font-bold text-[#004E8E]'
+            : 'font-medium text-slate-600 hover:bg-slate-50 hover:text-slate-900'
+        }`}
+      >
+        {active && (
+          <span
+            aria-hidden="true"
+            className="absolute top-2 bottom-2 left-0 w-[3px] rounded-r-full bg-[#004E8E]"
+          />
+        )}
+        <span className="flex min-w-0 items-center gap-2.5">
+          <Icon
+            className={`h-[18px] w-[18px] shrink-0 transition-colors ${
+              active
+                ? 'text-[#004E8E]'
+                : 'text-slate-400 group-hover:text-slate-700'
+            }`}
+          />
+          <span className="truncate">{item.label}</span>
+        </span>
+        {typeof item.badge === 'number' && (
+          item.badgeTone === 'danger' ? (
+            <span className="font-mono-num inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-rose-600 px-1.5 text-[11px] font-bold text-white">
+              {item.badge}
+            </span>
+          ) : (
+            <span
+              className={`font-mono-num rounded-md px-1.5 py-0.5 text-[11px] font-semibold ${
+                active
+                  ? 'bg-[#004E8E]/12 text-[#004E8E]'
+                  : 'bg-slate-100 text-slate-500 group-hover:bg-slate-200/70 group-hover:text-slate-700'
+              }`}
+            >
+              {item.badge}
+            </span>
+          )
+        )}
+      </button>
+    );
+  };
 
+  const renderSidebarFooter = () => (
+    <div className="border-t border-slate-200/80 bg-slate-50/50 p-3.5 space-y-3">
+      {/* Compact Social Media Links */}
+      <div className="flex items-center justify-between gap-1 rounded-xl border border-slate-200/80 bg-white px-2.5 py-1.5">
+        <span className="text-[11px] font-semibold text-slate-500">Kênh Hoàng Dự</span>
+        <div className="flex items-center gap-1">
+          <a
+            href="https://www.youtube.com/@hoangdu99"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Kênh YouTube Hoàng Dự"
+            title="YouTube Hoàng Dự"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-rose-50 hover:text-rose-600"
+          >
+            <Youtube className="h-3.5 w-3.5" />
+          </a>
+          <a
+            href="https://www.tiktok.com/@hoangdu124"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Kênh TikTok Hoàng Dự"
+            title="TikTok Hoàng Dự"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-3.5 w-3.5">
+              <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
+            </svg>
+          </a>
+          <a
+            href="https://www.facebook.com/profile.php?id=61596528203341"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Fanpage Hoàng Dự"
+            title="Fanpage Hoàng Dự"
+            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-500 transition-colors hover:bg-[#EFF6FF] hover:text-[#004E8E]"
+          >
+            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-3.5 w-3.5">
+              <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.77-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.44-4.92 8.44-9.94z" />
+            </svg>
+          </a>
+        </div>
+      </div>
+
+      {/* Brokerage CTA */}
+      <a
+        href={VBSE_OPEN_ACCOUNT_URL}
+        target="_blank"
+        rel="noopener noreferrer"
+        aria-label="Mở tài khoản VBSE"
+        className="flex items-center justify-between rounded-xl border border-[#004E8E]/20 bg-[#EFF6FF]/80 px-3 py-2.5 text-xs font-bold text-[#004E8E] transition-colors hover:bg-[#004E8E] hover:text-white"
+      >
+        <span className="flex items-center gap-2">
+          <UserPlus className="h-3.5 w-3.5 shrink-0" />
+          <span>Mở tài khoản chứng khoán VBSE</span>
+        </span>
+        <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-75" />
+      </a>
+
+      {/* Admin / Public Mode Switch */}
+      <div className="space-y-1 pt-0.5">
         {effectiveAdminUi ? (
           <>
             <button
               type="button"
               onClick={handleSwitchToPublishPreview}
-              className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-black/[0.045]"
+              className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-200/60"
             >
-              <span>Xem bản công bố</span>
-              <Eye className="h-3.5 w-3.5 text-[#86868B]" />
+              <span>Xem giao diện Công bố</span>
+              <Eye className="h-3.5 w-3.5 text-slate-500" />
             </button>
             <button
               type="button"
               onClick={handleLogout}
-              className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-[#D70015] transition-colors hover:bg-[#FF3B30]/10"
+              className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50"
             >
-              <span>Đăng xuất quản trị</span>
+              <span>Đăng xuất Quản trị</span>
               <LogOut className="h-3.5 w-3.5" />
             </button>
           </>
@@ -901,15 +976,15 @@ export default function App() {
           <button
             type="button"
             onClick={handleEnterAdminMode}
-            className="flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-left text-[13px] font-medium text-[#1D1D1F] transition-colors hover:bg-black/[0.045]"
+            className="flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-200/60 hover:text-slate-900"
           >
             <span>
-              {isAdminAuthenticated ? 'Vào chế độ Quản trị' : 'Quản trị hệ thống'}
+              {isAdminAuthenticated ? 'Chuyển sang Quản trị' : 'Đăng nhập Quản trị'}
             </span>
             {isAdminAuthenticated ? (
-              <ShieldCheck className="h-3.5 w-3.5 text-[#007AFF]" />
+              <ShieldCheck className="h-3.5 w-3.5 text-[#004E8E]" />
             ) : (
-              <Lock className="h-3.5 w-3.5 text-[#86868B]" />
+              <Lock className="h-3.5 w-3.5 text-slate-400" />
             )}
           </button>
         )}
@@ -923,8 +998,8 @@ export default function App() {
     icon: React.ComponentType<{ className?: string }>;
   }> = [
     { key: 'dashboard', shortLabel: 'Tổng quan', icon: LayoutDashboard },
-    { key: 'market-insights', shortLabel: 'Thị trường', icon: Newspaper },
     { key: 'stock-analysis', shortLabel: 'Cổ phiếu', icon: FileText },
+    { key: 'market-insights', shortLabel: 'Thị trường', icon: Newspaper },
     { key: 'analytics', shortLabel: 'Hiệu suất', icon: BarChart3 },
   ];
 
@@ -939,131 +1014,93 @@ export default function App() {
       activeTab === 'poster');
 
   const currentHeaderTitle = selectedRec
-    ? `Chi tiết / ${selectedRec.ticker}`
+    ? `${selectedRec.ticker} — Hồ sơ Khuyến nghị`
     : selectedInsight
-      ? `Thị trường / ${selectedInsight.sessionDate}`
+      ? `Bản tin phiên ${selectedInsight.sessionDate}`
       : pageTitleMap[activeTab];
 
+  const mobilePageTitleMap: Record<NavTab, string> = {
+    dashboard: 'Tổng quan',
+    'stock-analysis': 'Khuyến nghị',
+    'market-insights': 'Thị trường',
+    analytics: 'Hiệu suất',
+    history: 'Lịch sử',
+    calculator: 'Khối lượng',
+    clients: 'Khách hàng',
+    margin: 'Margin',
+    notifications: 'Thông báo',
+    poster: 'Tạo Poster',
+  };
+
+  const currentMobileHeaderTitle = selectedRec
+    ? `${selectedRec.ticker} · Chi tiết`
+    : selectedInsight
+      ? `Phiên ${selectedInsight.sessionDate}`
+      : mobilePageTitleMap[activeTab];
+
   return (
-    <div className="flex min-h-screen bg-[#F5F5F7] text-[#1D1D1F]">
-      {/* Apple macOS Desktop Sidebar */}
-      <aside className="apple-sidebar hidden w-[252px] shrink-0 flex-col lg:flex">
-        {/* Top Profile Lockup */}
-        <div className="px-4 pt-5 pb-3">
+    <div className="flex min-h-screen bg-[#F8FAFC] text-[#0F172A]">
+      {/* Executive Desktop Sidebar */}
+      <aside className="vbse-sidebar sticky top-0 hidden h-screen w-[264px] shrink-0 flex-col lg:flex">
+        {/* Institutional Brand Header */}
+        <div className="border-b border-slate-100 px-4 py-4">
           <a
             href="#top"
             onClick={(e) => {
               e.preventDefault();
               navigateTo('dashboard');
             }}
-            className="flex items-center gap-3 rounded-xl px-1.5 py-1 transition-colors hover:bg-black/[0.04]"
+            className="flex items-center gap-3 rounded-xl p-1.5 transition-colors hover:bg-slate-50"
           >
             <img
               src="/assets/aistudio/image_7de44c79.png"
               alt="Logo Hoàng Dự VBSE"
-              className="h-11 w-11 shrink-0 rounded-[14px] object-cover shadow-xs ring-1 ring-black/[0.08]"
+              className="h-10 w-10 shrink-0 rounded-xl object-cover shadow-xs ring-1 ring-slate-900/10"
             />
-            <span className="min-w-0">
-              <span className="font-display block truncate text-[14.5px] leading-tight font-bold text-[#1D1D1F]">
-                Hoàng Dự VBSE
-              </span>
-              <span className="block truncate text-[11px] font-medium text-[#86868B]">
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5">
+                <span className="font-display truncate text-[15px] leading-tight font-extrabold tracking-tight text-[#0B1F3A]">
+                  Hoàng Dự VBSE
+                </span>
+              </div>
+              <span className="block truncate text-[11px] font-medium text-slate-500">
                 VietinBank Securities
               </span>
-            </span>
+            </div>
           </a>
+
+          <div className="mt-2.5 flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-1.5 text-[11px]">
+            <span className="inline-flex items-center gap-1.5 font-semibold text-slate-600">
+              <span
+                className={`h-1.5 w-1.5 rounded-full ${
+                  effectiveAdminUi ? 'bg-[#004E8E]' : 'bg-emerald-500'
+                }`}
+              />
+              {effectiveAdminUi ? 'Không gian Quản trị' : 'Cổng Công bố Đầu tư'}
+            </span>
+            <span className="font-mono-num text-[10px] font-semibold text-slate-400">
+              HOSE · HNX
+            </span>
+          </div>
         </div>
 
-        <nav className="fin-scrollbar flex-1 space-y-4 overflow-y-auto px-3 py-2" aria-label="Điều hướng chính">
-          <div className="space-y-0.5">
-            <div className="px-2.5 pb-1 text-[11px] font-semibold text-[#86868B]">
-              Quản lý
+        <nav
+          className="fin-scrollbar flex-1 space-y-5 overflow-y-auto px-3 py-4"
+          aria-label="Điều hướng chính"
+        >
+          <div className="space-y-1">
+            <div className="px-3 pb-1 text-[10.5px] font-bold tracking-wider text-slate-400 uppercase">
+              {effectiveAdminUi ? 'Điều hành & Tư vấn' : 'Nghiên cứu & Khuyến nghị'}
             </div>
-            {primaryNavItems.map((item) => {
-              const Icon = item.icon;
-              const active = activeTab === item.key && !selectedRec;
-              return (
-                <button
-                  key={item.key}
-                  type="button"
-                  onClick={() => navigateTo(item.key)}
-                  className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[13.5px] font-semibold whitespace-nowrap transition-colors ${
-                    active
-                      ? 'bg-[#007AFF] text-white shadow-xs'
-                      : 'text-[#1D1D1F] hover:bg-black/[0.05]'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <span
-                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-white ${
-                        active ? 'bg-white/20' : item.iconBg
-                      }`}
-                    >
-                      <Icon className="h-3.5 w-3.5" />
-                    </span>
-                    <span className="truncate">{item.label}</span>
-                  </span>
-                  {typeof item.badge === 'number' && (
-                    item.badgeTone === 'danger' && !active ? (
-                      <span className="font-mono-num inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#FF3B30] px-1.5 text-[11px] font-bold text-white">
-                        {item.badge}
-                      </span>
-                    ) : (
-                      <span
-                        className={`font-mono-num text-[12px] font-semibold ${
-                          active ? 'text-white/90' : 'text-[#86868B]'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )
-                  )}
-                </button>
-              );
-            })}
+            {primaryNavItems.map(renderNavButton)}
           </div>
 
           {secondaryNavItems.length > 0 && (
-            <div className="space-y-0.5 border-t border-black/[0.06] pt-3">
-              <div className="px-2.5 pb-1 text-[11px] font-semibold text-[#86868B]">
-                Công cụ &amp; Báo cáo
+            <div className="space-y-1 border-t border-slate-100 pt-4">
+              <div className="px-3 pb-1 text-[10.5px] font-bold tracking-wider text-slate-400 uppercase">
+                Báo cáo &amp; Công cụ
               </div>
-              {secondaryNavItems.map((item) => {
-                const Icon = item.icon;
-                const active = activeTab === item.key && !selectedRec;
-                return (
-                  <button
-                    key={item.key}
-                    type="button"
-                    onClick={() => navigateTo(item.key)}
-                    className={`flex w-full items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-[13.5px] font-semibold whitespace-nowrap transition-colors ${
-                      active
-                        ? 'bg-[#007AFF] text-white shadow-xs'
-                        : 'text-[#1D1D1F] hover:bg-black/[0.05]'
-                    }`}
-                  >
-                    <span className="flex min-w-0 items-center gap-2.5">
-                      <span
-                        className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-white ${
-                          active ? 'bg-white/20' : item.iconBg
-                        }`}
-                      >
-                        <Icon className="h-3.5 w-3.5" />
-                      </span>
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                    {typeof item.badge === 'number' && (
-                      <span
-                        className={`font-mono-num text-[12px] font-semibold ${
-                          active ? 'text-white/90' : 'text-[#86868B]'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </button>
-                );
-              })}
+              {secondaryNavItems.map(renderNavButton)}
             </div>
           )}
         </nav>
@@ -1071,26 +1108,26 @@ export default function App() {
         {renderSidebarFooter()}
       </aside>
 
-      {/* Mobile Slide Drawer (Full navigation, Media Channels, VBSE & Admin) */}
+      {/* Mobile Navigation Drawer */}
       {mobileMenuOpen && (
         <div className="fixed inset-0 z-50 flex lg:hidden">
           <div
             className="fixed inset-0 bg-slate-900/45 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <aside className="relative z-10 flex h-full w-[84vw] max-w-[320px] flex-col bg-[#F5F5F7] shadow-2xl">
-            <div className="flex h-16 shrink-0 items-center justify-between border-b border-black/[0.06] bg-white/85 px-4 backdrop-blur-xl">
+          <aside className="relative z-10 flex h-full w-[86vw] max-w-[320px] flex-col bg-white shadow-2xl">
+            <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200/80 px-4">
               <div className="flex items-center gap-2.5">
                 <img
                   src="/assets/aistudio/image_7de44c79.png"
                   alt="Logo Hoàng Dự VBSE"
-                  className="h-10 w-10 shrink-0 rounded-[12px] object-cover shadow-xs ring-1 ring-black/[0.08]"
+                  className="h-9 w-9 shrink-0 rounded-xl object-cover ring-1 ring-slate-900/10"
                 />
                 <div>
-                  <span className="font-display block text-[14.5px] leading-tight font-bold text-[#1D1D1F]">
+                  <span className="font-display block text-sm leading-tight font-extrabold text-[#0B1F3A]">
                     Hoàng Dự VBSE
                   </span>
-                  <span className="block text-[11px] font-medium text-[#86868B]">
+                  <span className="block text-[11px] font-medium text-slate-500">
                     VietinBank Securities
                   </span>
                 </div>
@@ -1099,114 +1136,22 @@ export default function App() {
                 type="button"
                 onClick={() => setMobileMenuOpen(false)}
                 aria-label="Đóng menu"
-                className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-full bg-black/[0.05] text-[#6E6E73] hover:bg-black/[0.1] hover:text-[#1D1D1F]"
+                className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
               >
-                <X className="h-5 w-5" />
+                <X className="h-4 w-4" />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto">
-              <nav className="space-y-1 p-4" aria-label="Menu điều hướng di động">
-                <div className="px-2 pb-1 text-xs font-bold uppercase tracking-wider text-slate-400">
+            <div className="fin-scrollbar flex-1 overflow-y-auto p-3 space-y-4">
+              <nav className="space-y-1" aria-label="Menu điều hướng di động">
+                <div className="px-3 pb-1 text-[10.5px] font-bold tracking-wider text-slate-400 uppercase">
                   Danh mục chức năng
                 </div>
-                {navItems.map((item) => {
-                  const Icon = item.icon;
-                  const active = activeTab === item.key && !selectedRec;
-                  return (
-                    <button
-                      key={item.key}
-                      type="button"
-                      onClick={() => navigateTo(item.key)}
-                      className={`flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-sm font-semibold ${
-                        active
-                          ? 'bg-[#007AFF] text-white'
-                          : 'text-[#1D1D1F] hover:bg-black/[0.05]'
-                      }`}
-                    >
-                      <span className="flex min-w-0 items-center gap-3">
-                        <span
-                          className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-[7px] text-white ${
-                            active ? 'bg-white/20' : item.iconBg
-                          }`}
-                        >
-                          <Icon className="h-3.5 w-3.5" />
-                        </span>
-                        <span className="truncate">{item.label}</span>
-                      </span>
-                      {typeof item.badge === 'number' && (
-                        item.badgeTone === 'danger' && !active ? (
-                          <span className="font-mono-num inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-[#FF3B30] px-1.5 text-[11px] font-bold text-white">
-                            {item.badge}
-                          </span>
-                        ) : (
-                          <span
-                            className={`font-mono-num text-xs font-semibold ${
-                              active ? 'text-white/90' : 'text-[#86868B]'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )
-                      )}
-                    </button>
-                  );
-                })}
+                {navItems.map(renderNavButton)}
               </nav>
 
-              {/* Media Channels & VBSE inside Drawer for uncluttered Mobile Header */}
-              <div className="border-t border-slate-100 px-4 py-3.5 space-y-2.5">
-                <div className="px-1 text-xs font-bold uppercase tracking-wider text-slate-400">
-                  Kênh Hoàng Dự &amp; Mở tài khoản
-                </div>
-                <div className="grid grid-cols-3 gap-2">
-                  <a
-                    href="https://www.youtube.com/@hoangdu99"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2 py-2 text-xs font-semibold text-slate-800 hover:border-rose-200 hover:text-rose-700"
-                  >
-                    <Youtube className="h-4 w-4 text-rose-600" />
-                    <span>YouTube</span>
-                  </a>
-                  <a
-                    href="https://www.tiktok.com/@hoangdu124"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2 py-2 text-xs font-semibold text-slate-800 hover:border-slate-300"
-                  >
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 text-slate-900">
-                      <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
-                    </svg>
-                    <span>TikTok</span>
-                  </a>
-                  <a
-                    href="https://www.facebook.com/profile.php?id=61596528203341"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex min-h-[44px] flex-col items-center justify-center gap-1 rounded-xl border border-slate-200 bg-slate-50/70 px-2 py-2 text-xs font-semibold text-slate-800 hover:border-blue-200 hover:text-[#005A9C]"
-                  >
-                    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-4 w-4 text-[#1877F2]">
-                      <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.77-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.44-4.92 8.44-9.94z" />
-                    </svg>
-                    <span>Fanpage</span>
-                  </a>
-                </div>
-                <a
-                  href={VBSE_OPEN_ACCOUNT_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  aria-label="Mở tài khoản VBSE"
-                  className="flex min-h-[44px] w-full items-center justify-between gap-2 rounded-xl border border-[#005A9C]/25 bg-blue-50 px-3.5 py-2.5 text-xs font-bold text-[#005A9C] transition-colors hover:bg-[#005A9C] hover:text-white"
-                >
-                  <span className="flex items-center gap-2 whitespace-nowrap">
-                    <UserPlus className="h-4 w-4 shrink-0" />
-                    Mở tài khoản VBSE
-                  </span>
-                  <ExternalLink className="h-3.5 w-3.5 shrink-0 opacity-75" />
-                </a>
-
-                {effectiveAdminUi && (
+              {effectiveAdminUi && (
+                <div className="border-t border-slate-100 pt-3 px-1">
                   <button
                     type="button"
                     onClick={() => {
@@ -1214,13 +1159,13 @@ export default function App() {
                       void handleSyncAll();
                     }}
                     disabled={syncing}
-                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                    className="vbse-btn-secondary flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl px-3.5 py-2 text-xs font-semibold disabled:opacity-50"
                   >
-                    <RefreshCw className={`h-4 w-4 ${syncing ? 'animate-spin' : ''}`} />
+                    <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
                     Đồng bộ giá thị trường
                   </button>
-                )}
-              </div>
+                </div>
+              )}
             </div>
 
             {renderSidebarFooter()}
@@ -1228,18 +1173,18 @@ export default function App() {
         </div>
       )}
 
-      {/* Main Content Area */}
+      {/* Main Workspace Column */}
       <div className="flex min-w-0 flex-1 flex-col">
-        {/* Apple Top Workspace Header: Live Date Kicker + Bold Title + Search Pill + Actions */}
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 bg-[#F5F5F7]/88 px-4 py-3 backdrop-blur-xl sm:px-6 lg:px-8 lg:pt-5 lg:pb-3.5">
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
+        {/* Crisp Institutional Top Header */}
+        <header className="vbse-topbar sticky top-0 z-30 flex items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8 lg:py-3.5">
+          <div className="flex min-w-0 flex-1 items-center gap-3">
             <button
               type="button"
               onClick={() => setMobileMenuOpen(true)}
               aria-label="Mở menu điều hướng"
-              className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-full bg-white text-[#1D1D1F] shadow-xs hover:bg-[#EBEBF0] lg:hidden"
+              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 shadow-2xs hover:bg-slate-50 lg:hidden"
             >
-              <Menu className="h-5 w-5" />
+              <Menu className="h-4 w-4" />
             </button>
 
             <a
@@ -1254,95 +1199,46 @@ export default function App() {
               <img
                 src="/assets/aistudio/image_7de44c79.png"
                 alt="Logo Hoàng Dự VBSE"
-                className="h-9 w-9 rounded-[11px] object-cover shadow-xs ring-1 ring-black/[0.08]"
+                className="h-8 w-8 rounded-lg object-cover ring-1 ring-slate-900/10"
               />
             </a>
 
             <div className="min-w-0">
-              <div className="font-mono-num hidden text-[11px] font-semibold tracking-wider text-[#86868B] uppercase sm:block">
-                {appleDateHeader}
+              <div className="font-mono-num hidden items-center gap-1.5 text-[11px] font-semibold tracking-wider text-slate-500 uppercase sm:flex">
+                <span>{appleDateHeader}</span>
+                {(selectedRec || selectedInsight) && (
+                  <>
+                    <ChevronRight className="h-3 w-3 text-slate-400" />
+                    <span className="text-[#004E8E]">{pageTitleMap[activeTab]}</span>
+                  </>
+                )}
               </div>
-              <h1 className="font-display truncate text-xl leading-tight font-extrabold tracking-tight text-[#1D1D1F] sm:text-[28px]">
-                {currentHeaderTitle}
+              <h1 className="font-display truncate text-base leading-tight font-extrabold tracking-tight text-[#0F172A] sm:text-[22px]">
+                <span className="sm:hidden">{currentMobileHeaderTitle}</span>
+                <span className="hidden sm:inline">{currentHeaderTitle}</span>
               </h1>
             </div>
           </div>
 
-          <div className="flex shrink-0 items-center gap-2 sm:gap-2.5">
-            {/* Horizontal Social Media Channels Pill Bar (YouTube, TikTok, Fanpage) */}
-            <div
-              aria-label="Kênh truyền thông Hoàng Dự"
-              className="hidden items-center gap-0.5 rounded-full bg-white/95 p-1 shadow-[0_1px_3px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.05] lg:inline-flex"
-            >
-              <a
-                href="https://www.youtube.com/@hoangdu99"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Kênh YouTube Hoàng Dự"
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-[#FF3B30]/10 hover:text-[#D70015] whitespace-nowrap"
-              >
-                <Youtube className="h-3.5 w-3.5 text-[#FF3B30]" />
-                <span>YouTube</span>
-              </a>
-              <a
-                href="https://www.tiktok.com/@hoangdu124"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Kênh TikTok Hoàng Dự"
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.06] whitespace-nowrap"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-3.5 w-3.5 text-[#1D1D1F]">
-                  <path d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64 2.93 2.93 0 0 1 .88.13V9.4a6.84 6.84 0 0 0-1-.05A6.33 6.33 0 0 0 5 20.1a6.34 6.34 0 0 0 10.86-4.43v-7a8.16 8.16 0 0 0 4.77 1.52v-3.4a4.85 4.85 0 0 1-1-.1z" />
-                </svg>
-                <span>TikTok</span>
-              </a>
-              <a
-                href="https://www.facebook.com/profile.php?id=61596528203341"
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Fanpage Hoàng Dự"
-                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1.5 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-[#007AFF]/10 hover:text-[#007AFF] whitespace-nowrap"
-              >
-                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className="h-3.5 w-3.5 text-[#1877F2]">
-                  <path d="M22 12.06C22 6.5 17.52 2 12 2S2 6.5 2 12.06c0 5.02 3.66 9.18 8.44 9.94v-7.03H7.9v-2.91h2.54V9.85c0-2.52 1.49-3.91 3.78-3.91 1.1 0 2.24.2 2.24.2v2.47h-1.26c-1.24 0-1.63.77-1.63 1.57v1.88h2.78l-.44 2.91h-2.34V22c4.78-.76 8.44-4.92 8.44-9.94z" />
-                </svg>
-                <span>Fanpage</span>
-              </a>
-            </div>
-
-            {/* Apple Pill Quick Search (Desktop) */}
-            {(activeTab === 'dashboard' || activeTab === 'clients' || activeTab === 'margin') && (
-              <div className="relative hidden md:block">
-                <Search className="pointer-events-none absolute top-1/2 left-3.5 h-3.5 w-3.5 -translate-y-1/2 text-[#86868B]" />
-                <input
-                  type="search"
-                  value={globalSearchQuery}
-                  onChange={(e) => setGlobalSearchQuery(e.target.value)}
-                  placeholder="Tìm kiếm"
-                  aria-label="Tìm kiếm nhanh"
-                  className="w-40 rounded-full bg-black/[0.055] py-2 pr-3.5 pl-9 text-xs font-medium text-[#1D1D1F] placeholder:text-[#86868B] transition-all focus:w-52 focus:bg-white focus:ring-2 focus:ring-[#007AFF]/25 focus:outline-none xl:w-48"
-                />
-              </div>
-            )}
-
-            {/* Compact Copy Public Share Link Pill Button */}
+          <div className="flex shrink-0 items-center gap-2">
+            {/* Share Link Button */}
             {(!isAdminOnlyTab(activeTab) || Boolean(selectedRecId)) && (
               <button
                 type="button"
                 onClick={() => void handleCopyCurrentPageLink()}
                 aria-label="Sao chép link trang hiện tại"
                 title="Sao chép link chia sẻ trang này"
-                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-white/95 px-3 py-2 text-xs font-semibold text-[#1D1D1F] shadow-[0_1px_3px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.06] transition-colors hover:bg-white hover:text-[#007AFF] whitespace-nowrap"
+                className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:border-[#004E8E]/35 hover:text-[#004E8E] whitespace-nowrap"
               >
                 {copiedHeaderLink ? (
                   <>
-                    <Check className="h-3.5 w-3.5 text-[#1E8E3E]" />
-                    <span className="hidden xl:inline text-[#1E8E3E]">Đã sao chép</span>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <span className="hidden md:inline text-emerald-700">Đã sao chép</span>
                   </>
                 ) : (
                   <>
-                    <Link2 className="h-3.5 w-3.5 text-[#007AFF]" />
-                    <span className="hidden xl:inline">Sao chép link</span>
+                    <Link2 className="h-3.5 w-3.5 text-[#004E8E]" />
+                    <span className="hidden md:inline">Chia sẻ link</span>
                   </>
                 )}
               </button>
@@ -1354,10 +1250,10 @@ export default function App() {
                   type="button"
                   onClick={handleSyncAll}
                   disabled={syncing}
-                  className="hidden min-h-[38px] items-center gap-1.5 rounded-full bg-black/[0.06] px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] disabled:opacity-50 sm:inline-flex whitespace-nowrap"
+                  className="hidden min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 disabled:opacity-50 sm:inline-flex whitespace-nowrap"
                 >
-                  <RefreshCw className={`h-3.5 w-3.5 ${syncing ? 'animate-spin' : ''}`} />
-                  Cập nhật giá
+                  <RefreshCw className={`h-3.5 w-3.5 text-[#004E8E] ${syncing ? 'animate-spin' : ''}`} />
+                  <span>Cập nhật giá</span>
                 </button>
                 <button
                   type="button"
@@ -1370,7 +1266,7 @@ export default function App() {
                       setFormOpen(true);
                     }
                   }}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-[#007AFF] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0066D6] whitespace-nowrap"
+                  className="vbse-btn-primary inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
                 >
                   <Plus className="h-4 w-4" />
                   <span className="sm:hidden">
@@ -1378,7 +1274,7 @@ export default function App() {
                   </span>
                   <span className="hidden sm:inline">
                     {activeTab === 'market-insights'
-                      ? 'Tạo bản tin thị trường'
+                      ? 'Đăng bản tin thị trường'
                       : 'Tạo khuyến nghị'}
                   </span>
                 </button>
@@ -1390,7 +1286,7 @@ export default function App() {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Mở tài khoản VBSE"
-                  className="hidden min-h-[38px] items-center gap-1.5 rounded-full bg-[#007AFF] px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-[#0066D6] sm:inline-flex whitespace-nowrap"
+                  className="vbse-btn-primary hidden min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold sm:inline-flex whitespace-nowrap"
                 >
                   <UserPlus className="h-3.5 w-3.5 shrink-0" />
                   <span>Mở tài khoản VBSE</span>
@@ -1399,19 +1295,19 @@ export default function App() {
                   type="button"
                   onClick={handleEnterAdminMode}
                   aria-label={isAdminAuthenticated ? 'Vào chế độ Quản trị' : 'Đăng nhập Quản trị'}
-                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-full bg-black/[0.06] px-3.5 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] whitespace-nowrap"
+                  className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-2xs transition-colors hover:bg-slate-50 hover:text-slate-900 whitespace-nowrap"
                 >
                   {isAdminAuthenticated ? (
                     <>
-                      <ShieldCheck className="h-3.5 w-3.5 text-[#007AFF]" />
+                      <ShieldCheck className="h-3.5 w-3.5 text-[#004E8E]" />
                       <span className="hidden sm:inline">Quản trị viên</span>
                       <span className="sm:hidden">Quản trị</span>
                     </>
                   ) : (
                     <>
-                      <Lock className="h-3.5 w-3.5 text-[#6E6E73]" />
-                      <span className="hidden sm:inline">Đăng nhập Quản trị</span>
-                      <span className="sm:hidden">Quản trị</span>
+                      <Lock className="h-3.5 w-3.5 text-slate-400" />
+                      <span className="hidden sm:inline">Quản trị</span>
+                      <span className="sm:hidden">Admin</span>
                     </>
                   )}
                 </button>
@@ -1420,35 +1316,37 @@ export default function App() {
           </div>
         </header>
 
-        {/* Toast Notification Banner (Apple Floating Pill Notice) */}
+        {/* Executive Toast Notification */}
         {toastMessage && (
           <div
             role="status"
-            className="apple-widget mx-3.5 mt-2 flex items-center justify-between gap-3 rounded-2xl px-4 py-3 text-sm font-medium text-[#1D1D1F] sm:mx-6 lg:mx-8"
+            className="mx-4 mt-3 flex items-center justify-between gap-3 rounded-xl border border-[#004E8E]/20 bg-[#EFF6FF] px-4 py-2.5 text-xs font-semibold text-[#0B1F3A] shadow-xs sm:mx-6 lg:mx-8"
           >
             <span className="leading-snug">{toastMessage}</span>
             <button
               type="button"
               onClick={() => setToastMessage(null)}
               aria-label="Đóng thông báo"
-              className="flex min-h-[34px] min-w-[34px] shrink-0 items-center justify-center rounded-full bg-black/[0.05] text-[#6E6E73] hover:bg-black/[0.1] hover:text-[#1D1D1F]"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-slate-500 hover:bg-[#004E8E]/10 hover:text-[#0B1F3A]"
             >
-              <X className="h-4 w-4" />
+              <X className="h-3.5 w-3.5" />
             </button>
           </div>
         )}
 
-        {/* Viewport Body (Full-width layout; pb-24 on mobile clears the 64px fixed bottom tab bar) */}
-        <main className="w-full flex-1 p-3.5 pb-24 sm:p-6 sm:pb-24 lg:px-7 lg:py-6 lg:pb-8">
+        {/* Main Content Viewport */}
+        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 pb-24 sm:p-6 sm:pb-24 lg:px-8 lg:py-6 lg:pb-10">
           {loading ? (
             <div className="space-y-4">
-              <div className="h-32 animate-pulse rounded-2xl bg-slate-200" />
-              <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-24 animate-pulse rounded-xl bg-slate-200" />
+              <div className="grid grid-cols-2 gap-4 xl:grid-cols-4">
+                {[1, 2, 3, 4].map((i) => (
+                  <div
+                    key={i}
+                    className="h-32 animate-pulse rounded-2xl border border-slate-200/70 bg-white"
+                  />
                 ))}
               </div>
-              <div className="h-72 animate-pulse rounded-xl bg-slate-200" />
+              <div className="h-96 animate-pulse rounded-2xl border border-slate-200/70 bg-white" />
             </div>
           ) : selectedRec ? (
             <StockDetailPanel
@@ -1480,7 +1378,6 @@ export default function App() {
               summary={summary}
               syncing={syncing}
               isAdmin={effectiveAdminUi}
-              globalSearchQuery={globalSearchQuery}
               onSyncPrices={handleSyncAll}
               onSelectRecommendation={(rec) => setSelectedRecId(rec.id)}
               onClosePosition={(rec) => setCloseModalRec(rec)}
@@ -1569,7 +1466,6 @@ export default function App() {
               initialTickerFilter={clientsNavState.ticker}
               initialClientId={clientsNavState.clientId}
               initialViewTab={clientsNavState.viewTab}
-              globalSearchQuery={globalSearchQuery}
               onImportPlan={handleImportClients}
               onSaveClient={handleSaveClient}
               onQuickSupportUpdate={handleQuickClientSupport}
@@ -1598,7 +1494,6 @@ export default function App() {
               summary={summary}
               syncing={syncing}
               isAdmin={effectiveAdminUi}
-              globalSearchQuery={globalSearchQuery}
               onSyncPrices={handleSyncAll}
               onSelectRecommendation={(rec) => setSelectedRecId(rec.id)}
               onClosePosition={(rec) => setCloseModalRec(rec)}
@@ -1614,10 +1509,10 @@ export default function App() {
         </main>
       </div>
 
-      {/* Fixed Mobile Bottom Navigation Bar (Apple iOS Tab Bar, 64px + compact top bar <= 15% cap) */}
+      {/* Fixed Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Thanh điều hướng nhanh di động"
-        className="pb-safe fixed right-0 bottom-0 left-0 z-40 border-t border-black/[0.07] bg-white/90 backdrop-blur-xl lg:hidden"
+        className="pb-safe fixed right-0 bottom-0 left-0 z-40 border-t border-slate-200/90 bg-white/95 backdrop-blur-xl lg:hidden"
       >
         <div className="grid h-16 grid-cols-5 items-stretch">
           {mobileBottomTabs.map((tab) => {
@@ -1631,10 +1526,16 @@ export default function App() {
                 aria-current={active ? 'page' : undefined}
                 className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
                   active
-                    ? 'font-bold text-[#007AFF]'
-                    : 'font-medium text-[#86868B] hover:text-[#1D1D1F]'
+                    ? 'font-bold text-[#004E8E]'
+                    : 'font-medium text-slate-500 hover:text-slate-900'
                 }`}
               >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 right-3 left-3 h-0.5 rounded-b-full bg-[#004E8E]"
+                  />
+                )}
                 <Icon className={`h-5 w-5 shrink-0 ${active ? 'stroke-[2.25]' : ''}`} />
                 <span className="text-[11px] leading-tight whitespace-nowrap">
                   {tab.shortLabel}
@@ -1649,17 +1550,23 @@ export default function App() {
             aria-label="Mở thêm tính năng và kênh Hoàng Dự"
             className={`relative flex min-h-[44px] flex-col items-center justify-center gap-0.5 px-1 transition-colors ${
               isDrawerExtraTabActive
-                ? 'font-bold text-[#007AFF]'
-                : 'font-medium text-[#86868B] hover:text-[#1D1D1F]'
+                ? 'font-bold text-[#004E8E]'
+                : 'font-medium text-slate-500 hover:text-slate-900'
             }`}
           >
+            {isDrawerExtraTabActive && (
+              <span
+                aria-hidden="true"
+                className="absolute top-0 right-3 left-3 h-0.5 rounded-b-full bg-[#004E8E]"
+              />
+            )}
             <Menu className="h-5 w-5 shrink-0" />
             <span className="text-[11px] leading-tight whitespace-nowrap">Thêm</span>
           </button>
         </div>
       </nav>
 
-      {/* Admin Create/Edit Modal */}
+      {/* Modals */}
       {effectiveAdminUi && (
         <RecommendationFormModal
           isOpen={formOpen}
@@ -1672,7 +1579,6 @@ export default function App() {
         />
       )}
 
-      {/* Admin Create/Edit Market Insight Modal */}
       {effectiveAdminUi && (
         <MarketInsightFormModal
           isOpen={insightFormOpen}
@@ -1687,7 +1593,6 @@ export default function App() {
         />
       )}
 
-      {/* Admin Close Position (Đóng vị thế) Modal */}
       {effectiveAdminUi && (
         <ClosePositionModal
           isOpen={Boolean(closeModalRec)}
@@ -1697,7 +1602,6 @@ export default function App() {
         />
       )}
 
-      {/* Admin Login Modal */}
       <AdminLoginModal
         isOpen={loginModalOpen}
         onClose={() => {

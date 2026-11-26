@@ -294,7 +294,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ví dụ: Trần Mai Thi"
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 />
               </div>
 
@@ -309,7 +309,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   disabled={Boolean(initialData)}
                   onChange={(e) => setAccountNumber(e.target.value)}
                   placeholder="007C000754.01"
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 focus:border-[#004E8E] focus:outline-none"
                 />
               </div>
             </div>
@@ -323,7 +323,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 >
                   <option value="">Chưa rõ</option>
                   <option value="Nam">Nam</option>
@@ -341,7 +341,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
                   placeholder="15/08/1988"
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 />
               </div>
 
@@ -354,7 +354,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={openedDate}
                   onChange={(e) => setOpenedDate(e.target.value)}
                   placeholder="12/03/2023"
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 />
               </div>
 
@@ -367,7 +367,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={accountStatus}
                   onChange={(e) => setAccountStatus(e.target.value)}
                   placeholder="Đang hoạt động"
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 />
               </div>
             </div>
@@ -382,7 +382,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="0919 889 334 hoặc 919889334"
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 />
                 {buildZaloUrl(phone) && (
                   <a
@@ -406,7 +406,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="khachhang@email.vn"
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 />
               </div>
             </div>
@@ -420,7 +420,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Số nhà, đường, quận/huyện, tỉnh/thành phố..."
-                className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
               />
             </div>
 
@@ -432,7 +432,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 <select
                   value={tier}
                   onChange={(e) => setTier(e.target.value as ClientTier)}
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 >
                   {(Object.keys(CLIENT_TIER_LABELS) as ClientTier[]).map((t) => (
                     <option key={t} value={t}>
@@ -449,7 +449,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 <select
                   value={supportStatus}
                   onChange={(e) => setSupportStatus(e.target.value as ClientSupportStatus)}
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 >
                   {(Object.keys(CLIENT_SUPPORT_LABELS) as ClientSupportStatus[]).map(
                     (s) => (
@@ -471,7 +471,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   step="0.1"
                   value={cashBalanceMillion}
                   onChange={(e) => setCashBalanceMillion(e.target.value)}
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
                 />
               </div>
             </div>
@@ -486,7 +486,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 value={holdingsText}
                 onChange={(e) => setHoldingsText(e.target.value)}
                 placeholder="DGC: 1000; IJC: 15000; MSN: 10000; SAB: 1000"
-                className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-900 focus:border-[#004E8E] focus:outline-none"
               />
               {parsedHoldings.length > 0 && (
                 <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
@@ -495,7 +495,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   </span>
                   {parsedHoldings.map((h) => (
                     <span key={h.ticker} className="font-mono-num">
-                      <strong className="text-[#005A9C]">{h.ticker}</strong>:{' '}
+                      <strong className="text-[#004E8E]">{h.ticker}</strong>:{' '}
                       {h.quantity.toLocaleString('vi-VN')}
                       {h.avgCost ? ` @${h.avgCost}` : ''}
                     </span>
@@ -520,7 +520,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   onClick={() =>
                     setMarginLoanDrafts((prev) => [...prev, emptyLoanDraft()])
                   }
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-semibold text-[#005A9C] hover:bg-blue-100 whitespace-nowrap"
+                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-semibold text-[#004E8E] hover:bg-blue-100 whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Thêm món vay
@@ -568,7 +568,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'loanType', e.target.value)
                               }
                               placeholder="VD: Margin T+90"
-                              className="fin-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
                           <div>
@@ -582,7 +582,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'disbursementDate', e.target.value)
                               }
                               placeholder="dd/mm/yyyy"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
                           <div>
@@ -596,7 +596,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'maturityDate', e.target.value)
                               }
                               placeholder="dd/mm/yyyy"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
                         </div>
@@ -620,7 +620,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'originalDebt', e.target.value)
                               }
                               placeholder="500,000,000"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
 
@@ -642,7 +642,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'currentDebt', e.target.value)
                               }
                               placeholder="450,000,000"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
                         </div>
@@ -666,7 +666,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'currentDueInterest', e.target.value)
                               }
                               placeholder="8,500,000"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
 
@@ -688,7 +688,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'estimatedDueInterest', e.target.value)
                               }
                               placeholder="11,200,000"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
                         </div>
@@ -705,7 +705,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'daysRemaining', e.target.value)
                               }
                               placeholder="Tự tính theo ngày đến hạn"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                             {(() => {
                               const liveDays = getEffectiveLoanDaysRemaining({
@@ -713,7 +713,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                               });
                               if (liveDays === null) return null;
                               return (
-                                <p className="font-mono-num mt-1 text-[11px] font-medium text-[#005A9C]">
+                                <p className="font-mono-num mt-1 text-[11px] font-medium text-[#004E8E]">
                                   Thời gian thực: {formatMaturityCountdownLabel(liveDays)}
                                 </p>
                               );
@@ -730,7 +730,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'currentMarginRatio', e.target.value)
                               }
                               placeholder="VD: 52.5"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
                           <div>
@@ -744,7 +744,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'renewalCount', e.target.value)
                               }
                               placeholder="0"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
                             />
                           </div>
                         </div>
@@ -765,7 +765,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ví dụ: Thích nhóm ngân hàng & bán lẻ, cần báo ngay khi STB chạm 38 hoặc nhắc gia hạn margin..."
-                className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#005A9C] focus:outline-none"
+                className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
               />
             </div>
           </div>
