@@ -1,0 +1,585 @@
+{
+  "entities": {
+    "Recommendation": {
+      "title": "Recommendation",
+      "description": "Stock investment recommendation with target, stop-loss, buy zone, technical indicators, and historical candles.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique recommendation document ID",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticker": {
+          "type": "string",
+          "description": "Stock ticker symbol (2-6 uppercase alphanumeric chars)",
+          "minLength": 2,
+          "maxLength": 6,
+          "pattern": "^[A-Z0-9]{2,6}$"
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Company display name",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "exchange": {
+          "type": "string",
+          "description": "Stock exchange code",
+          "enum": ["HOSE", "HNX", "UPCOM"]
+        },
+        "sector": {
+          "type": "string",
+          "description": "Industry sector name",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "action": {
+          "type": "string",
+          "description": "Recommendation direction",
+          "enum": ["MUA", "BAN"]
+        },
+        "analyst": {
+          "type": "string",
+          "description": "Analyst name",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "analystRole": {
+          "type": "string",
+          "description": "Optional analyst role label",
+          "maxLength": 120
+        },
+        "publishStatus": {
+          "type": "string",
+          "description": "Visibility state for public vs admin",
+          "enum": ["PUBLISHED", "DRAFT"]
+        },
+        "status": {
+          "type": "string",
+          "description": "Position lifecycle state",
+          "enum": ["OPEN", "TARGET_HIT", "STOP_LOSS"]
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Recommendation date in YYYY-MM-DD",
+          "minLength": 10,
+          "maxLength": 32
+        },
+        "closedAt": {
+          "type": "string",
+          "description": "Position close timestamp or date",
+          "maxLength": 40
+        },
+        "closedPrice": {
+          "type": "number",
+          "description": "Execution price at position close"
+        },
+        "closeReason": {
+          "type": "string",
+          "description": "Reason position was closed",
+          "enum": ["TAKE_PROFIT", "STOP_LOSS"]
+        },
+        "closeType": {
+          "type": "string",
+          "description": "Manual or automatic close",
+          "enum": ["MANUAL", "AUTO"]
+        },
+        "buyZoneMin": {
+          "type": "number",
+          "description": "Lower bound of buy zone"
+        },
+        "buyZoneMax": {
+          "type": "number",
+          "description": "Upper bound of buy zone"
+        },
+        "basePrice": {
+          "type": "number",
+          "description": "Recommended entry price"
+        },
+        "currentPrice": {
+          "type": "number",
+          "description": "Latest synced market price"
+        },
+        "targetPrice": {
+          "type": "number",
+          "description": "Take-profit target price"
+        },
+        "stopLossPrice": {
+          "type": "number",
+          "description": "Stop-loss threshold price"
+        },
+        "peakReturnPct": {
+          "type": "number",
+          "description": "Maximum return percentage recorded"
+        },
+        "thesis": {
+          "type": "string",
+          "description": "Investment thesis",
+          "minLength": 10,
+          "maxLength": 4000
+        },
+        "risks": {
+          "type": "string",
+          "description": "Key risks to monitor",
+          "maxLength": 2000
+        },
+        "technicals": {
+          "type": "object",
+          "description": "Technical and valuation snapshot"
+        },
+        "priceHistory": {
+          "type": "array",
+          "description": "Historical OHLCV candles (bounded to 365 items)"
+        },
+        "lastSyncedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last price sync",
+          "maxLength": 40
+        },
+        "priceSource": {
+          "type": "string",
+          "description": "Source label for latest price",
+          "maxLength": 120
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last Firestore mutation"
+        }
+      },
+      "required": [
+        "id",
+        "ticker",
+        "companyName",
+        "exchange",
+        "sector",
+        "action",
+        "analyst",
+        "publishStatus",
+        "status",
+        "createdAt",
+        "buyZoneMin",
+        "buyZoneMax",
+        "basePrice",
+        "currentPrice",
+        "targetPrice",
+        "stopLossPrice",
+        "peakReturnPct",
+        "thesis",
+        "risks",
+        "technicals",
+        "priceHistory",
+        "lastSyncedAt",
+        "priceSource",
+        "updatedAt"
+      ]
+    },
+    "AlertLog": {
+      "title": "AlertLog",
+      "description": "Triggered alert event log with channel delivery statuses (Admin only).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Alert log ID",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "recommendationId": {
+          "type": "string",
+          "description": "Referenced recommendation ID",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticker": {
+          "type": "string",
+          "description": "Stock ticker symbol",
+          "minLength": 2,
+          "maxLength": 6
+        },
+        "companyName": {
+          "type": "string",
+          "description": "Company name",
+          "maxLength": 200
+        },
+        "action": {
+          "type": "string",
+          "description": "Recommendation direction",
+          "enum": ["MUA", "BAN"]
+        },
+        "triggerType": {
+          "type": "string",
+          "description": "Alert trigger type",
+          "enum": ["TARGET_HIT", "STOP_LOSS", "BUY_ZONE", "TEST"]
+        },
+        "triggerPrice": {
+          "type": "number",
+          "description": "Price when triggered"
+        },
+        "thresholdPrice": {
+          "type": "number",
+          "description": "Threshold target/stop/zone price"
+        },
+        "returnPct": {
+          "type": "number",
+          "description": "Return percentage at trigger"
+        },
+        "message": {
+          "type": "string",
+          "description": "Formatted Vietnamese alert message",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "ISO timestamp when alert fired",
+          "maxLength": 40
+        },
+        "deliveries": {
+          "type": "array",
+          "description": "Channel delivery statuses (bounded to 10 items)"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of write"
+        }
+      },
+      "required": [
+        "id",
+        "recommendationId",
+        "ticker",
+        "companyName",
+        "action",
+        "triggerType",
+        "triggerPrice",
+        "thresholdPrice",
+        "returnPct",
+        "message",
+        "createdAt",
+        "deliveries",
+        "updatedAt"
+      ]
+    },
+    "NotificationSettings": {
+      "title": "NotificationSettings",
+      "description": "Admin-only email SMTP and Telegram Bot alert settings.",
+      "type": "object",
+      "properties": {
+        "emailEnabled": { "type": "boolean" },
+        "emailRecipients": { "type": "string", "maxLength": 1000 },
+        "smtpHost": { "type": "string", "maxLength": 200 },
+        "smtpPort": { "type": "number" },
+        "smtpSecure": { "type": "boolean" },
+        "smtpUser": { "type": "string", "maxLength": 200 },
+        "smtpPass": { "type": "string", "maxLength": 200 },
+        "fromEmail": { "type": "string", "maxLength": 200 },
+        "telegramEnabled": { "type": "boolean" },
+        "telegramBotToken": { "type": "string", "maxLength": 200 },
+        "telegramChatId": { "type": "string", "maxLength": 100 },
+        "notifyOnTargetHit": { "type": "boolean" },
+        "notifyOnStopLoss": { "type": "boolean" },
+        "notifyOnBuyZone": { "type": "boolean" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "emailEnabled",
+        "emailRecipients",
+        "smtpHost",
+        "smtpPort",
+        "smtpSecure",
+        "smtpUser",
+        "smtpPass",
+        "fromEmail",
+        "telegramEnabled",
+        "telegramBotToken",
+        "telegramChatId",
+        "notifyOnTargetHit",
+        "notifyOnStopLoss",
+        "notifyOnBuyZone",
+        "updatedAt"
+      ]
+    },
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Authorized admin user record mapped by Firebase Auth UID.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["ADMIN"]
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "role", "updatedAt"]
+    },
+    "BootstrapMeta": {
+      "title": "BootstrapMeta",
+      "description": "Tracks whether initial seed data has been initialized in Firestore.",
+      "type": "object",
+      "properties": {
+        "initialized": { "type": "boolean" },
+        "seededBy": { "type": "string", "maxLength": 128 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["initialized", "seededBy", "updatedAt"]
+    },
+    "MarketInsight": {
+      "title": "MarketInsight",
+      "description": "Structured Vietnamese stock market bulletin with session cutoff timestamp, data source, two scenarios, scenario verification status, and linked stock recommendation IDs.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique market insight document ID",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "description": "Trading session bulletin type",
+          "enum": ["MORNING_BRIEF", "MIDDAY_PULSE", "CLOSING_BELL", "WEEKLY_OUTLOOK"]
+        },
+        "title": { "type": "string", "minLength": 6, "maxLength": 240 },
+        "summary": { "type": "string", "maxLength": 1200 },
+        "publishStatus": {
+          "type": "string",
+          "enum": ["PUBLISHED", "DRAFT"]
+        },
+        "sessionDate": { "type": "string", "minLength": 10, "maxLength": 20 },
+        "scheduledWindow": { "type": "string", "maxLength": 40 },
+        "dataCutoffTime": { "type": "string", "minLength": 3, "maxLength": 80 },
+        "dataSessionTag": {
+          "type": "string",
+          "enum": ["TRUOC_PHIEN", "TRONG_PHIEN", "CUOI_PHIEN", "CUOI_TUAN"]
+        },
+        "dataSource": { "type": "string", "minLength": 2, "maxLength": 160 },
+        "author": { "type": "string", "minLength": 1, "maxLength": 120 },
+        "authorRole": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "minLength": 10, "maxLength": 40 },
+        "indexSnapshot": { "type": "object" },
+        "macroGlobalVietnam": { "type": "string", "maxLength": 3000 },
+        "vnIndexVn30Analysis": { "type": "string", "maxLength": 3000 },
+        "liquidityBreadthAnalysis": { "type": "string", "maxLength": 3000 },
+        "sectorFlowForeignAnalysis": { "type": "string", "maxLength": 3000 },
+        "supportResistanceNote": { "type": "string", "maxLength": 2000 },
+        "positiveScenario": { "type": "object" },
+        "negativeScenario": { "type": "object" },
+        "tradingStrategy": { "type": "string", "minLength": 8, "maxLength": 3000 },
+        "recommendationReviewNote": { "type": "string", "maxLength": 3000 },
+        "upcomingEvents": { "type": "string", "maxLength": 2000 },
+        "weeklyPerformanceNote": { "type": "string", "maxLength": 2000 },
+        "linkedRecommendationIds": { "type": "array" },
+        "scenarioVerification": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "id",
+        "type",
+        "title",
+        "summary",
+        "publishStatus",
+        "sessionDate",
+        "scheduledWindow",
+        "dataCutoffTime",
+        "dataSessionTag",
+        "dataSource",
+        "author",
+        "authorRole",
+        "createdAt",
+        "indexSnapshot",
+        "macroGlobalVietnam",
+        "vnIndexVn30Analysis",
+        "liquidityBreadthAnalysis",
+        "sectorFlowForeignAnalysis",
+        "supportResistanceNote",
+        "positiveScenario",
+        "negativeScenario",
+        "tradingStrategy",
+        "recommendationReviewNote",
+        "upcomingEvents",
+        "weeklyPerformanceNote",
+        "linkedRecommendationIds",
+        "scenarioVerification",
+        "updatedAt"
+      ]
+    },
+    "ClientPortfolio": {
+      "title": "ClientPortfolio",
+      "description": "Admin-only brokerage client profile and current stock holdings snapshot for timely investment support (strictly PII-isolated).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Deterministic client document ID derived from normalized accountNumber",
+          "minLength": 2,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fullName": {
+          "type": "string",
+          "description": "Client full name",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "accountNumber": {
+          "type": "string",
+          "description": "Brokerage trading account number (e.g. 007C000754.01)",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "phone": {
+          "type": "string",
+          "description": "Optional client mobile phone or Zalo number",
+          "maxLength": 40
+        },
+        "gender": {
+          "type": "string",
+          "description": "Optional client gender (e.g. Nam, Nữ)",
+          "maxLength": 20
+        },
+        "birthDate": {
+          "type": "string",
+          "description": "Optional client date of birth string",
+          "maxLength": 32
+        },
+        "email": {
+          "type": "string",
+          "description": "Optional client email address",
+          "maxLength": 160
+        },
+        "address": {
+          "type": "string",
+          "description": "Optional client mailing address",
+          "maxLength": 300
+        },
+        "openedDate": {
+          "type": "string",
+          "description": "Optional brokerage account opening date",
+          "maxLength": 32
+        },
+        "accountStatus": {
+          "type": "string",
+          "description": "Optional brokerage account status (e.g. Hoạt động, Tạm khóa)",
+          "maxLength": 60
+        },
+        "tier": {
+          "type": "string",
+          "description": "Client segment tier",
+          "enum": ["STANDARD", "VIP", "MARGIN", "POTENTIAL"]
+        },
+        "supportStatus": {
+          "type": "string",
+          "description": "Advisory follow-up status",
+          "enum": ["NEEDS_SUPPORT", "MONITORING", "CONTACTED"]
+        },
+        "notes": {
+          "type": "string",
+          "description": "Advisor private notes for timely client support",
+          "maxLength": 1500
+        },
+        "cashBalanceMillion": {
+          "type": "number",
+          "description": "Optional available purchasing power in million VND (0 if not tracked)"
+        },
+        "holdings": {
+          "type": "array",
+          "description": "Bounded list of current stock holdings ({ ticker, quantity, avgCost? }, max 100)"
+        },
+        "holdingTickers": {
+          "type": "array",
+          "description": "Bounded list of uppercase ticker symbols held by this client (max 100)"
+        },
+        "marginLoans": {
+          "type": "array",
+          "description": "Bounded list of margin loan contracts ({ loanType, disbursementDate, maturityDate, originalDebt, currentDebt, daysRemaining?, currentDueInterest, estimatedDueInterest, currentMarginRatio?, renewalCount }, max 50)"
+        },
+        "lastImportedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last portfolio snapshot import or edit",
+          "maxLength": 40
+        },
+        "lastContactedAt": {
+          "type": "string",
+          "description": "ISO timestamp of last advisor outreach (empty string if none)",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "description": "Immutable ISO creation timestamp",
+          "minLength": 10,
+          "maxLength": 40
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp of last Firestore mutation"
+        }
+      },
+      "required": [
+        "id",
+        "fullName",
+        "accountNumber",
+        "phone",
+        "tier",
+        "supportStatus",
+        "notes",
+        "cashBalanceMillion",
+        "holdings",
+        "holdingTickers",
+        "lastImportedAt",
+        "lastContactedAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/recommendations/{recommendationId}": {
+      "schema": { "$ref": "#/entities/Recommendation" },
+      "description": "Stock recommendations; PUBLISHED docs are readable by visitors, DRAFT docs and all writes are restricted to Admins."
+    },
+    "/marketInsights/{insightId}": {
+      "schema": { "$ref": "#/entities/MarketInsight" },
+      "description": "Market Insights bulletins; PUBLISHED docs are readable by visitors, DRAFT docs and all writes/verifications are restricted to Admins."
+    },
+    "/clientPortfolios/{clientId}": {
+      "schema": { "$ref": "#/entities/ClientPortfolio" },
+      "description": "Admin-only brokerage client accounts and holdings snapshots (contains PII; strictly restricted to verified Admins)."
+    },
+    "/alerts/{alertId}": {
+      "schema": { "$ref": "#/entities/AlertLog" },
+      "description": "Triggered alert history; readable and writable only by Admins."
+    },
+    "/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/NotificationSettings" },
+      "description": "Sensitive SMTP and Telegram Bot configuration; strictly Admin-only."
+    },
+    "/admins/{adminId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Admin role directory keyed by Firebase Auth UID."
+    },
+    "/meta/{metaId}": {
+      "schema": { "$ref": "#/entities/BootstrapMeta" },
+      "description": "Bootstrap state documents (meta/bootstrap, meta/insightsBootstrap, and meta/batch20250509) indicating one-time seed/batch import completion."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "VBSE Khuyến Nghị",
+  "description": "Hệ thống quản lý khuyến nghị đầu tư chứng khoán, đồng bộ giá thị trường, phân tích hiệu suất theo thời gian/ngành/nhà phân tích và cảnh báo tự động qua Email & Telegram.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

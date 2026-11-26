@@ -1,0 +1,2598 @@
+{
+  "recommendations": [
+    {
+      "id": "rec-ocb-202611",
+      "ticker": "OCB",
+      "companyName": "Ngân hàng TMCP Phương Đông",
+      "exchange": "HOSE",
+      "sector": "Ngân hàng",
+      "action": "MUA",
+      "analyst": "Trần Thu Hà",
+      "analystRole": "Chuyên viên cao cấp Ngành Ngân hàng",
+      "publishStatus": "PUBLISHED",
+      "status": "OPEN",
+      "createdAt": "2026-11-14",
+      "buyZoneMin": 10.2,
+      "buyZoneMax": 10.6,
+      "basePrice": 10.48,
+      "currentPrice": 10.55,
+      "targetPrice": 10.8,
+      "stopLossPrice": 10.19,
+      "peakReturnPct": 1.15,
+      "thesis": "Tăng trưởng tín dụng Q4/2026 tăng tốc nhờ nhu cầu vốn doanh nghiệp vừa và nhỏ phục hồi. NIM ổn định quanh mức 3.45% cùng tỷ lệ bao phủ nợ xấu cải thiện đáng kể.",
+      "risks": "Chi phí dự phòng rủi ro có thể tăng nhẹ nếu nợ nhóm 2 tại phân khúc bán lẻ chậm xử lý.",
+      "technicals": {
+        "rsi14": 56.4,
+        "macdSignal": "Tích cực",
+        "ma20": 10.38,
+        "ma50": 10.12,
+        "volumeRatio": 1.28,
+        "pe": 6.8,
+        "pb": 0.92,
+        "roe": 14.2
+      },
+      "priceHistory": [
+        {
+          "date": "2026-10-25",
+          "open": 10.38,
+          "high": 10.5,
+          "low": 10.22,
+          "close": 10.34,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-10-26",
+          "open": 10.34,
+          "high": 10.43,
+          "low": 10.26,
+          "close": 10.35,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-10-27",
+          "open": 10.35,
+          "high": 10.6,
+          "low": 10.23,
+          "close": 10.43,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-10-28",
+          "open": 10.43,
+          "high": 10.66,
+          "low": 10.35,
+          "close": 10.53,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-10-29",
+          "open": 10.53,
+          "high": 10.7,
+          "low": 10.4,
+          "close": 10.62,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-10-30",
+          "open": 10.62,
+          "high": 10.81,
+          "low": 10.54,
+          "close": 10.64,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-10-31",
+          "open": 10.64,
+          "high": 10.77,
+          "low": 10.47,
+          "close": 10.6,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-11-01",
+          "open": 10.6,
+          "high": 10.68,
+          "low": 10.43,
+          "close": 10.51,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-11-02",
+          "open": 10.51,
+          "high": 10.68,
+          "low": 10.29,
+          "close": 10.41,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-11-03",
+          "open": 10.41,
+          "high": 10.53,
+          "low": 10.28,
+          "close": 10.36,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-11-04",
+          "open": 10.36,
+          "high": 10.46,
+          "low": 10.24,
+          "close": 10.38,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-11-05",
+          "open": 10.38,
+          "high": 10.63,
+          "low": 10.3,
+          "close": 10.46,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-11-06",
+          "open": 10.46,
+          "high": 10.69,
+          "low": 10.33,
+          "close": 10.56,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-11-07",
+          "open": 10.56,
+          "high": 10.73,
+          "low": 10.48,
+          "close": 10.64,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-11-08",
+          "open": 10.64,
+          "high": 10.84,
+          "low": 10.51,
+          "close": 10.67,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-11-09",
+          "open": 10.67,
+          "high": 10.8,
+          "low": 10.54,
+          "close": 10.62,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-11-10",
+          "open": 10.62,
+          "high": 10.7,
+          "low": 10.4,
+          "close": 10.53,
+          "volume": 7137877
+        },
+        {
+          "date": "2026-11-11",
+          "open": 10.53,
+          "high": 10.7,
+          "low": 10.36,
+          "close": 10.44,
+          "volume": 3156600
+        },
+        {
+          "date": "2026-11-12",
+          "open": 10.44,
+          "high": 10.57,
+          "low": 10.27,
+          "close": 10.39,
+          "volume": 6320292
+        },
+        {
+          "date": "2026-11-13",
+          "open": 10.39,
+          "high": 10.49,
+          "low": 10.31,
+          "close": 10.41,
+          "volume": 7392885
+        },
+        {
+          "date": "2026-11-14",
+          "open": 10.41,
+          "high": 10.66,
+          "low": 10.29,
+          "close": 10.49,
+          "volume": 3875043
+        },
+        {
+          "date": "2026-11-15",
+          "open": 10.49,
+          "high": 10.72,
+          "low": 10.41,
+          "close": 10.59,
+          "volume": 5798947
+        },
+        {
+          "date": "2026-11-16",
+          "open": 10.59,
+          "high": 10.76,
+          "low": 10.46,
+          "close": 10.67,
+          "volume": 7547961
+        },
+        {
+          "date": "2026-11-17",
+          "open": 10.67,
+          "high": 10.84,
+          "low": 10.47,
+          "close": 10.55,
+          "volume": 4563964
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-hpg-202611",
+      "ticker": "HPG",
+      "companyName": "Tập đoàn Hòa Phát",
+      "exchange": "HOSE",
+      "sector": "Thép & Vật liệu",
+      "action": "MUA",
+      "analyst": "Nguyễn Minh Tuấn",
+      "analystRole": "Trưởng phòng Phân tích",
+      "publishStatus": "PUBLISHED",
+      "status": "TARGET_HIT",
+      "createdAt": "2026-10-28",
+      "closedAt": "2026-11-12",
+      "buyZoneMin": 26.5,
+      "buyZoneMax": 27.3,
+      "basePrice": 27,
+      "currentPrice": 29.1,
+      "targetPrice": 29,
+      "stopLossPrice": 25.4,
+      "peakReturnPct": 7.78,
+      "thesis": "Sản lượng thép xây dựng và HRC tiêu thụ vượt kỳ vọng nhờ giải ngân đầu tư công cao điểm cuối năm. Dung Quất 2 giai đoạn 1 bắt đầu đóng góp biên lợi nhuận gộp tích cực.",
+      "risks": "Giá quặng sắt và than luyện cốc thế giới biến động bất thường trong ngắn hạn.",
+      "technicals": {
+        "rsi14": 68.2,
+        "macdSignal": "Tích cực",
+        "ma20": 28.1,
+        "ma50": 27.05,
+        "volumeRatio": 1.64,
+        "pe": 12.1,
+        "pb": 1.52,
+        "roe": 13.6
+      },
+      "priceHistory": [
+        {
+          "date": "2026-10-20",
+          "open": 27.27,
+          "high": 27.49,
+          "low": 26.7,
+          "close": 27.02,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-10-21",
+          "open": 27.02,
+          "high": 27.45,
+          "low": 26.65,
+          "close": 26.86,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-10-22",
+          "open": 26.86,
+          "high": 27.18,
+          "low": 26.49,
+          "close": 26.81,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-10-23",
+          "open": 26.81,
+          "high": 27.16,
+          "low": 26.6,
+          "close": 26.94,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-10-24",
+          "open": 26.94,
+          "high": 27.66,
+          "low": 26.62,
+          "close": 27.22,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-10-25",
+          "open": 27.22,
+          "high": 27.9,
+          "low": 27,
+          "close": 27.57,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-10-26",
+          "open": 27.57,
+          "high": 28.09,
+          "low": 27.24,
+          "close": 27.87,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-10-27",
+          "open": 27.87,
+          "high": 28.46,
+          "low": 27.65,
+          "close": 28.01,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-10-28",
+          "open": 28.01,
+          "high": 28.35,
+          "low": 27.64,
+          "close": 27.98,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-10-29",
+          "open": 27.98,
+          "high": 28.2,
+          "low": 27.61,
+          "close": 27.83,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-10-30",
+          "open": 27.83,
+          "high": 28.28,
+          "low": 27.35,
+          "close": 27.68,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-10-31",
+          "open": 27.68,
+          "high": 28.01,
+          "low": 27.41,
+          "close": 27.63,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-11-01",
+          "open": 27.63,
+          "high": 27.98,
+          "low": 27.3,
+          "close": 27.76,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-11-02",
+          "open": 27.76,
+          "high": 28.5,
+          "low": 27.54,
+          "close": 28.05,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-11-03",
+          "open": 28.05,
+          "high": 28.74,
+          "low": 27.71,
+          "close": 28.4,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-11-04",
+          "open": 28.4,
+          "high": 28.92,
+          "low": 28.17,
+          "close": 28.69,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-11-05",
+          "open": 28.69,
+          "high": 29.29,
+          "low": 28.35,
+          "close": 28.83,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-11-06",
+          "open": 28.83,
+          "high": 29.18,
+          "low": 28.57,
+          "close": 28.8,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-11-07",
+          "open": 28.8,
+          "high": 29.03,
+          "low": 28.31,
+          "close": 28.65,
+          "volume": 7137877
+        },
+        {
+          "date": "2026-11-08",
+          "open": 28.65,
+          "high": 29.11,
+          "low": 28.27,
+          "close": 28.5,
+          "volume": 3156600
+        },
+        {
+          "date": "2026-11-09",
+          "open": 28.5,
+          "high": 28.84,
+          "low": 28.11,
+          "close": 28.45,
+          "volume": 6320292
+        },
+        {
+          "date": "2026-11-10",
+          "open": 28.45,
+          "high": 28.82,
+          "low": 28.22,
+          "close": 28.59,
+          "volume": 7392885
+        },
+        {
+          "date": "2026-11-11",
+          "open": 28.59,
+          "high": 29.34,
+          "low": 28.25,
+          "close": 28.88,
+          "volume": 3875043
+        },
+        {
+          "date": "2026-11-12",
+          "open": 28.88,
+          "high": 29.45,
+          "low": 28.65,
+          "close": 29.1,
+          "volume": 5798947
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-fpt-202611",
+      "ticker": "FPT",
+      "companyName": "Công ty Cổ phần FPT",
+      "exchange": "HOSE",
+      "sector": "Công nghệ",
+      "action": "MUA",
+      "analyst": "Lê Hoàng Nam",
+      "analystRole": "Chuyên viên Phân tích Công nghệ",
+      "publishStatus": "PUBLISHED",
+      "status": "OPEN",
+      "createdAt": "2026-11-10",
+      "buyZoneMin": 95,
+      "buyZoneMax": 98.5,
+      "basePrice": 98,
+      "currentPrice": 95.2,
+      "targetPrice": 105,
+      "stopLossPrice": 92.5,
+      "peakReturnPct": 0.82,
+      "thesis": "Doanh thu chuyển đổi số quốc tế tại Nhật Bản và APAC duy trì tăng trưởng trên 26% YoY. Mảng AI Factory và hạ tầng GPU bắt đầu ghi nhận hợp đồng dài hạn mới.",
+      "risks": "Áp lực chốt lời ngắn hạn ở nhóm cổ phiếu vốn hóa lớn sau nhịp tăng mạnh đầu quý.",
+      "technicals": {
+        "rsi14": 44.8,
+        "macdSignal": "Trung tính",
+        "ma20": 96.4,
+        "ma50": 94.8,
+        "volumeRatio": 0.94,
+        "pe": 22.4,
+        "pb": 4.15,
+        "roe": 27.8
+      },
+      "priceHistory": [
+        {
+          "date": "2026-10-25",
+          "open": 97.02,
+          "high": 99.94,
+          "low": 96.24,
+          "close": 99.15,
+          "volume": 3202108
+        },
+        {
+          "date": "2026-10-26",
+          "open": 99.15,
+          "high": 100.83,
+          "low": 97.96,
+          "close": 99.24,
+          "volume": 6289899
+        },
+        {
+          "date": "2026-10-27",
+          "open": 99.24,
+          "high": 100.43,
+          "low": 97.9,
+          "close": 98.69,
+          "volume": 7405551
+        },
+        {
+          "date": "2026-10-28",
+          "open": 98.69,
+          "high": 99.48,
+          "low": 96.53,
+          "close": 97.7,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-10-29",
+          "open": 97.7,
+          "high": 99.26,
+          "low": 95.91,
+          "close": 96.68,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-10-30",
+          "open": 96.68,
+          "high": 97.84,
+          "low": 94.9,
+          "close": 96.05,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-10-31",
+          "open": 96.05,
+          "high": 96.82,
+          "low": 95.28,
+          "close": 96.05,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-11-01",
+          "open": 96.05,
+          "high": 98.17,
+          "low": 94.9,
+          "close": 96.62,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-11-02",
+          "open": 96.62,
+          "high": 98.61,
+          "low": 95.85,
+          "close": 97.44,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-11-03",
+          "open": 97.44,
+          "high": 98.84,
+          "low": 96.27,
+          "close": 98.06,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-11-04",
+          "open": 98.06,
+          "high": 99.71,
+          "low": 97.28,
+          "close": 98.14,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-11-05",
+          "open": 98.14,
+          "high": 99.32,
+          "low": 96.41,
+          "close": 97.58,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-11-06",
+          "open": 97.58,
+          "high": 98.36,
+          "low": 95.82,
+          "close": 96.59,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-11-07",
+          "open": 96.59,
+          "high": 98.14,
+          "low": 94.42,
+          "close": 95.57,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-11-08",
+          "open": 95.57,
+          "high": 96.72,
+          "low": 94.19,
+          "close": 94.95,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-11-09",
+          "open": 94.95,
+          "high": 95.73,
+          "low": 93.81,
+          "close": 94.97,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-11-10",
+          "open": 94.97,
+          "high": 97.08,
+          "low": 94.21,
+          "close": 95.55,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-11-11",
+          "open": 95.55,
+          "high": 97.53,
+          "low": 94.4,
+          "close": 96.37,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-11-12",
+          "open": 96.37,
+          "high": 97.76,
+          "low": 95.6,
+          "close": 96.98,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-11-13",
+          "open": 96.98,
+          "high": 98.59,
+          "low": 95.82,
+          "close": 97.04,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-11-14",
+          "open": 97.04,
+          "high": 98.2,
+          "low": 95.7,
+          "close": 96.47,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-11-15",
+          "open": 96.47,
+          "high": 97.24,
+          "low": 94.32,
+          "close": 95.47,
+          "volume": 7137877
+        },
+        {
+          "date": "2026-11-16",
+          "open": 95.47,
+          "high": 97,
+          "low": 93.7,
+          "close": 94.46,
+          "volume": 3156600
+        },
+        {
+          "date": "2026-11-17",
+          "open": 94.46,
+          "high": 96.34,
+          "low": 93.33,
+          "close": 95.2,
+          "volume": 6320292
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-vcb-202611",
+      "ticker": "VCB",
+      "companyName": "Ngân hàng TMCP Ngoại Thương Việt Nam",
+      "exchange": "HOSE",
+      "sector": "Ngân hàng",
+      "action": "MUA",
+      "analyst": "Trần Thu Hà",
+      "analystRole": "Chuyên viên cao cấp Ngành Ngân hàng",
+      "publishStatus": "PUBLISHED",
+      "status": "STOP_LOSS",
+      "createdAt": "2026-10-18",
+      "closedAt": "2026-11-05",
+      "buyZoneMin": 62.2,
+      "buyZoneMax": 63.5,
+      "basePrice": 63,
+      "currentPrice": 59.8,
+      "targetPrice": 69,
+      "stopLossPrice": 60,
+      "peakReturnPct": 1.27,
+      "thesis": "Chất lượng tài sản đầu ngành với tỷ lệ nợ xấu duy trì dưới 1.0% và bộ đệm dự phòng cao nhất hệ thống.",
+      "risks": "Khối ngoại bán ròng kéo dài gây áp lực lên cổ phiếu trụ, kích hoạt kỷ luật cắt lỗ tại mốc 60.00.",
+      "technicals": {
+        "rsi14": 34.2,
+        "macdSignal": "Tiêu cực",
+        "ma20": 61.1,
+        "ma50": 62.4,
+        "volumeRatio": 1.42,
+        "pe": 14.2,
+        "pb": 2.38,
+        "roe": 20.1
+      },
+      "priceHistory": [
+        {
+          "date": "2026-10-13",
+          "open": 63.63,
+          "high": 64.65,
+          "low": 62.15,
+          "close": 62.65,
+          "volume": 6737961
+        },
+        {
+          "date": "2026-10-14",
+          "open": 62.65,
+          "high": 63.87,
+          "low": 61.9,
+          "close": 63.11,
+          "volume": 7156660
+        },
+        {
+          "date": "2026-10-15",
+          "open": 63.11,
+          "high": 63.97,
+          "low": 62.61,
+          "close": 63.46,
+          "volume": 3202108
+        },
+        {
+          "date": "2026-10-16",
+          "open": 63.46,
+          "high": 64.48,
+          "low": 62.7,
+          "close": 63.46,
+          "volume": 6289899
+        },
+        {
+          "date": "2026-10-17",
+          "open": 63.46,
+          "high": 64.22,
+          "low": 62.54,
+          "close": 63.04,
+          "volume": 7405551
+        },
+        {
+          "date": "2026-10-18",
+          "open": 63.04,
+          "high": 63.54,
+          "low": 61.6,
+          "close": 62.35,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-10-19",
+          "open": 62.35,
+          "high": 63.35,
+          "low": 61.14,
+          "close": 61.63,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-10-20",
+          "open": 61.63,
+          "high": 62.37,
+          "low": 60.44,
+          "close": 61.17,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-10-21",
+          "open": 61.17,
+          "high": 61.66,
+          "low": 60.61,
+          "close": 61.1,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-10-22",
+          "open": 61.1,
+          "high": 62.39,
+          "low": 60.37,
+          "close": 61.41,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-10-23",
+          "open": 61.41,
+          "high": 62.62,
+          "low": 60.92,
+          "close": 61.88,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-10-24",
+          "open": 61.88,
+          "high": 62.72,
+          "low": 61.14,
+          "close": 62.22,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-10-25",
+          "open": 62.22,
+          "high": 63.22,
+          "low": 61.7,
+          "close": 62.2,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-10-26",
+          "open": 62.2,
+          "high": 62.95,
+          "low": 61.04,
+          "close": 61.78,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-10-27",
+          "open": 61.78,
+          "high": 62.27,
+          "low": 60.59,
+          "close": 61.08,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-10-28",
+          "open": 61.08,
+          "high": 62.06,
+          "low": 59.65,
+          "close": 60.37,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-10-29",
+          "open": 60.37,
+          "high": 61.09,
+          "low": 59.43,
+          "close": 59.91,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-10-30",
+          "open": 59.91,
+          "high": 60.39,
+          "low": 59.14,
+          "close": 59.86,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-10-31",
+          "open": 59.86,
+          "high": 61.13,
+          "low": 59.38,
+          "close": 60.17,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-11-01",
+          "open": 60.17,
+          "high": 61.37,
+          "low": 59.45,
+          "close": 60.64,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-11-02",
+          "open": 60.64,
+          "high": 61.46,
+          "low": 60.15,
+          "close": 60.97,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-11-03",
+          "open": 60.97,
+          "high": 61.95,
+          "low": 60.22,
+          "close": 60.95,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-11-04",
+          "open": 60.95,
+          "high": 61.68,
+          "low": 60.04,
+          "close": 60.52,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-11-05",
+          "open": 60.52,
+          "high": 61,
+          "low": 59.08,
+          "close": 59.8,
+          "volume": 7137877
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-mbb-202609",
+      "ticker": "MBB",
+      "companyName": "Ngân hàng TMCP Quân Đội",
+      "exchange": "HOSE",
+      "sector": "Ngân hàng",
+      "action": "MUA",
+      "analyst": "Trần Thu Hà",
+      "analystRole": "Chuyên viên cao cấp Ngành Ngân hàng",
+      "publishStatus": "PUBLISHED",
+      "status": "TARGET_HIT",
+      "createdAt": "2026-09-04",
+      "closedAt": "2026-10-11",
+      "buyZoneMin": 23.2,
+      "buyZoneMax": 24,
+      "basePrice": 23.8,
+      "currentPrice": 26.5,
+      "targetPrice": 26.2,
+      "stopLossPrice": 22.1,
+      "peakReturnPct": 11.34,
+      "thesis": "CASA dẫn đầu hệ thống trên 37%, giúp chi phí vốn thấp vượt trội và mở rộng dư địa tín dụng bán lẻ.",
+      "risks": "Rủi ro trái phiếu doanh nghiệp tại một số khách hàng lớn.",
+      "technicals": {
+        "rsi14": 66,
+        "macdSignal": "Tích cực",
+        "ma20": 25.4,
+        "ma50": 24.1,
+        "volumeRatio": 1.55,
+        "pe": 6.4,
+        "pb": 1.18,
+        "roe": 22.5
+      },
+      "priceHistory": [
+        {
+          "date": "2026-09-18",
+          "open": 23.8,
+          "high": 24.18,
+          "low": 23.41,
+          "close": 23.6,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-09-19",
+          "open": 23.6,
+          "high": 23.88,
+          "low": 23.31,
+          "close": 23.59,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-09-20",
+          "open": 23.59,
+          "high": 23.93,
+          "low": 23.4,
+          "close": 23.74,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-09-21",
+          "open": 23.74,
+          "high": 24.4,
+          "low": 23.46,
+          "close": 24.02,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-09-22",
+          "open": 24.02,
+          "high": 24.66,
+          "low": 23.83,
+          "close": 24.37,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-09-23",
+          "open": 24.37,
+          "high": 24.87,
+          "low": 24.08,
+          "close": 24.67,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-09-24",
+          "open": 24.67,
+          "high": 25.23,
+          "low": 24.47,
+          "close": 24.83,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-09-25",
+          "open": 24.83,
+          "high": 25.14,
+          "low": 24.53,
+          "close": 24.84,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-09-26",
+          "open": 24.84,
+          "high": 25.04,
+          "low": 24.55,
+          "close": 24.75,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-09-27",
+          "open": 24.75,
+          "high": 25.15,
+          "low": 24.35,
+          "close": 24.65,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-09-28",
+          "open": 24.65,
+          "high": 24.95,
+          "low": 24.45,
+          "close": 24.65,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-09-29",
+          "open": 24.65,
+          "high": 25,
+          "low": 24.35,
+          "close": 24.8,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-09-30",
+          "open": 24.8,
+          "high": 25.49,
+          "low": 24.6,
+          "close": 25.09,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-10-01",
+          "open": 25.09,
+          "high": 25.74,
+          "low": 24.79,
+          "close": 25.43,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-10-02",
+          "open": 25.43,
+          "high": 25.94,
+          "low": 25.23,
+          "close": 25.73,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-10-03",
+          "open": 25.73,
+          "high": 26.3,
+          "low": 25.42,
+          "close": 25.89,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-10-04",
+          "open": 25.89,
+          "high": 26.21,
+          "low": 25.68,
+          "close": 25.9,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-10-05",
+          "open": 25.9,
+          "high": 26.11,
+          "low": 25.49,
+          "close": 25.8,
+          "volume": 7137877
+        },
+        {
+          "date": "2026-10-06",
+          "open": 25.8,
+          "high": 26.21,
+          "low": 25.49,
+          "close": 25.7,
+          "volume": 3156600
+        },
+        {
+          "date": "2026-10-07",
+          "open": 25.7,
+          "high": 26.01,
+          "low": 25.39,
+          "close": 25.7,
+          "volume": 6320292
+        },
+        {
+          "date": "2026-10-08",
+          "open": 25.7,
+          "high": 26.07,
+          "low": 25.49,
+          "close": 25.86,
+          "volume": 7392885
+        },
+        {
+          "date": "2026-10-09",
+          "open": 25.86,
+          "high": 26.57,
+          "low": 25.55,
+          "close": 26.15,
+          "volume": 3875043
+        },
+        {
+          "date": "2026-10-10",
+          "open": 26.15,
+          "high": 26.81,
+          "low": 25.94,
+          "close": 26.49,
+          "volume": 5798947
+        },
+        {
+          "date": "2026-10-11",
+          "open": 26.49,
+          "high": 26.71,
+          "low": 26.17,
+          "close": 26.5,
+          "volume": 7547961
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-kdh-202608",
+      "ticker": "KDH",
+      "companyName": "Đầu tư và Kinh doanh Nhà Khang Điền",
+      "exchange": "HOSE",
+      "sector": "Bất động sản",
+      "action": "MUA",
+      "analyst": "Phạm Quốc Bảo",
+      "analystRole": "Chuyên viên Phân tích Bất động sản",
+      "publishStatus": "PUBLISHED",
+      "status": "TARGET_HIT",
+      "createdAt": "2026-08-12",
+      "closedAt": "2026-09-26",
+      "buyZoneMin": 34.8,
+      "buyZoneMax": 35.8,
+      "basePrice": 35.2,
+      "currentPrice": 39.4,
+      "targetPrice": 39,
+      "stopLossPrice": 33,
+      "peakReturnPct": 11.93,
+      "thesis": "Mở bán cụm dự án liên doanh khu Đông TP.HCM với tỷ lệ hấp thụ vượt 80% trong đợt đầu tiên, pháp lý sạch và dòng tiền thu trước dồi dào.",
+      "risks": "Tiến độ bàn giao phụ thuộc công tác nghiệm thu hạ tầng khu vực.",
+      "technicals": {
+        "rsi14": 64.5,
+        "macdSignal": "Tích cực",
+        "ma20": 38.2,
+        "ma50": 36.4,
+        "volumeRatio": 1.38,
+        "pe": 19.6,
+        "pb": 1.85,
+        "roe": 11.2
+      },
+      "priceHistory": [
+        {
+          "date": "2026-09-03",
+          "open": 34.5,
+          "high": 36.26,
+          "low": 34.09,
+          "close": 35.69,
+          "volume": 6289899
+        },
+        {
+          "date": "2026-09-04",
+          "open": 35.69,
+          "high": 36.15,
+          "low": 35.4,
+          "close": 35.72,
+          "volume": 7405551
+        },
+        {
+          "date": "2026-09-05",
+          "open": 35.72,
+          "high": 36.01,
+          "low": 35.16,
+          "close": 35.59,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-09-06",
+          "open": 35.59,
+          "high": 36.16,
+          "low": 35.17,
+          "close": 35.45,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-09-07",
+          "open": 35.45,
+          "high": 35.88,
+          "low": 35.02,
+          "close": 35.45,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-09-08",
+          "open": 35.45,
+          "high": 35.97,
+          "low": 35.17,
+          "close": 35.68,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-09-09",
+          "open": 35.68,
+          "high": 36.69,
+          "low": 35.25,
+          "close": 36.11,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-09-10",
+          "open": 36.11,
+          "high": 37.07,
+          "low": 35.82,
+          "close": 36.63,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-09-11",
+          "open": 36.63,
+          "high": 37.38,
+          "low": 36.19,
+          "close": 37.08,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-09-12",
+          "open": 37.08,
+          "high": 37.93,
+          "low": 36.78,
+          "close": 37.33,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-09-13",
+          "open": 37.33,
+          "high": 37.81,
+          "low": 36.88,
+          "close": 37.36,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-09-14",
+          "open": 37.36,
+          "high": 37.66,
+          "low": 36.93,
+          "close": 37.23,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-09-15",
+          "open": 37.23,
+          "high": 37.83,
+          "low": 36.64,
+          "close": 37.09,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-09-16",
+          "open": 37.09,
+          "high": 37.54,
+          "low": 36.79,
+          "close": 37.09,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-09-17",
+          "open": 37.09,
+          "high": 37.62,
+          "low": 36.64,
+          "close": 37.32,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-09-18",
+          "open": 37.32,
+          "high": 38.36,
+          "low": 37.02,
+          "close": 37.76,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-09-19",
+          "open": 37.76,
+          "high": 38.74,
+          "low": 37.31,
+          "close": 38.28,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-09-20",
+          "open": 38.28,
+          "high": 39.04,
+          "low": 37.97,
+          "close": 38.73,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-09-21",
+          "open": 38.73,
+          "high": 39.59,
+          "low": 38.27,
+          "close": 38.97,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-09-22",
+          "open": 38.97,
+          "high": 39.46,
+          "low": 38.66,
+          "close": 38.99,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-09-23",
+          "open": 38.99,
+          "high": 39.3,
+          "low": 38.39,
+          "close": 38.86,
+          "volume": 7137877
+        },
+        {
+          "date": "2026-09-24",
+          "open": 38.86,
+          "high": 39.48,
+          "low": 38.41,
+          "close": 38.72,
+          "volume": 3156600
+        },
+        {
+          "date": "2026-09-25",
+          "open": 38.72,
+          "high": 39.19,
+          "low": 38.26,
+          "close": 38.73,
+          "volume": 6320292
+        },
+        {
+          "date": "2026-09-26",
+          "open": 38.73,
+          "high": 39.72,
+          "low": 38.42,
+          "close": 39.4,
+          "volume": 7392885
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-vhm-202607",
+      "ticker": "VHM",
+      "companyName": "Công ty Cổ phần Vinhomes",
+      "exchange": "HOSE",
+      "sector": "Bất động sản",
+      "action": "MUA",
+      "analyst": "Phạm Quốc Bảo",
+      "analystRole": "Chuyên viên Phân tích Bất động sản",
+      "publishStatus": "PUBLISHED",
+      "status": "STOP_LOSS",
+      "createdAt": "2026-07-15",
+      "closedAt": "2026-08-22",
+      "buyZoneMin": 41,
+      "buyZoneMax": 42.5,
+      "basePrice": 42,
+      "currentPrice": 38.9,
+      "targetPrice": 48,
+      "stopLossPrice": 39.2,
+      "peakReturnPct": 2.14,
+      "thesis": "Quỹ đất đại đô thị lớn nhất cả nước cùng định giá P/B thấp lịch sử tạo biên an toàn hấp dẫn.",
+      "risks": "Áp lực cung cổ phiếu ngắn hạn khiến giá phá ngưỡng hỗ trợ kỹ thuật 39.20.",
+      "technicals": {
+        "rsi14": 33.1,
+        "macdSignal": "Tiêu cực",
+        "ma20": 40.2,
+        "ma50": 41.3,
+        "volumeRatio": 1.48,
+        "pe": 7.2,
+        "pb": 0.89,
+        "roe": 16.4
+      },
+      "priceHistory": [
+        {
+          "date": "2026-07-30",
+          "open": 41.16,
+          "high": 41.93,
+          "low": 40.83,
+          "close": 41.43,
+          "volume": 6812565
+        },
+        {
+          "date": "2026-07-31",
+          "open": 41.43,
+          "high": 41.76,
+          "low": 40.84,
+          "close": 41.34,
+          "volume": 2469039
+        },
+        {
+          "date": "2026-08-01",
+          "open": 41.34,
+          "high": 42.16,
+          "low": 41.01,
+          "close": 41.5,
+          "volume": 6737961
+        },
+        {
+          "date": "2026-08-02",
+          "open": 41.5,
+          "high": 42.26,
+          "low": 41,
+          "close": 41.76,
+          "volume": 7156660
+        },
+        {
+          "date": "2026-08-03",
+          "open": 41.76,
+          "high": 42.29,
+          "low": 41.43,
+          "close": 41.95,
+          "volume": 3202108
+        },
+        {
+          "date": "2026-08-04",
+          "open": 41.95,
+          "high": 42.62,
+          "low": 41.41,
+          "close": 41.91,
+          "volume": 6289899
+        },
+        {
+          "date": "2026-08-05",
+          "open": 41.91,
+          "high": 42.41,
+          "low": 41.26,
+          "close": 41.59,
+          "volume": 7405551
+        },
+        {
+          "date": "2026-08-06",
+          "open": 41.59,
+          "high": 41.92,
+          "low": 40.6,
+          "close": 41.09,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-08-07",
+          "open": 41.09,
+          "high": 41.75,
+          "low": 40.25,
+          "close": 40.57,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-08-08",
+          "open": 40.57,
+          "high": 41.06,
+          "low": 39.73,
+          "close": 40.21,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-08-09",
+          "open": 40.21,
+          "high": 40.53,
+          "low": 39.81,
+          "close": 40.13,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-08-10",
+          "open": 40.13,
+          "high": 40.93,
+          "low": 39.65,
+          "close": 40.29,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-08-11",
+          "open": 40.29,
+          "high": 41.05,
+          "low": 39.97,
+          "close": 40.56,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-08-12",
+          "open": 40.56,
+          "high": 41.08,
+          "low": 40.07,
+          "close": 40.75,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-08-13",
+          "open": 40.75,
+          "high": 41.4,
+          "low": 40.37,
+          "close": 40.7,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-08-14",
+          "open": 40.7,
+          "high": 41.19,
+          "low": 39.89,
+          "close": 40.37,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-08-15",
+          "open": 40.37,
+          "high": 40.69,
+          "low": 39.54,
+          "close": 39.86,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-08-16",
+          "open": 39.86,
+          "high": 40.5,
+          "low": 38.88,
+          "close": 39.35,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-08-17",
+          "open": 39.35,
+          "high": 39.82,
+          "low": 38.69,
+          "close": 39,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-08-18",
+          "open": 39,
+          "high": 39.31,
+          "low": 38.45,
+          "close": 38.92,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-08-19",
+          "open": 38.92,
+          "high": 39.72,
+          "low": 38.61,
+          "close": 39.09,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-08-20",
+          "open": 39.09,
+          "high": 39.83,
+          "low": 38.62,
+          "close": 39.36,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-08-21",
+          "open": 39.36,
+          "high": 39.86,
+          "low": 39.05,
+          "close": 39.54,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-08-22",
+          "open": 39.54,
+          "high": 40.17,
+          "low": 38.43,
+          "close": 38.9,
+          "volume": 2423014
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-nlg-202610",
+      "ticker": "NLG",
+      "companyName": "Công ty Cổ phần Đầu tư Nam Long",
+      "exchange": "HOSE",
+      "sector": "Bất động sản",
+      "action": "MUA",
+      "analyst": "Phạm Quốc Bảo",
+      "analystRole": "Chuyên viên Phân tích Bất động sản",
+      "publishStatus": "PUBLISHED",
+      "status": "OPEN",
+      "createdAt": "2026-10-20",
+      "buyZoneMin": 38.5,
+      "buyZoneMax": 40,
+      "basePrice": 39.5,
+      "currentPrice": 41.2,
+      "targetPrice": 44.5,
+      "stopLossPrice": 36.8,
+      "peakReturnPct": 4.81,
+      "thesis": "Doanh số bán hàng Akari City và Southgate ghi nhận tích cực, điểm rơi bàn giao tập trung trong Q4/2026 giúp lợi nhuận tăng đột biến.",
+      "risks": "Lãi suất cho vay mua nhà điều chỉnh nhẹ cuối năm.",
+      "technicals": {
+        "rsi14": 59.8,
+        "macdSignal": "Tích cực",
+        "ma20": 40.1,
+        "ma50": 38.9,
+        "volumeRatio": 1.21,
+        "pe": 17.5,
+        "pb": 1.48,
+        "roe": 9.8
+      },
+      "priceHistory": [
+        {
+          "date": "2026-10-25",
+          "open": 38.32,
+          "high": 40.36,
+          "low": 38.01,
+          "close": 39.88,
+          "volume": 7405551
+        },
+        {
+          "date": "2026-10-26",
+          "open": 39.88,
+          "high": 40.2,
+          "low": 39.12,
+          "close": 39.6,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-10-27",
+          "open": 39.6,
+          "high": 40.23,
+          "low": 39,
+          "close": 39.31,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-10-28",
+          "open": 39.31,
+          "high": 39.78,
+          "low": 38.71,
+          "close": 39.18,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-10-29",
+          "open": 39.18,
+          "high": 39.61,
+          "low": 38.87,
+          "close": 39.3,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-10-30",
+          "open": 39.3,
+          "high": 40.29,
+          "low": 38.83,
+          "close": 39.66,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-10-31",
+          "open": 39.66,
+          "high": 40.59,
+          "low": 39.34,
+          "close": 40.11,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-11-01",
+          "open": 40.11,
+          "high": 40.81,
+          "low": 39.63,
+          "close": 40.49,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-11-02",
+          "open": 40.49,
+          "high": 41.29,
+          "low": 40.17,
+          "close": 40.64,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-11-03",
+          "open": 40.64,
+          "high": 41.13,
+          "low": 40.05,
+          "close": 40.54,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-11-04",
+          "open": 40.54,
+          "high": 40.86,
+          "low": 39.94,
+          "close": 40.26,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-11-05",
+          "open": 40.26,
+          "high": 40.9,
+          "low": 39.49,
+          "close": 39.97,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-11-06",
+          "open": 39.97,
+          "high": 40.45,
+          "low": 39.53,
+          "close": 39.85,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-11-07",
+          "open": 39.85,
+          "high": 40.29,
+          "low": 39.37,
+          "close": 39.97,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-11-08",
+          "open": 39.97,
+          "high": 40.98,
+          "low": 39.65,
+          "close": 40.33,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-11-09",
+          "open": 40.33,
+          "high": 41.28,
+          "low": 39.85,
+          "close": 40.79,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-11-10",
+          "open": 40.79,
+          "high": 41.49,
+          "low": 40.46,
+          "close": 41.16,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-11-11",
+          "open": 41.16,
+          "high": 41.96,
+          "low": 40.67,
+          "close": 41.3,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-11-12",
+          "open": 41.3,
+          "high": 41.8,
+          "low": 40.86,
+          "close": 41.19,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-11-13",
+          "open": 41.19,
+          "high": 41.52,
+          "low": 40.42,
+          "close": 40.91,
+          "volume": 7137877
+        },
+        {
+          "date": "2026-11-14",
+          "open": 40.91,
+          "high": 41.56,
+          "low": 40.3,
+          "close": 40.63,
+          "volume": 3156600
+        },
+        {
+          "date": "2026-11-15",
+          "open": 40.63,
+          "high": 41.12,
+          "low": 40.02,
+          "close": 40.51,
+          "volume": 6320292
+        },
+        {
+          "date": "2026-11-16",
+          "open": 40.51,
+          "high": 40.97,
+          "low": 40.19,
+          "close": 40.64,
+          "volume": 7392885
+        },
+        {
+          "date": "2026-11-17",
+          "open": 40.64,
+          "high": 41.86,
+          "low": 40.15,
+          "close": 41.2,
+          "volume": 3875043
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-ssi-202606",
+      "ticker": "SSI",
+      "companyName": "Công ty Cổ phần Chứng khoán SSI",
+      "exchange": "HOSE",
+      "sector": "Chứng khoán",
+      "action": "MUA",
+      "analyst": "Nguyễn Minh Tuấn",
+      "analystRole": "Trưởng phòng Phân tích",
+      "publishStatus": "PUBLISHED",
+      "status": "TARGET_HIT",
+      "createdAt": "2026-06-08",
+      "closedAt": "2026-07-24",
+      "buyZoneMin": 25,
+      "buyZoneMax": 26,
+      "basePrice": 25.5,
+      "currentPrice": 28.9,
+      "targetPrice": 28.5,
+      "stopLossPrice": 23.8,
+      "peakReturnPct": 13.33,
+      "thesis": "Thanh khoản thị trường cải thiện mạnh mẽ trên 22.000 tỷ/phiên cùng kỳ vọng nâng hạng thị trường thúc đẩy dư nợ margin tăng kỷ lục.",
+      "risks": "Biến động chỉ số VN-Index ảnh hưởng danh mục tự doanh.",
+      "technicals": {
+        "rsi14": 69.1,
+        "macdSignal": "Tích cực",
+        "ma20": 27.6,
+        "ma50": 26.2,
+        "volumeRatio": 1.72,
+        "pe": 16.4,
+        "pb": 1.92,
+        "roe": 13.2
+      },
+      "priceHistory": [
+        {
+          "date": "2026-07-01",
+          "open": 25.5,
+          "high": 25.91,
+          "low": 25.19,
+          "close": 25.6,
+          "volume": 7156660
+        },
+        {
+          "date": "2026-07-02",
+          "open": 25.6,
+          "high": 26.16,
+          "low": 25.4,
+          "close": 25.95,
+          "volume": 3202108
+        },
+        {
+          "date": "2026-07-03",
+          "open": 25.95,
+          "high": 26.57,
+          "low": 25.64,
+          "close": 26.15,
+          "volume": 6289899
+        },
+        {
+          "date": "2026-07-04",
+          "open": 26.15,
+          "high": 26.5,
+          "low": 25.94,
+          "close": 26.19,
+          "volume": 7405551
+        },
+        {
+          "date": "2026-07-05",
+          "open": 26.19,
+          "high": 26.4,
+          "low": 25.8,
+          "close": 26.11,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-07-06",
+          "open": 26.11,
+          "high": 26.53,
+          "low": 25.81,
+          "close": 26.02,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-07-07",
+          "open": 26.02,
+          "high": 26.35,
+          "low": 25.71,
+          "close": 26.04,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-07-08",
+          "open": 26.04,
+          "high": 26.43,
+          "low": 25.83,
+          "close": 26.22,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-07-09",
+          "open": 26.22,
+          "high": 26.97,
+          "low": 25.91,
+          "close": 26.55,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-07-10",
+          "open": 26.55,
+          "high": 27.26,
+          "low": 26.34,
+          "close": 26.94,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-07-11",
+          "open": 26.94,
+          "high": 27.5,
+          "low": 26.62,
+          "close": 27.28,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-07-12",
+          "open": 27.28,
+          "high": 27.92,
+          "low": 27.06,
+          "close": 27.48,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-07-13",
+          "open": 27.48,
+          "high": 27.84,
+          "low": 27.15,
+          "close": 27.51,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-07-14",
+          "open": 27.51,
+          "high": 27.73,
+          "low": 27.21,
+          "close": 27.43,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-07-15",
+          "open": 27.43,
+          "high": 27.87,
+          "low": 27.02,
+          "close": 27.35,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-07-16",
+          "open": 27.35,
+          "high": 27.7,
+          "low": 27.13,
+          "close": 27.37,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-07-17",
+          "open": 27.37,
+          "high": 27.77,
+          "low": 27.04,
+          "close": 27.55,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-07-18",
+          "open": 27.55,
+          "high": 28.33,
+          "low": 27.33,
+          "close": 27.88,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-07-19",
+          "open": 27.88,
+          "high": 28.61,
+          "low": 27.55,
+          "close": 28.27,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-07-20",
+          "open": 28.27,
+          "high": 28.84,
+          "low": 28.04,
+          "close": 28.61,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-07-21",
+          "open": 28.61,
+          "high": 29.27,
+          "low": 28.27,
+          "close": 28.81,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-07-22",
+          "open": 28.81,
+          "high": 29.19,
+          "low": 28.58,
+          "close": 28.84,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-07-23",
+          "open": 28.84,
+          "high": 29.07,
+          "low": 28.41,
+          "close": 28.76,
+          "volume": 7137877
+        },
+        {
+          "date": "2026-07-24",
+          "open": 28.76,
+          "high": 29.36,
+          "low": 28.53,
+          "close": 28.9,
+          "volume": 3156600
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-tcb-202603",
+      "ticker": "TCB",
+      "companyName": "Ngân hàng TMCP Kỹ Thương Việt Nam",
+      "exchange": "HOSE",
+      "sector": "Ngân hàng",
+      "action": "MUA",
+      "analyst": "Trần Thu Hà",
+      "analystRole": "Chuyên viên cao cấp Ngành Ngân hàng",
+      "publishStatus": "PUBLISHED",
+      "status": "TARGET_HIT",
+      "createdAt": "2026-03-10",
+      "closedAt": "2026-04-22",
+      "buyZoneMin": 21.8,
+      "buyZoneMax": 22.6,
+      "basePrice": 22.2,
+      "currentPrice": 24.8,
+      "targetPrice": 24.5,
+      "stopLossPrice": 20.8,
+      "peakReturnPct": 11.71,
+      "thesis": "Thu nhập ngoài lãi và phí bảo lãnh phát hành phục hồi mạnh theo thị trường bất động sản và trái phiếu.",
+      "risks": "Tỷ trọng cho vay bất động sản ở mức cao so với trung bình ngành.",
+      "technicals": {
+        "rsi14": 67.2,
+        "macdSignal": "Tích cực",
+        "ma20": 23.9,
+        "ma50": 22.8,
+        "volumeRatio": 1.52,
+        "pe": 7.4,
+        "pb": 1.12,
+        "roe": 16.9
+      },
+      "priceHistory": [
+        {
+          "date": "2026-03-30",
+          "open": 22.42,
+          "high": 22.69,
+          "low": 22.15,
+          "close": 22.42,
+          "volume": 6380153
+        },
+        {
+          "date": "2026-03-31",
+          "open": 22.42,
+          "high": 22.6,
+          "low": 22.15,
+          "close": 22.33,
+          "volume": 3065411
+        },
+        {
+          "date": "2026-04-01",
+          "open": 22.33,
+          "high": 22.69,
+          "low": 21.97,
+          "close": 22.24,
+          "volume": 7099199
+        },
+        {
+          "date": "2026-04-02",
+          "open": 22.24,
+          "high": 22.51,
+          "low": 22.06,
+          "close": 22.24,
+          "volume": 6812565
+        },
+        {
+          "date": "2026-04-03",
+          "open": 22.24,
+          "high": 22.55,
+          "low": 21.97,
+          "close": 22.37,
+          "volume": 2469039
+        },
+        {
+          "date": "2026-04-04",
+          "open": 22.37,
+          "high": 23,
+          "low": 22.19,
+          "close": 22.64,
+          "volume": 6737961
+        },
+        {
+          "date": "2026-04-05",
+          "open": 22.64,
+          "high": 23.25,
+          "low": 22.37,
+          "close": 22.97,
+          "volume": 7156660
+        },
+        {
+          "date": "2026-04-06",
+          "open": 22.97,
+          "high": 23.44,
+          "low": 22.79,
+          "close": 23.25,
+          "volume": 3202108
+        },
+        {
+          "date": "2026-04-07",
+          "open": 23.25,
+          "high": 23.78,
+          "low": 22.97,
+          "close": 23.41,
+          "volume": 6289899
+        },
+        {
+          "date": "2026-04-08",
+          "open": 23.41,
+          "high": 23.71,
+          "low": 23.22,
+          "close": 23.43,
+          "volume": 7405551
+        },
+        {
+          "date": "2026-04-09",
+          "open": 23.43,
+          "high": 23.62,
+          "low": 23.07,
+          "close": 23.35,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-04-10",
+          "open": 23.35,
+          "high": 23.72,
+          "low": 23.07,
+          "close": 23.26,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-04-11",
+          "open": 23.26,
+          "high": 23.54,
+          "low": 22.97,
+          "close": 23.25,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-04-12",
+          "open": 23.25,
+          "high": 23.58,
+          "low": 23.06,
+          "close": 23.39,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-04-13",
+          "open": 23.39,
+          "high": 24.04,
+          "low": 23.11,
+          "close": 23.66,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-04-14",
+          "open": 23.66,
+          "high": 24.28,
+          "low": 23.47,
+          "close": 23.99,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-04-15",
+          "open": 23.99,
+          "high": 24.46,
+          "low": 23.7,
+          "close": 24.27,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-04-16",
+          "open": 24.27,
+          "high": 24.82,
+          "low": 24.08,
+          "close": 24.43,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-04-17",
+          "open": 24.43,
+          "high": 24.73,
+          "low": 24.14,
+          "close": 24.44,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-04-18",
+          "open": 24.44,
+          "high": 24.64,
+          "low": 24.17,
+          "close": 24.36,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-04-19",
+          "open": 24.36,
+          "high": 24.75,
+          "low": 23.98,
+          "close": 24.27,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-04-20",
+          "open": 24.27,
+          "high": 24.56,
+          "low": 24.08,
+          "close": 24.27,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-04-21",
+          "open": 24.27,
+          "high": 24.61,
+          "low": 23.98,
+          "close": 24.41,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-04-22",
+          "open": 24.41,
+          "high": 25.2,
+          "low": 24.21,
+          "close": 24.8,
+          "volume": 3111034
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    },
+    {
+      "id": "rec-dgc-draft",
+      "ticker": "DGC",
+      "companyName": "Tập đoàn Hóa chất Đức Giang",
+      "exchange": "HOSE",
+      "sector": "Thép & Vật liệu",
+      "action": "MUA",
+      "analyst": "Nguyễn Minh Tuấn",
+      "analystRole": "Trưởng phòng Phân tích",
+      "publishStatus": "DRAFT",
+      "status": "OPEN",
+      "createdAt": "2026-11-17",
+      "buyZoneMin": 109,
+      "buyZoneMax": 112,
+      "basePrice": 110.5,
+      "currentPrice": 111.2,
+      "targetPrice": 124,
+      "stopLossPrice": 103.5,
+      "peakReturnPct": 0.63,
+      "thesis": "Bản nháp nội bộ: Giá phốt pho vàng phục hồi theo chu kỳ bán dẫn châu Á, dự án Nghi Sơn chuẩn bị vận hành thương mại.",
+      "risks": "Biến động cước vận tải biển quốc tế.",
+      "technicals": {
+        "rsi14": 53.5,
+        "macdSignal": "Tích cực",
+        "ma20": 110.1,
+        "ma50": 108.4,
+        "volumeRatio": 1.18,
+        "pe": 13.8,
+        "pb": 3.05,
+        "roe": 24.5
+      },
+      "priceHistory": [
+        {
+          "date": "2026-10-25",
+          "open": 107.19,
+          "high": 112.89,
+          "low": 106.33,
+          "close": 111.55,
+          "volume": 7405551
+        },
+        {
+          "date": "2026-10-26",
+          "open": 111.55,
+          "high": 112.44,
+          "low": 109.28,
+          "close": 110.61,
+          "volume": 3919122
+        },
+        {
+          "date": "2026-10-27",
+          "open": 110.61,
+          "high": 112.38,
+          "low": 108.75,
+          "close": 109.63,
+          "volume": 5763980
+        },
+        {
+          "date": "2026-10-28",
+          "open": 109.63,
+          "high": 110.95,
+          "low": 107.77,
+          "close": 109.08,
+          "volume": 7554255
+        },
+        {
+          "date": "2026-10-29",
+          "open": 109.08,
+          "high": 110.12,
+          "low": 108.21,
+          "close": 109.25,
+          "volume": 4605731
+        },
+        {
+          "date": "2026-10-30",
+          "open": 109.25,
+          "high": 111.82,
+          "low": 107.94,
+          "close": 110.06,
+          "volume": 5170732
+        },
+        {
+          "date": "2026-10-31",
+          "open": 110.06,
+          "high": 112.48,
+          "low": 109.18,
+          "close": 111.15,
+          "volume": 7599796
+        },
+        {
+          "date": "2026-11-01",
+          "open": 111.15,
+          "high": 112.92,
+          "low": 109.82,
+          "close": 112.02,
+          "volume": 5248192
+        },
+        {
+          "date": "2026-11-02",
+          "open": 112.02,
+          "high": 114.08,
+          "low": 111.12,
+          "close": 112.28,
+          "volume": 4522027
+        },
+        {
+          "date": "2026-11-03",
+          "open": 112.28,
+          "high": 113.63,
+          "low": 110.47,
+          "close": 111.81,
+          "volume": 7541264
+        },
+        {
+          "date": "2026-11-04",
+          "open": 111.81,
+          "high": 112.7,
+          "low": 109.97,
+          "close": 110.86,
+          "volume": 5833647
+        },
+        {
+          "date": "2026-11-05",
+          "open": 110.86,
+          "high": 112.63,
+          "low": 108.56,
+          "close": 109.88,
+          "volume": 3830849
+        },
+        {
+          "date": "2026-11-06",
+          "open": 109.88,
+          "high": 111.2,
+          "low": 108.48,
+          "close": 109.35,
+          "volume": 7379829
+        },
+        {
+          "date": "2026-11-07",
+          "open": 109.35,
+          "high": 110.41,
+          "low": 108.04,
+          "close": 109.53,
+          "volume": 6350377
+        },
+        {
+          "date": "2026-11-08",
+          "open": 109.53,
+          "high": 112.13,
+          "low": 108.65,
+          "close": 110.36,
+          "volume": 3111034
+        },
+        {
+          "date": "2026-11-09",
+          "open": 110.36,
+          "high": 112.79,
+          "low": 109.04,
+          "close": 111.45,
+          "volume": 7118723
+        },
+        {
+          "date": "2026-11-10",
+          "open": 111.45,
+          "high": 113.21,
+          "low": 110.56,
+          "close": 112.31,
+          "volume": 6788041
+        },
+        {
+          "date": "2026-11-11",
+          "open": 112.31,
+          "high": 114.35,
+          "low": 110.96,
+          "close": 112.55,
+          "volume": 2423014
+        },
+        {
+          "date": "2026-11-12",
+          "open": 112.55,
+          "high": 113.9,
+          "low": 111.16,
+          "close": 112.06,
+          "volume": 6763172
+        },
+        {
+          "date": "2026-11-13",
+          "open": 112.06,
+          "high": 112.96,
+          "low": 109.77,
+          "close": 111.1,
+          "volume": 7137877
+        },
+        {
+          "date": "2026-11-14",
+          "open": 111.1,
+          "high": 112.88,
+          "low": 109.25,
+          "close": 110.13,
+          "volume": 3156600
+        },
+        {
+          "date": "2026-11-15",
+          "open": 110.13,
+          "high": 111.45,
+          "low": 108.3,
+          "close": 109.62,
+          "volume": 6320292
+        },
+        {
+          "date": "2026-11-16",
+          "open": 109.62,
+          "high": 110.7,
+          "low": 108.74,
+          "close": 109.82,
+          "volume": 7392885
+        },
+        {
+          "date": "2026-11-17",
+          "open": 109.82,
+          "high": 112.98,
+          "low": 108.5,
+          "close": 111.2,
+          "volume": 3875043
+        }
+      ],
+      "lastSyncedAt": "2026-11-17T09:15:00.000Z",
+      "priceSource": "VN Market Feed"
+    }
+  ],
+  "alerts": [
+    {
+      "id": "alert-seed-hpg",
+      "recommendationId": "rec-hpg-202611",
+      "ticker": "HPG",
+      "companyName": "Tập đoàn Hòa Phát",
+      "action": "MUA",
+      "triggerType": "TARGET_HIT",
+      "triggerPrice": 29.1,
+      "thresholdPrice": 29,
+      "returnPct": 7.78,
+      "message": "[Hoàng Dự] HPG (MUA) đã ĐẠT MỤC TIÊU tại 29.10 (MT: 29.00) | Lợi nhuận: +7.78%",
+      "createdAt": "2026-11-12T14:20:00.000Z",
+      "deliveries": [
+        {
+          "channel": "IN_APP",
+          "status": "SENT",
+          "detail": "Đã ghi nhận cảnh báo hệ thống và cập nhật trạng thái Đạt mục tiêu."
+        },
+        {
+          "channel": "TELEGRAM",
+          "status": "RECORDED_ONLY",
+          "detail": "Chưa cấu hình Telegram Bot Token / Chat ID."
+        },
+        {
+          "channel": "EMAIL",
+          "status": "RECORDED_ONLY",
+          "detail": "Chưa cấu hình SMTP Email."
+        }
+      ]
+    },
+    {
+      "id": "alert-seed-vcb",
+      "recommendationId": "rec-vcb-202611",
+      "ticker": "VCB",
+      "companyName": "Ngân hàng TMCP Ngoại Thương Việt Nam",
+      "action": "MUA",
+      "triggerType": "STOP_LOSS",
+      "triggerPrice": 59.8,
+      "thresholdPrice": 60,
+      "returnPct": -5.08,
+      "message": "[Hoàng Dự] VCB (MUA) đã CHẠM CẮT LỖ tại 59.80 (Cắt lỗ: 60.00) | Lợi nhuận: -5.08%",
+      "createdAt": "2026-11-05T10:05:00.000Z",
+      "deliveries": [
+        {
+          "channel": "IN_APP",
+          "status": "SENT",
+          "detail": "Đã ghi nhận cảnh báo kỷ luật cắt lỗ tự động."
+        },
+        {
+          "channel": "TELEGRAM",
+          "status": "RECORDED_ONLY",
+          "detail": "Chưa cấu hình Telegram Bot Token / Chat ID."
+        },
+        {
+          "channel": "EMAIL",
+          "status": "RECORDED_ONLY",
+          "detail": "Chưa cấu hình SMTP Email."
+        }
+      ]
+    }
+  ],
+  "notificationConfig": {
+    "emailEnabled": false,
+    "emailRecipients": "",
+    "smtpHost": "smtp.gmail.com",
+    "smtpPort": 587,
+    "smtpSecure": false,
+    "smtpUser": "",
+    "smtpPass": "",
+    "fromEmail": "alerts@hoangdu-khuyennghi.vn",
+    "telegramEnabled": false,
+    "telegramBotToken": "",
+    "telegramChatId": "",
+    "notifyOnTargetHit": true,
+    "notifyOnStopLoss": true,
+    "notifyOnBuyZone": false
+  },
+  "adminPasscode": "hoangdu2026"
+}
