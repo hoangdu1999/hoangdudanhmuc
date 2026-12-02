@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import {
   ClientPortfolio,
+  ClientTier,
   DashboardSummary,
   Recommendation,
 } from '../domain/types';
@@ -39,7 +40,6 @@ import {
   generateClientCareMessage,
   getClientInitials,
   getClientMatchedRecommendations,
-  getClientTierAvatarClass,
   getEffectiveLoanDaysRemaining,
   getMaturityUrgency,
   normalizePhoneVi,
@@ -64,6 +64,41 @@ interface AppleOverviewWidgetsProps {
   onSelectRecommendation: (rec: Recommendation) => void;
   onEditClient?: (client: ClientPortfolio) => void;
   onNotify?: (msg: string) => void;
+}
+
+function getDarkTierAvatarClass(tier: ClientTier): string {
+  switch (tier) {
+    case 'VIP':
+      return 'bg-[#FF9F0A]/18 text-[#FF9F0A] ring-1 ring-[#FF9F0A]/30';
+    case 'MARGIN':
+      return 'bg-[#0A84FF]/18 text-[#0A84FF] ring-1 ring-[#0A84FF]/30';
+    case 'POTENTIAL':
+      return 'bg-[#BF5AF2]/18 text-[#BF5AF2] ring-1 ring-[#BF5AF2]/30';
+    default:
+      return 'bg-white/[0.09] text-[#F5F5F7] ring-1 ring-white/[0.12]';
+  }
+}
+
+function getDarkExchangeTextClass(changePct: number | null, fallbackIndex = 0): {
+  text: string;
+  pill: string;
+} {
+  if (changePct === null || !Number.isFinite(changePct)) {
+    const palette = [
+      { text: 'text-[#30D158]', pill: 'bg-[#30D158]/18 text-[#30D158]' },
+      { text: 'text-[#FF9F0A]', pill: 'bg-[#FF9F0A]/18 text-[#FF9F0A]' },
+      { text: 'text-[#BF5AF2]', pill: 'bg-[#BF5AF2]/18 text-[#BF5AF2]' },
+      { text: 'text-[#0A84FF]', pill: 'bg-[#0A84FF]/18 text-[#0A84FF]' },
+      { text: 'text-[#FF453A]', pill: 'bg-[#FF453A]/18 text-[#FF453A]' },
+      { text: 'text-[#64D2FF]', pill: 'bg-[#64D2FF]/18 text-[#64D2FF]' },
+    ];
+    return palette[Math.abs(fallbackIndex) % palette.length];
+  }
+  if (changePct >= 6.5) return { text: 'text-[#BF5AF2]', pill: 'bg-[#BF5AF2]/18 text-[#BF5AF2]' };
+  if (changePct > 0.05) return { text: 'text-[#30D158]', pill: 'bg-[#30D158]/18 text-[#30D158]' };
+  if (changePct <= -6.5) return { text: 'text-[#64D2FF]', pill: 'bg-[#64D2FF]/18 text-[#64D2FF]' };
+  if (changePct < -0.05) return { text: 'text-[#FF453A]', pill: 'bg-[#FF453A]/18 text-[#FF453A]' };
+  return { text: 'text-[#FF9F0A]', pill: 'bg-[#FF9F0A]/18 text-[#FF9F0A]' };
 }
 
 export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
@@ -191,7 +226,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
   }, [clients, metrics.primaryOpenRec]);
 
   // ---------------------------------------------------------------------------
-  // 1. PUBLIC (OR ADMIN WITHOUT CLIENT DATA YET) — 4 EXECUTIVE FINTECH KPI CARDS
+  // 1. PUBLIC (OR ADMIN WITHOUT CLIENT DATA YET) — 4 APPLE STOCKS BENTO CARDS
   // ---------------------------------------------------------------------------
   if (!showAdminClientWidgets) {
     const closedTotal = summary.targetHit + summary.stopLoss;
@@ -203,111 +238,105 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
         aria-label="Tổng quan chỉ số khuyến nghị"
         className="grid grid-cols-2 gap-3.5 sm:gap-4 xl:grid-cols-4"
       >
-        {/* Card 1: Khuyến nghị đang mở (Signature VBSE Navy Accent) */}
-        <div className="vbse-kpi-card vbse-kpi-card-navy flex min-h-[136px] flex-col justify-between rounded-2xl p-4 sm:min-h-[148px] sm:p-5">
+        {/* Bento 1: Khuyến nghị đang mở (Apple System Blue Anchor) */}
+        <div className="apple-hero-blue flex min-h-[144px] flex-col justify-between rounded-[22px] p-4 text-white sm:min-h-[156px] sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              Đang mở theo dõi
+            <span className="text-[13px] font-semibold text-white/90">
+              Đang theo dõi
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#004E8E]">
-              <TrendingUp className="h-4 w-4" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white">
+              <TrendingUp aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
           <div>
-            <div className="font-mono-num text-[28px] leading-none font-extrabold tracking-tight text-[#0B1F3A] sm:text-[34px]">
-              {String(summary.open).padStart(2, '0')}
+            <div className="font-mono-num text-[32px] leading-none font-bold tracking-tight text-white sm:text-[38px]">
+              {summary.open}
             </div>
-            <div className="mt-2 flex items-center gap-1.5 truncate text-xs font-medium text-slate-500">
+            <div className="mt-2 flex items-center gap-1.5 truncate text-xs font-medium text-white/85">
               {latestOpen ? (
                 <>
                   <span>Mới nhất:</span>
-                  <span className="font-bold text-[#004E8E]">{latestOpen.ticker}</span>
-                  <span
-                    className={`rounded px-1.5 py-0.2 text-[10px] font-bold ${
-                      latestOpen.action === 'MUA'
-                        ? 'bg-emerald-50 text-emerald-700'
-                        : 'bg-rose-50 text-rose-700'
-                    }`}
-                  >
+                  <span className="font-bold text-white">{latestOpen.ticker}</span>
+                  <span className="rounded-full bg-white/20 px-2 py-0.5 text-[10px] font-bold text-white">
                     {latestOpen.action === 'MUA' ? 'MUA' : 'BÁN'}
                   </span>
                 </>
               ) : (
-                'Theo dõi tín hiệu thị trường'
+                'Theo dõi tín hiệu phiên'
               )}
             </div>
           </div>
         </div>
 
-        {/* Card 2: Tỷ lệ thành công */}
-        <div className="vbse-kpi-card vbse-kpi-card-emerald flex min-h-[136px] flex-col justify-between rounded-2xl p-4 sm:min-h-[148px] sm:p-5">
+        {/* Bento 2: Tỷ lệ thành công */}
+        <div className="apple-card flex min-h-[144px] flex-col justify-between rounded-[22px] p-4 sm:min-h-[156px] sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <span className="text-[13px] font-semibold text-[#A1A1A6]">
               Tỷ lệ thành công
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-              <Award className="h-4 w-4" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#30D158]/16 text-[#30D158]">
+              <Award aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
           <div>
-            <div className="font-mono-num text-[28px] leading-none font-extrabold tracking-tight text-emerald-700 sm:text-[34px]">
+            <div className="font-mono-num text-[32px] leading-none font-bold tracking-tight text-[#30D158] sm:text-[38px]">
               {summary.winRatePct.toFixed(1)}%
             </div>
-            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
               <div
-                className="h-full rounded-full bg-emerald-600 transition-all"
+                className="h-full rounded-full bg-[#30D158] transition-all"
                 style={{ width: `${winProgress}%` }}
               />
             </div>
-            <div className="font-mono-num mt-1.5 text-[11px] leading-snug font-medium text-slate-500 sm:text-xs">
+            <div className="font-mono-num mt-2 text-xs font-medium text-[#A1A1A6]">
               <span className="sm:hidden">
                 {summary.targetHit} thắng / {closedTotal} đã đóng
               </span>
               <span className="hidden sm:inline">
-                {summary.targetHit} chốt lời / {closedTotal} vị thế đã đóng
+                {summary.targetHit} chốt lời trên {closedTotal} vị thế đóng
               </span>
             </div>
           </div>
         </div>
 
-        {/* Card 3: Tổng mã công bố */}
-        <div className="vbse-kpi-card vbse-kpi-card-slate flex min-h-[136px] flex-col justify-between rounded-2xl p-4 sm:min-h-[148px] sm:p-5">
+        {/* Bento 3: Tổng mã công bố */}
+        <div className="apple-card flex min-h-[144px] flex-col justify-between rounded-[22px] p-4 sm:min-h-[156px] sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <span className="text-[13px] font-semibold text-[#A1A1A6]">
               Tổng mã công bố
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-              <Layers className="h-4 w-4" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0A84FF]/16 text-[#0A84FF]">
+              <Layers aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
           <div>
-            <div className="font-mono-num text-[28px] leading-none font-extrabold tracking-tight text-[#0F172A] sm:text-[34px]">
-              {String(summary.total).padStart(2, '0')}
+            <div className="font-mono-num text-[32px] leading-none font-bold tracking-tight text-[#F5F5F7] sm:text-[38px]">
+              {summary.total}
             </div>
-            <div className="mt-2 text-[11px] leading-snug font-medium text-slate-500 sm:text-xs">
+            <div className="mt-2 text-xs leading-snug font-medium text-[#A1A1A6]">
               <span className="sm:hidden">Minh bạch vùng mua &amp; cắt lỗ</span>
               <span className="hidden sm:inline">Lưu vết minh bạch vùng mua &amp; cắt lỗ</span>
             </div>
           </div>
         </div>
 
-        {/* Card 4: Kết quả đã đóng */}
-        <div className="vbse-kpi-card vbse-kpi-card-slate flex min-h-[136px] flex-col justify-between rounded-2xl p-4 sm:min-h-[148px] sm:p-5">
+        {/* Bento 4: Kết quả đóng vị thế */}
+        <div className="apple-card flex min-h-[144px] flex-col justify-between rounded-[22px] p-4 sm:min-h-[156px] sm:p-5">
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-              Kết quả đóng vị thế
+            <span className="text-[13px] font-semibold text-[#A1A1A6]">
+              Đóng vị thế
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-700">
-              <CheckCircle2 className="h-4 w-4" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.08] text-[#F5F5F7]">
+              <CheckCircle2 aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
           <div>
-            <div className="font-mono-num flex items-baseline gap-2 text-[28px] leading-none font-extrabold tracking-tight sm:text-[34px]">
-              <span className="text-emerald-700">{summary.targetHit}</span>
-              <span className="text-lg font-medium text-slate-300">/</span>
-              <span className="text-2xl font-bold text-rose-600">{summary.stopLoss}</span>
+            <div className="font-mono-num flex items-baseline gap-2 text-[32px] leading-none font-bold tracking-tight sm:text-[38px]">
+              <span className="text-[#30D158]">{summary.targetHit}</span>
+              <span className="text-xl font-normal text-[#8E8E93]">/</span>
+              <span className="text-[26px] font-bold text-[#FF453A]">{summary.stopLoss}</span>
             </div>
-            <div className="mt-2 text-[11px] leading-snug font-medium text-slate-500 sm:text-xs">
+            <div className="mt-2 text-xs leading-snug font-medium text-[#A1A1A6]">
               <span className="sm:hidden">
                 {summary.targetHit} chốt lời · {summary.stopLoss} cắt lỗ
               </span>
@@ -322,67 +351,67 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
   }
 
   // ---------------------------------------------------------------------------
-  // 2. ADMIN EXECUTIVE WEALTH SUITE
+  // 2. ADMIN APPLE WEALTH & MARGIN SUITE
   // ---------------------------------------------------------------------------
   const urgentMargin = metrics.mostUrgentMargin;
 
   return (
     <div className="space-y-5">
-      {/* Row 1: 4 Executive Brokerage KPI Cards */}
+      {/* Row 1: 4 Apple Bento KPI Cards */}
       <section
         aria-label="Chỉ số nổi bật tài khoản & Margin"
         className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4"
       >
-        {/* Card 1: Primary Navy Anchor — Dư nợ Margin */}
+        {/* Card 1: Primary Apple Blue — Dư nợ Margin */}
         <button
           type="button"
           onClick={() => onOpenClientsTab({ filter: 'margin' })}
-          className="vbse-navy-banner flex min-h-[154px] flex-col justify-between rounded-2xl p-5 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#004E8E]"
+          className="apple-hero-blue flex min-h-[158px] flex-col justify-between rounded-[22px] p-5 text-left text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A84FF]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-sky-200/90 uppercase">
+            <span className="text-[13px] font-semibold text-white/90">
               Tổng dư nợ Margin
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/12 text-white">
-              <Wallet className="h-4 w-4" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/20 text-white">
+              <Wallet aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
           <div>
-            <div className="font-mono-num whitespace-nowrap text-[30px] leading-tight font-extrabold tracking-tight sm:text-[32px]">
+            <div className="font-mono-num whitespace-nowrap text-[30px] leading-tight font-bold tracking-tight sm:text-[34px]">
               {formatAppleVndCompact(metrics.totalMarginDebt)}
             </div>
-            <div className="mt-1.5 flex items-center justify-between text-xs font-medium text-sky-100/85">
+            <div className="mt-1.5 flex items-center justify-between text-xs font-medium text-white/85">
               <span>
                 {metrics.marginClients > 0
                   ? `${metrics.marginClients} / ${metrics.totalClients} tài khoản vay`
                   : `Trên ${metrics.totalClients} tài khoản quản lý`}
               </span>
-              <ChevronRight className="h-3.5 w-3.5 opacity-80" />
+              <ChevronRight className="h-4 w-4 opacity-80" />
             </div>
           </div>
         </button>
 
-        {/* Card 2: Lãi đến hạn */}
+        {/* Card 2: Lãi vay đến hạn */}
         <button
           type="button"
           onClick={() => onOpenClientsTab({ filter: 'margin' })}
-          className="vbse-kpi-card vbse-kpi-card-emerald flex min-h-[154px] flex-col justify-between rounded-2xl p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#004E8E]"
+          className="apple-card-interactive flex min-h-[158px] flex-col justify-between rounded-[22px] p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A84FF]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <span className="text-[13px] font-semibold text-[#A1A1A6]">
               Lãi vay đến hạn
             </span>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
-              <Activity className="h-4 w-4" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#30D158]/16 text-[#30D158]">
+              <Activity aria-hidden="true" className="h-4 w-4" />
             </span>
           </div>
           <div>
-            <div className="font-mono-num whitespace-nowrap text-[28px] leading-tight font-extrabold tracking-tight text-[#0F172A] sm:text-[30px]">
+            <div className="font-mono-num whitespace-nowrap text-[28px] leading-tight font-bold tracking-tight text-[#F5F5F7] sm:text-[32px]">
               {formatAppleVndCompact(metrics.totalCurrentInterest)}
             </div>
-            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+            <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
               <div
-                className="h-full rounded-full bg-emerald-600 transition-all"
+                className="h-full rounded-full bg-[#30D158] transition-all"
                 style={{
                   width: `${Math.max(
                     metrics.interestProgressPct,
@@ -391,7 +420,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                 }}
               />
             </div>
-            <div className="font-mono-num mt-2 text-xs font-medium text-slate-500">
+            <div className="font-mono-num mt-2 text-xs font-medium text-[#A1A1A6]">
               {metrics.totalEstimatedInterest > 0
                 ? `${metrics.interestProgressPct.toLocaleString('vi-VN', {
                     maximumFractionDigits: 1,
@@ -404,26 +433,24 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
         {/* Card 3: Cảnh báo Sắp đáo hạn */}
         <div
           data-testid="apple-widget-margin-due"
-          className={`vbse-kpi-card ${
-            metrics.dueSoonCount > 0
-              ? 'vbse-kpi-card-crimson border-rose-200/90 bg-gradient-to-b from-rose-50/45 to-white'
-              : 'vbse-kpi-card-slate'
-          } flex min-h-[154px] flex-col justify-between rounded-2xl p-5`}
+          className={`${
+            metrics.dueSoonCount > 0 ? 'apple-widget-red' : 'apple-card'
+          } flex min-h-[158px] flex-col justify-between rounded-[22px] p-5`}
         >
           <div className="flex items-center justify-between gap-2">
             <span
-              className={`inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase ${
-                metrics.dueSoonCount > 0 ? 'text-rose-700' : 'text-slate-500'
+              className={`inline-flex items-center gap-1.5 text-[13px] font-semibold ${
+                metrics.dueSoonCount > 0 ? 'text-[#FF453A]' : 'text-[#A1A1A6]'
               }`}
             >
-              <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+              <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
               Margin sắp đáo hạn
             </span>
             {metrics.dueSoonCount > 0 && (
               <button
                 type="button"
                 onClick={() => onOpenClientsTab({ filter: 'margin_due' })}
-                className="font-mono-num rounded-full bg-rose-600 px-2.5 py-0.5 text-[11px] font-bold text-white transition-colors hover:bg-rose-700"
+                className="font-mono-num rounded-full bg-[#FF453A] px-2.5 py-0.5 text-[11px] font-bold text-white transition-opacity hover:opacity-90"
               >
                 {metrics.dueSoonCount} TK
               </button>
@@ -437,10 +464,10 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                 onClick={() => onOpenClientsTab({ filter: 'margin_due' })}
                 className="block w-full text-left"
               >
-                <div className="truncate text-base leading-snug font-extrabold text-[#0F172A]">
+                <div className="truncate text-base leading-snug font-bold text-white">
                   {urgentMargin.client.fullName}
                 </div>
-                <div className="font-mono-num mt-0.5 text-xs font-semibold text-rose-700">
+                <div className="font-mono-num mt-0.5 text-xs font-semibold text-[#FF453A]">
                   {formatAppleVndCompact(urgentMargin.currentDebt)} · {urgentMargin.countdownLabel}
                 </div>
               </button>
@@ -462,7 +489,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                         `Đã sao chép lời nhắc đáo hạn cho ${urgentMargin.client.fullName} · Đang mở Zalo.`
                       );
                     }}
-                    className="inline-flex min-h-[32px] items-center justify-center rounded-lg bg-rose-600 px-3.5 py-1 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-rose-700 whitespace-nowrap"
+                    className="inline-flex min-h-[34px] items-center justify-center rounded-full bg-[#FF3B30] px-4 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
                   >
                     Nhắc qua Zalo
                   </a>
@@ -470,7 +497,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                   <button
                     type="button"
                     onClick={() => void handleOpenZaloWithCare(urgentMargin.client)}
-                    className="inline-flex min-h-[32px] items-center justify-center rounded-lg bg-rose-600 px-3.5 py-1 text-xs font-bold text-white shadow-2xs transition-colors hover:bg-rose-700 whitespace-nowrap"
+                    className="inline-flex min-h-[34px] items-center justify-center rounded-full bg-[#FF3B30] px-4 py-1 text-xs font-semibold text-white transition-opacity hover:opacity-90 whitespace-nowrap"
                   >
                     Sao chép tin nhắc
                   </button>
@@ -483,17 +510,17 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
               onClick={() => onOpenClientsTab({ filter: 'margin' })}
               className="block w-full text-left"
             >
-              <div className="font-mono-num text-[28px] leading-tight font-extrabold text-[#0F172A]">
+              <div className="font-mono-num text-[30px] leading-tight font-bold text-[#F5F5F7]">
                 0
               </div>
-              <div className="mt-1 text-xs font-medium text-slate-500">
+              <div className="mt-1 text-xs font-medium text-[#A1A1A6]">
                 Không có món vay đáo hạn trong 7 ngày tới
               </div>
             </button>
           )}
         </div>
 
-        {/* Card 4: Khuyến nghị đang mở & Độ phủ khách hàng */}
+        {/* Card 4: Tâm điểm khuyến nghị */}
         <button
           type="button"
           onClick={() => {
@@ -503,29 +530,29 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
               onOpenClientsTab({ filter: 'matched' });
             }
           }}
-          className="vbse-kpi-card vbse-kpi-card-navy flex min-h-[154px] flex-col justify-between rounded-2xl p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#004E8E]"
+          className="apple-card-interactive flex min-h-[158px] flex-col justify-between rounded-[22px] p-5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0A84FF]"
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+            <span className="text-[13px] font-semibold text-[#A1A1A6]">
               Tâm điểm khuyến nghị
             </span>
             {metrics.openRecommendations.length > 1 ? (
-              <span className="font-mono-num rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-[11px] font-bold text-[#004E8E]">
+              <span className="font-mono-num rounded-full bg-[#0A84FF]/16 px-2.5 py-0.5 text-[11px] font-semibold text-[#0A84FF]">
                 {metrics.openRecommendations.length} mã mở
               </span>
             ) : (
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#004E8E]">
-                <TrendingUp className="h-4 w-4" />
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0A84FF]/16 text-[#0A84FF]">
+                <TrendingUp aria-hidden="true" className="h-4 w-4" />
               </span>
             )}
           </div>
           <div>
-            <div className="font-display text-[28px] leading-tight font-extrabold tracking-tight text-[#0B1F3A] sm:text-[32px]">
+            <div className="font-display text-[30px] leading-tight font-bold tracking-tight text-white sm:text-[34px]">
               {metrics.primaryOpenRec
                 ? metrics.primaryOpenRec.ticker
                 : `${summary.open} mã`}
             </div>
-            <div className="mt-1.5 text-xs font-medium text-slate-500">
+            <div className="mt-1.5 text-xs font-medium text-[#A1A1A6]">
               {metrics.primaryOpenRec && openRecHoldersCount > 0
                 ? `${openRecHoldersCount} khách nắm ${metrics.primaryOpenRec.ticker} · ${metrics.matchedClientsCount} TK trùng KN`
                 : `${metrics.matchedClientsCount} khách hàng đang trùng khuyến nghị`}
@@ -537,27 +564,27 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
       {/* Row 2: 2-Column Bento — "Mã khách nắm nhiều nhất" + "Cần liên hệ hôm nay" */}
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left: Mã khách nắm nhiều nhất */}
-        <div className="vbse-card flex flex-col justify-between rounded-2xl p-5 sm:p-6 xl:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-3.5">
+        <div className="apple-card flex flex-col justify-between rounded-[22px] p-5 sm:p-6 xl:col-span-7">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
             <div>
-              <h2 className="font-display text-base font-bold text-[#0F172A]">
+              <h2 className="font-display text-base font-bold text-white">
                 Phân bổ mã khách hàng nắm nhiều nhất
               </h2>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-[#A1A1A6]">
                 Thống kê theo số tài khoản đang sở hữu trong danh mục quản lý
               </p>
             </div>
 
-            <div className="flex items-center gap-2.5">
-              <div className="vbse-segmented inline-flex items-center rounded-lg p-0.5">
+            <div className="flex items-center gap-3">
+              <div className="apple-segmented inline-flex items-center rounded-[10px]">
                 <button
                   type="button"
                   onClick={() => setTickerViewMode('chart')}
                   aria-label="Xem dạng biểu đồ cột"
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-xs font-semibold transition-all ${
                     tickerViewMode === 'chart'
-                      ? 'bg-white text-[#004E8E] shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-900'
+                      ? 'apple-segment-active'
+                      : 'text-[#A1A1A6] hover:text-white'
                   }`}
                 >
                   <BarChart2 className="h-3.5 w-3.5" />
@@ -567,10 +594,10 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                   type="button"
                   onClick={() => setTickerViewMode('cards')}
                   aria-label="Xem dạng thẻ mã"
-                  className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+                  className={`inline-flex items-center gap-1.5 rounded-[7px] px-2.5 py-1 text-xs font-semibold transition-all ${
                     tickerViewMode === 'cards'
-                      ? 'bg-white text-[#004E8E] shadow-2xs'
-                      : 'text-slate-500 hover:text-slate-900'
+                      ? 'apple-segment-active'
+                      : 'text-[#A1A1A6] hover:text-white'
                   }`}
                 >
                   <LayoutGrid className="h-3.5 w-3.5" />
@@ -581,7 +608,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
               <button
                 type="button"
                 onClick={() => onOpenClientsTab({ tab: 'by-ticker' })}
-                className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#004E8E] hover:underline whitespace-nowrap"
+                className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#0A84FF] hover:text-[#409CFF] whitespace-nowrap"
               >
                 Tra cứu đầy đủ
                 <ChevronRight className="h-3.5 w-3.5" />
@@ -590,7 +617,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
           </div>
 
           {metrics.topTickerGroups.length === 0 ? (
-            <div className="py-12 text-center text-sm text-slate-500">
+            <div className="py-12 text-center text-sm text-[#A1A1A6]">
               Chưa có dữ liệu cổ phiếu khách hàng nắm giữ.
             </div>
           ) : tickerViewMode === 'chart' ? (
@@ -602,6 +629,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                     ? calculateReturnPct(rec.action, rec.basePrice, rec.currentPrice)
                     : null;
                   const tone = getVietnamExchangeTone(retPct, idx);
+                  const darkTone = getDarkExchangeTextClass(retPct, idx);
                   const heightPx = Math.max(
                     12,
                     Math.round((group.holdersCount / maxBarHolders) * 124)
@@ -615,24 +643,24 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                         onOpenClientsTab({ filter: 'all', ticker: group.ticker })
                       }
                       title={`Xem ${group.holdersCount} tài khoản nắm ${group.ticker}`}
-                      className="group flex flex-col items-center rounded-xl border border-transparent px-2 py-2.5 transition-all hover:border-slate-200 hover:bg-slate-50/80"
+                      className="group flex flex-col items-center rounded-2xl px-2 py-2.5 transition-colors hover:bg-white/[0.06]"
                     >
                       <div className="flex h-[148px] w-full flex-col items-center justify-end">
-                        <span className="font-mono-num mb-1.5 text-xs font-bold text-[#0F172A]">
+                        <span className="font-mono-num mb-1.5 text-xs font-bold text-[#F5F5F7]">
                           {group.holdersCount} TK
                         </span>
                         <div
-                          className={`w-full max-w-[46px] rounded-t-lg rounded-b-sm transition-transform duration-200 group-hover:scale-[1.03] ${tone.barClass}`}
+                          className={`w-full max-w-[44px] rounded-t-[10px] rounded-b-[4px] transition-transform duration-200 group-hover:scale-[1.03] ${tone.barClass}`}
                           style={{ height: `${heightPx}px` }}
                         />
                       </div>
 
                       <div className="mt-2.5 text-center">
-                        <div className="font-display text-sm font-extrabold text-[#0F172A] group-hover:text-[#004E8E]">
+                        <div className="font-display text-sm font-bold text-white group-hover:text-[#0A84FF]">
                           {group.ticker}
                         </div>
                         <div
-                          className={`font-mono-num mt-0.5 text-[11px] font-semibold whitespace-nowrap ${tone.textClass}`}
+                          className={`font-mono-num mt-0.5 text-[11px] font-semibold whitespace-nowrap ${darkTone.text}`}
                         >
                           {retPct !== null
                             ? `${retPct >= 0 ? '+' : ''}${retPct.toLocaleString('vi-VN', {
@@ -647,7 +675,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                 })}
               </div>
 
-              <div className="mt-4 border-t border-slate-100 pt-3 text-[11px] text-slate-500">
+              <div className="mt-4 border-t border-white/[0.08] pt-3 text-xs text-[#8E8E93]">
                 Nhấn vào từng cột cổ phiếu để lọc danh sách các tài khoản đang nắm giữ mã đó.
               </div>
             </div>
@@ -658,7 +686,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                 const retPct = rec
                   ? calculateReturnPct(rec.action, rec.basePrice, rec.currentPrice)
                   : null;
-                const tone = getVietnamExchangeTone(retPct, idx);
+                const darkTone = getDarkExchangeTextClass(retPct, idx);
 
                 return (
                   <button
@@ -667,21 +695,21 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                     onClick={() =>
                       onOpenClientsTab({ filter: 'all', ticker: group.ticker })
                     }
-                    className="rounded-xl border border-slate-200/80 bg-slate-50/60 p-3.5 text-left transition-all hover:border-[#004E8E]/35 hover:bg-white"
+                    className="apple-well rounded-2xl p-3.5 text-left transition-colors hover:bg-[#3A3A3C]"
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="font-display text-sm font-extrabold text-[#0F172A]">
+                      <span className="font-display text-sm font-bold text-white">
                         {group.ticker}
                       </span>
                       <span
-                        className={`font-mono-num rounded-md px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${tone.pillClass}`}
+                        className={`font-mono-num rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${darkTone.pill}`}
                       >
                         {retPct !== null
                           ? `${retPct >= 0 ? '+' : ''}${retPct.toFixed(1)}%`
                           : `${group.holdersCount} TK`}
                       </span>
                     </div>
-                    <div className="font-mono-num mt-1.5 text-base font-bold text-[#0F172A]">
+                    <div className="font-mono-num mt-1.5 text-base font-bold text-[#F5F5F7]">
                       {rec
                         ? rec.currentPrice.toLocaleString('vi-VN', {
                             minimumFractionDigits: 2,
@@ -689,7 +717,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                           })
                         : `${group.totalShares.toLocaleString('vi-VN')} cp`}
                     </div>
-                    <div className="font-mono-num mt-0.5 truncate text-[11px] text-slate-500">
+                    <div className="font-mono-num mt-0.5 truncate text-[11px] text-[#A1A1A6]">
                       {group.holdersCount} tài khoản · {group.totalShares.toLocaleString('vi-VN')} cp
                     </div>
                   </button>
@@ -700,40 +728,40 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
         </div>
 
         {/* Right: Cần liên hệ hôm nay */}
-        <div className="vbse-card flex flex-col justify-between rounded-2xl p-5 sm:p-6 xl:col-span-5">
+        <div className="apple-card flex flex-col justify-between rounded-[22px] p-5 sm:p-6 xl:col-span-5">
           <div>
-            <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-white/[0.08] pb-4">
               <div>
-                <h2 className="font-display text-base font-bold text-[#0F172A]">
-                  Danh sách cần liên hệ hôm nay
+                <h2 className="font-display text-base font-bold text-white">
+                  Cần liên hệ hôm nay
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-[#A1A1A6]">
                   Ưu tiên đáo hạn Margin, chạm ngưỡng giá và cần hỗ trợ
                 </p>
               </div>
               {contactQueue.length > 0 && (
-                <span className="font-mono-num rounded-full bg-[#EFF6FF] px-2.5 py-0.5 text-xs font-bold text-[#004E8E]">
+                <span className="font-mono-num rounded-full bg-[#0A84FF]/16 px-2.5 py-0.5 text-xs font-semibold text-[#0A84FF]">
                   {contactQueue.length} ưu tiên
                 </span>
               )}
             </div>
 
             {contactQueue.length === 0 ? (
-              <div className="mt-6 flex flex-col items-center justify-center rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-8 text-center">
-                <Sparkles className="h-5 w-5 text-emerald-600" />
-                <div className="mt-2 text-sm font-bold text-[#0F172A]">
+              <div className="apple-well mt-6 flex flex-col items-center justify-center rounded-2xl px-4 py-8 text-center">
+                <Sparkles className="h-5 w-5 text-[#30D158]" />
+                <div className="mt-2 text-sm font-bold text-white">
                   Đã hoàn tất các đầu việc ưu tiên
                 </div>
-                <div className="mt-1 text-xs text-slate-500">
+                <div className="mt-1 text-xs text-[#A1A1A6]">
                   Không có khoản Margin sắp đáo hạn hay khách chờ gọi gấp.
                 </div>
               </div>
             ) : (
-              <div className="mt-3 divide-y divide-slate-100">
+              <div className="mt-3 divide-y divide-white/[0.07]">
                 {contactQueue.map((item) => (
                   <div
                     key={item.client.id}
-                    className="flex items-center justify-between gap-3 py-2.5 transition-colors first:pt-1 last:pb-1"
+                    className="flex items-center justify-between gap-3 py-3 first:pt-1 last:pb-1"
                   >
                     <button
                       type="button"
@@ -745,19 +773,21 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                     >
                       <div
                         aria-hidden="true"
-                        className={`font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-bold ${item.avatarClass}`}
+                        className={`font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${getDarkTierAvatarClass(
+                          item.client.tier
+                        )}`}
                       >
                         {item.initials}
                       </div>
                       <div className="min-w-0">
-                        <div className="truncate text-sm font-bold text-[#0F172A] group-hover:text-[#004E8E]">
+                        <div className="truncate text-sm font-semibold text-white group-hover:text-[#0A84FF]">
                           {item.client.fullName}
                         </div>
                         <div
                           className={`truncate text-xs font-medium ${
                             item.tone === 'danger'
-                              ? 'text-rose-600'
-                              : 'text-slate-500'
+                              ? 'text-[#FF453A]'
+                              : 'text-[#A1A1A6]'
                           }`}
                         >
                           {item.reason}
@@ -765,22 +795,22 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                       </div>
                     </button>
 
-                    <div className="flex shrink-0 items-center gap-1.5">
+                    <div className="flex shrink-0 items-center gap-2">
                       {item.phoneHref ? (
                         <a
                           href={item.phoneHref}
                           aria-label={`Gọi điện ${item.client.fullName}`}
                           title={`Gọi ${item.client.fullName}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#30D158]/16 text-[#30D158] transition-colors hover:bg-[#30D158] hover:text-black"
                         >
-                          <Phone className="h-3.5 w-3.5" />
+                          <Phone className="h-4 w-4" />
                         </a>
                       ) : (
                         <span
                           aria-hidden="true"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-300"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.05] text-[#636366]"
                         >
-                          <Phone className="h-3.5 w-3.5" />
+                          <Phone className="h-4 w-4" />
                         </span>
                       )}
 
@@ -791,9 +821,9 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                           rel="noopener noreferrer"
                           aria-label={`Nhắn Zalo ${item.client.fullName}`}
                           title={`Mở Zalo: ${item.zaloUrl}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#004E8E]/20 bg-[#EFF6FF] text-[#004E8E] transition-colors hover:bg-[#004E8E] hover:text-white"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0A84FF]/16 text-[#0A84FF] transition-colors hover:bg-[#0A84FF] hover:text-white"
                         >
-                          <MessageCircle className="h-3.5 w-3.5" />
+                          <MessageCircle className="h-4 w-4" />
                         </a>
                       ) : (
                         <button
@@ -801,9 +831,9 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                           onClick={() => void handleOpenZaloWithCare(item.client)}
                           aria-label={`Sao chép tin chăm sóc ${item.client.fullName}`}
                           title="Sao chép tin chăm sóc"
-                          className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#004E8E]/20 bg-[#EFF6FF] text-[#004E8E] transition-colors hover:bg-[#004E8E] hover:text-white"
+                          className="flex h-9 w-9 items-center justify-center rounded-full bg-[#0A84FF]/16 text-[#0A84FF] transition-colors hover:bg-[#0A84FF] hover:text-white"
                         >
-                          <MessageCircle className="h-3.5 w-3.5" />
+                          <MessageCircle className="h-4 w-4" />
                         </button>
                       )}
                     </div>
@@ -813,11 +843,11 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
             )}
           </div>
 
-          <div className="mt-4 border-t border-slate-100 pt-3">
+          <div className="mt-4 border-t border-white/[0.08] pt-3">
             <button
               type="button"
               onClick={() => onOpenClientsTab({ filter: 'all' })}
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#004E8E] hover:underline"
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#0A84FF] hover:text-[#409CFF]"
             >
               Mở toàn bộ {metrics.totalClients.toLocaleString('vi-VN')} tài khoản khách hàng
               <ChevronRight className="h-3.5 w-3.5" />
@@ -829,22 +859,22 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
       {/* Row 3: Master-Detail Quick Client Inspector */}
       <section className="grid grid-cols-1 gap-5 xl:grid-cols-12">
         {/* Left Card: Segmented Filter + Compact Client List */}
-        <div className="vbse-card flex flex-col rounded-2xl p-5 sm:p-6 xl:col-span-5">
+        <div className="apple-card flex flex-col rounded-[22px] p-5 sm:p-6 xl:col-span-5">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-display text-base font-bold text-[#0F172A]">
+            <h2 className="font-display text-base font-bold text-white">
               Tra cứu nhanh hồ sơ khách hàng
             </h2>
             <button
               type="button"
               onClick={() => onOpenClientsTab({ filter: 'all' })}
-              className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#004E8E] hover:underline"
+              className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#0A84FF] hover:text-[#409CFF]"
             >
-              Quản lý chi tiết
+              Chi tiết
               <ChevronRight className="h-3.5 w-3.5" />
             </button>
           </div>
 
-          <div className="vbse-segmented mt-3.5 grid grid-cols-4 rounded-xl p-1">
+          <div className="apple-segmented mt-3.5 grid grid-cols-4 rounded-[11px]">
             {(
               [
                 { key: 'all', label: 'Tất cả' },
@@ -857,10 +887,10 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                 key={tab.key}
                 type="button"
                 onClick={() => setRosterFilter(tab.key)}
-                className={`rounded-lg px-2 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
+                className={`rounded-[8px] px-2 py-1.5 text-xs font-semibold transition-all whitespace-nowrap ${
                   rosterFilter === tab.key
-                    ? 'bg-white text-[#004E8E] shadow-2xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'apple-segment-active'
+                    : 'text-[#A1A1A6] hover:text-white'
                 }`}
               >
                 {tab.label}
@@ -868,9 +898,9 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
             ))}
           </div>
 
-          <div className="mt-4 overflow-hidden rounded-xl border border-slate-200/80 bg-white divide-y divide-slate-100">
+          <div className="mt-4 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#2C2C2E]/60 divide-y divide-white/[0.07]">
             {rosterClients.length === 0 ? (
-              <div className="px-4 py-8 text-center text-xs text-slate-500">
+              <div className="px-4 py-8 text-center text-xs text-[#A1A1A6]">
                 Không có khách hàng trong nhóm lọc này.
               </div>
             ) : (
@@ -879,10 +909,10 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                 const urgency = getMaturityUrgency(margin.minDaysRemaining);
                 const countdownPillCls =
                   urgency === 'danger'
-                    ? 'bg-rose-600 text-white'
+                    ? 'bg-[#FF453A] text-white'
                     : urgency === 'warning'
-                      ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-                      : 'bg-[#EFF6FF] text-[#004E8E]';
+                      ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                      : 'bg-[#0A84FF]/18 text-[#0A84FF]';
 
                 return (
                   <button
@@ -891,14 +921,14 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                     onClick={() => setSelectedClientId(client.id)}
                     className={`flex w-full items-center justify-between gap-3 px-3.5 py-3 text-left transition-colors ${
                       isSelected
-                        ? 'bg-[#EFF6FF]/80 ring-1 ring-inset ring-[#004E8E]/20'
-                        : 'hover:bg-slate-50'
+                        ? 'bg-[#0A84FF]/18'
+                        : 'hover:bg-white/[0.05]'
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
                       <div
                         aria-hidden="true"
-                        className={`font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-xs font-bold ${getClientTierAvatarClass(
+                        className={`font-display flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-bold ${getDarkTierAvatarClass(
                           client.tier
                         )}`}
                       >
@@ -907,13 +937,13 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
 
                       <div className="min-w-0">
                         <div
-                          className={`truncate text-sm font-bold ${
-                            isSelected ? 'text-[#004E8E]' : 'text-[#0F172A]'
+                          className={`truncate text-sm font-semibold ${
+                            isSelected ? 'text-[#409CFF]' : 'text-white'
                           }`}
                         >
                           {client.fullName}
                         </div>
-                        <div className="font-mono-num truncate text-xs text-slate-500">
+                        <div className="font-mono-num truncate text-xs text-[#A1A1A6]">
                           {CLIENT_TIER_LABELS[client.tier]} · {client.holdings.length} mã
                           {margin.loanCount > 0
                             ? ` · dư nợ ${formatAppleVndCompact(margin.totalCurrentDebt)}`
@@ -932,11 +962,11 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                           {formatMaturityCountdownLabel(margin.minDaysRemaining).toLowerCase()}
                         </span>
                       ) : matched.length > 0 ? (
-                        <span className="font-mono-num rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 ring-1 ring-emerald-200 whitespace-nowrap">
+                        <span className="font-mono-num rounded-full bg-[#30D158]/16 px-2.5 py-0.5 text-[11px] font-semibold text-[#30D158] whitespace-nowrap">
                           {matched.length} trùng KN
                         </span>
                       ) : null}
-                      <ChevronRight className="h-4 w-4 text-slate-400" />
+                      <ChevronRight className="h-4 w-4 text-[#8E8E93]" />
                     </div>
                   </button>
                 );
@@ -946,7 +976,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
         </div>
 
         {/* Right Card: Client Inspector Preview */}
-        <div className="vbse-card flex flex-col justify-between rounded-2xl p-5 sm:p-6 xl:col-span-7">
+        <div className="apple-card flex flex-col justify-between rounded-[22px] p-5 sm:p-6 xl:col-span-7">
           {activeClientEntry ? (() => {
             const { client, margin, matched } = activeClientEntry;
             const totalShares = client.holdings.reduce((s, h) => s + h.quantity, 0);
@@ -971,22 +1001,22 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
             return (
               <>
                 <div className="space-y-5">
-                  <div className="flex items-center justify-between gap-3 border-b border-slate-100 pb-4">
+                  <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-4">
                     <div className="flex min-w-0 items-center gap-3.5">
                       <div
                         aria-hidden="true"
-                        className={`font-display flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border text-sm font-extrabold ${getClientTierAvatarClass(
+                        className={`font-display flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold ${getDarkTierAvatarClass(
                           client.tier
                         )}`}
                       >
                         {getClientInitials(client.fullName)}
                       </div>
                       <div className="min-w-0">
-                        <h3 className="font-display truncate text-lg font-extrabold text-[#0F172A]">
+                        <h3 className="font-display truncate text-lg font-bold text-white">
                           {client.fullName}
                         </h3>
-                        <div className="font-mono-num mt-0.5 truncate text-xs text-slate-500">
-                          <span className="font-semibold text-slate-700">{client.accountNumber}</span> ·{' '}
+                        <div className="font-mono-num mt-0.5 truncate text-xs text-[#A1A1A6]">
+                          <span className="font-semibold text-[#F5F5F7]">{client.accountNumber}</span> ·{' '}
                           {CLIENT_TIER_LABELS[client.tier]} ·{' '}
                           {CLIENT_SUPPORT_LABELS[client.supportStatus]}
                         </div>
@@ -997,40 +1027,40 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                       <button
                         type="button"
                         onClick={() => onEditClient(client)}
-                        className="vbse-btn-secondary rounded-lg px-3.5 py-1.5 text-xs font-semibold"
+                        className="apple-btn-secondary rounded-full px-3.5 py-1.5 text-xs font-semibold"
                       >
                         Chỉnh sửa
                       </button>
                     )}
                   </div>
 
-                  {/* 4 Crisp Stat Tiles */}
-                  <div className="grid grid-cols-2 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                  {/* 4 Apple Grouped Stat Tiles */}
+                  <div className="apple-well grid grid-cols-2 divide-y divide-white/[0.07] overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-x sm:divide-y-0">
                     <div className="px-4 py-3">
-                      <div className="text-[11px] font-semibold text-slate-500">Số mã</div>
-                      <div className="font-mono-num mt-1 text-lg font-extrabold text-[#0F172A]">
+                      <div className="text-xs font-medium text-[#A1A1A6]">Số mã</div>
+                      <div className="font-mono-num mt-1 text-lg font-bold text-white">
                         {client.holdings.length}
                       </div>
                     </div>
                     <div className="px-4 py-3">
-                      <div className="text-[11px] font-semibold text-slate-500">Khối lượng</div>
-                      <div className="font-mono-num mt-1 whitespace-nowrap text-lg font-extrabold text-[#0F172A]">
+                      <div className="text-xs font-medium text-[#A1A1A6]">Khối lượng</div>
+                      <div className="font-mono-num mt-1 whitespace-nowrap text-lg font-bold text-white">
                         {totalShares.toLocaleString('vi-VN')} cp
                       </div>
                     </div>
                     <div className="px-4 py-3">
-                      <div className="text-[11px] font-semibold text-slate-500">Trùng KN</div>
+                      <div className="text-xs font-medium text-[#A1A1A6]">Trùng KN</div>
                       <div
-                        className={`font-mono-num mt-1 text-lg font-extrabold ${
-                          matched.length > 0 ? 'text-emerald-700' : 'text-[#0F172A]'
+                        className={`font-mono-num mt-1 text-lg font-bold ${
+                          matched.length > 0 ? 'text-[#30D158]' : 'text-white'
                         }`}
                       >
                         {matched.length}
                       </div>
                     </div>
                     <div className="px-4 py-3">
-                      <div className="text-[11px] font-semibold text-slate-500">Dư nợ Margin</div>
-                      <div className="font-mono-num mt-1 whitespace-nowrap text-lg font-extrabold text-[#004E8E]">
+                      <div className="text-xs font-medium text-[#A1A1A6]">Dư nợ Margin</div>
+                      <div className="font-mono-num mt-1 whitespace-nowrap text-lg font-bold text-[#0A84FF]">
                         {margin.loanCount > 0
                           ? formatAppleVndCompact(margin.totalCurrentDebt)
                           : '0 đ'}
@@ -1040,33 +1070,33 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
 
                   {margin.loanCount > 0 ? (
                     <div className="space-y-3">
-                      <div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
-                        Hợp đồng vay Margin · {margin.loanCount} món
+                      <div className="text-xs font-semibold text-[#A1A1A6]">
+                        Hợp đồng vay Margin ({margin.loanCount} món)
                       </div>
 
-                      <div className="overflow-hidden rounded-xl border border-slate-200/80 bg-white divide-y divide-slate-100 text-[13px]">
+                      <div className="apple-well overflow-hidden rounded-2xl divide-y divide-white/[0.07] text-[13px]">
                         <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-500">Tổng dư nợ hiện tại</span>
-                          <span className="font-mono-num whitespace-nowrap font-bold text-[#004E8E]">
+                          <span className="text-[#A1A1A6]">Tổng dư nợ hiện tại</span>
+                          <span className="font-mono-num whitespace-nowrap font-bold text-[#0A84FF]">
                             {formatVndFull(margin.totalCurrentDebt)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-500">Dư nợ gốc</span>
-                          <span className="font-mono-num whitespace-nowrap font-semibold text-[#0F172A]">
+                          <span className="text-[#A1A1A6]">Dư nợ gốc</span>
+                          <span className="font-mono-num whitespace-nowrap font-semibold text-[#F5F5F7]">
                             {formatVndFull(margin.totalOriginalDebt)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-500">Lãi đến hạn (hiện tại / dự kiến)</span>
-                          <span className="font-mono-num whitespace-nowrap font-semibold text-[#0F172A]">
+                          <span className="text-[#A1A1A6]">Lãi đến hạn (hiện tại / dự kiến)</span>
+                          <span className="font-mono-num whitespace-nowrap font-semibold text-[#F5F5F7]">
                             {formatVndFull(margin.totalCurrentInterest)} /{' '}
                             {formatVndFull(margin.totalEstimatedInterest)}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                          <span className="text-slate-500">Tỷ lệ ký quỹ thấp nhất</span>
-                          <span className="font-mono-num font-semibold text-[#0F172A]">
+                          <span className="text-[#A1A1A6]">Tỷ lệ ký quỹ thấp nhất</span>
+                          <span className="font-mono-num font-semibold text-[#F5F5F7]">
                             {margin.lowestMarginRatio !== null
                               ? formatPercentVi(margin.lowestMarginRatio)
                               : '—'}
@@ -1074,14 +1104,14 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                         </div>
                         {margin.minDaysRemaining !== null && (
                           <div className="flex items-center justify-between gap-4 px-4 py-2.5">
-                            <span className="text-slate-500">Đáo hạn gần nhất</span>
+                            <span className="text-[#A1A1A6]">Đáo hạn gần nhất</span>
                             <span
                               className={`font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-bold whitespace-nowrap ${
                                 getMaturityUrgency(margin.minDaysRemaining) === 'danger'
-                                  ? 'bg-rose-600 text-white'
+                                  ? 'bg-[#FF453A] text-white'
                                   : getMaturityUrgency(margin.minDaysRemaining) === 'warning'
-                                    ? 'bg-amber-50 text-amber-800 ring-1 ring-amber-200'
-                                    : 'bg-[#EFF6FF] text-[#004E8E]'
+                                    ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                                    : 'bg-[#0A84FF]/18 text-[#0A84FF]'
                               }`}
                             >
                               {formatMaturityCountdownLabel(margin.minDaysRemaining).toLowerCase()}
@@ -1091,25 +1121,25 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                       </div>
 
                       {firstLoan && (
-                        <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 px-4 py-3">
+                        <div className="apple-well rounded-2xl px-4 py-3">
                           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                            <span className="font-bold text-[#0F172A]">
+                            <span className="font-semibold text-white">
                               {formatLoanTypeLabel(firstLoan.loanType, 0)}
                             </span>
-                            <span className="font-mono-num text-slate-500">
+                            <span className="font-mono-num text-[#A1A1A6]">
                               {firstLoan.disbursementDate || '—'} → {firstLoan.maturityDate || '—'}
                               {firstLoanEffectiveDays !== null
                                 ? ` · ${formatMaturityCountdownLabel(firstLoanEffectiveDays).toLowerCase()}`
                                 : ''}
                             </span>
                           </div>
-                          <div className="font-mono-num mt-1.5 flex items-center justify-between text-xs text-slate-600">
+                          <div className="font-mono-num mt-1.5 flex items-center justify-between text-xs text-[#A1A1A6]">
                             <span>
                               {firstLoanRepaidAmt > 0
                                 ? `Đã tất toán ${formatVndFull(firstLoanRepaidAmt)}`
                                 : `Dư nợ ${formatVndReadable(firstLoan.currentDebt)}`}
                             </span>
-                            <span className="font-bold text-[#004E8E]">
+                            <span className="font-bold text-[#0A84FF]">
                               {firstLoanRepaidPct.toLocaleString('vi-VN', {
                                 minimumFractionDigits: 1,
                                 maximumFractionDigits: 1,
@@ -1117,9 +1147,9 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                               %
                             </span>
                           </div>
-                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                             <div
-                              className="h-full rounded-full bg-[#004E8E]"
+                              className="h-full rounded-full bg-[#0A84FF]"
                               style={{ width: `${Math.min(100, Math.max(4, firstLoanRepaidPct))}%` }}
                             />
                           </div>
@@ -1128,7 +1158,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                     </div>
                   ) : (
                     <div className="space-y-2.5">
-                      <div className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                      <div className="text-xs font-semibold text-[#A1A1A6]">
                         Danh mục cổ phiếu nắm giữ
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -1137,21 +1167,21 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                           return (
                             <span
                               key={h.ticker}
-                              className={`font-mono-num inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-semibold ${
+                              className={`font-mono-num inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
                                 isMatched
-                                  ? 'border-emerald-200 bg-emerald-50 text-emerald-800'
-                                  : 'border-slate-200 bg-slate-50 text-[#0F172A]'
+                                  ? 'bg-[#30D158]/16 text-[#30D158] ring-1 ring-[#30D158]/30'
+                                  : 'bg-[#2C2C2E] text-[#F5F5F7] ring-1 ring-white/[0.08]'
                               }`}
                             >
                               <span className="font-bold">{h.ticker}</span>
-                              <span className="text-slate-500">
+                              <span className="text-[#A1A1A6]">
                                 {h.quantity.toLocaleString('vi-VN')}
                               </span>
                             </span>
                           );
                         })}
                         {client.holdings.length > 10 && (
-                          <span className="font-mono-num inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs font-semibold text-slate-500">
+                          <span className="font-mono-num inline-flex items-center rounded-full bg-[#2C2C2E] px-3 py-1 text-xs font-semibold text-[#A1A1A6]">
                             +{client.holdings.length - 10} mã khác
                           </span>
                         )}
@@ -1161,7 +1191,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                 </div>
 
                 {/* Bottom Action Strip */}
-                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] pt-4">
                   <div className="flex flex-wrap items-center gap-2">
                     {zaloUrl ? (
                       <a
@@ -1175,7 +1205,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                             `Đã sao chép tin nhắn chăm sóc cho ${client.fullName} · Đang mở Zalo.`
                           );
                         }}
-                        className="vbse-btn-primary inline-flex min-h-[38px] items-center justify-center rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap"
+                        className="apple-btn-primary inline-flex min-h-[38px] items-center justify-center rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
                       >
                         Nhắn Zalo chăm sóc
                       </a>
@@ -1183,7 +1213,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                       <button
                         type="button"
                         onClick={() => void handleOpenZaloWithCare(client)}
-                        className="vbse-btn-primary inline-flex min-h-[38px] items-center justify-center rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap"
+                        className="apple-btn-primary inline-flex min-h-[38px] items-center justify-center rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
                       >
                         Chép tin Zalo
                       </button>
@@ -1192,7 +1222,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                     {phoneHref && (
                       <a
                         href={phoneHref}
-                        className="vbse-btn-secondary inline-flex min-h-[38px] items-center justify-center rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap"
+                        className="apple-btn-secondary inline-flex min-h-[38px] items-center justify-center rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
                       >
                         Gọi điện
                       </a>
@@ -1204,7 +1234,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
                     onClick={() =>
                       onOpenClientsTab({ filter: 'all', clientId: client.id })
                     }
-                    className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#004E8E] hover:underline whitespace-nowrap"
+                    className="inline-flex items-center gap-0.5 text-xs font-semibold text-[#0A84FF] hover:text-[#409CFF] whitespace-nowrap"
                   >
                     Mở hồ sơ đầy đủ
                     <ChevronRight className="h-3.5 w-3.5" />
@@ -1213,7 +1243,7 @@ export const AppleOverviewWidgets: React.FC<AppleOverviewWidgetsProps> = ({
               </>
             );
           })() : (
-            <div className="flex h-full min-h-[240px] items-center justify-center text-sm text-slate-500">
+            <div className="flex h-full min-h-[240px] items-center justify-center text-sm text-[#A1A1A6]">
               Chọn một khách hàng ở danh sách bên trái để xem nhanh danh mục &amp; hợp đồng Margin.
             </div>
           )}

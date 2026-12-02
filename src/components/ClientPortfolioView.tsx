@@ -24,6 +24,7 @@ import {
   ClientImportPlan,
   ClientPortfolio,
   ClientSupportStatus,
+  ClientTier,
   Recommendation,
 } from '../domain/types';
 import {
@@ -43,7 +44,6 @@ import {
   generateTickerAlertMessage,
   getClientInitials,
   getClientMatchedRecommendations,
-  getClientTierAvatarClass,
   getEffectiveLoanDaysRemaining,
   getMaturityUrgency,
   ODD_LOT_THRESHOLD,
@@ -95,6 +95,19 @@ function formatShortDate(iso: string): string {
   const dd = String(d.getDate()).padStart(2, '0');
   const mm = String(d.getMonth() + 1).padStart(2, '0');
   return `${dd}/${mm}`;
+}
+
+function getDarkTierAvatarClass(tier: ClientTier): string {
+  switch (tier) {
+    case 'VIP':
+      return 'bg-[#FF9F0A]/18 text-[#FF9F0A] ring-1 ring-[#FF9F0A]/30';
+    case 'MARGIN':
+      return 'bg-[#0A84FF]/18 text-[#0A84FF] ring-1 ring-[#0A84FF]/30';
+    case 'POTENTIAL':
+      return 'bg-[#BF5AF2]/18 text-[#BF5AF2] ring-1 ring-[#BF5AF2]/30';
+    default:
+      return 'bg-white/[0.09] text-[#F5F5F7] ring-1 ring-white/[0.12]';
+  }
 }
 
 export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
@@ -597,21 +610,21 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
   return (
     <div className="space-y-5 sm:space-y-6">
       {/* Executive Action Strip */}
-      <section className="vbse-card flex flex-col justify-between gap-4 rounded-2xl px-5 py-4 sm:px-6 sm:py-5 lg:flex-row lg:items-center">
+      <section className="apple-card flex flex-col justify-between gap-4 rounded-[22px] px-5 py-4 sm:px-6 sm:py-5 lg:flex-row lg:items-center">
         <div className="min-w-0">
-          <div className="text-[11px] font-bold tracking-wider text-[#004E8E] uppercase">
-            Quản trị tài khoản · Danh mục cổ phiếu &amp; Hợp đồng vay Margin
-          </div>
-          <p className="mt-1 text-sm text-slate-600">
+          <h2 className="font-display text-lg font-bold tracking-tight text-[#F5F5F7]">
+            Quản trị tài khoản &amp; Hợp đồng vay Margin
+          </h2>
+          <p className="mt-1 text-sm text-[#A1A1A6]">
             Theo dõi nắm giữ theo từng tài khoản, đối chiếu khuyến nghị Hoàng Dự VBSE và nhắc đáo hạn Margin qua Zalo.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
+        <div className="flex flex-wrap items-center gap-2.5 shrink-0">
           <button
             type="button"
             onClick={() => setImportOpen(true)}
-            className="vbse-btn-primary inline-flex min-h-[38px] items-center gap-2 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap"
+            className="apple-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
           >
             <Upload className="h-4 w-4" />
             Import Excel / Dán nhanh
@@ -622,7 +635,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
               setEditingClient(null);
               setFormOpen(true);
             }}
-            className="vbse-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap"
+            className="apple-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
           >
             <Plus className="h-4 w-4" />
             Thêm khách
@@ -631,7 +644,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
             <button
               type="button"
               onClick={handleExportExcel}
-              className="vbse-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold whitespace-nowrap"
+              className="apple-btn-secondary inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
             >
               <Download className="h-4 w-4" />
               Xuất Excel
@@ -649,44 +662,44 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
               setViewTab('clients');
               setClientFilter((prev) => (prev === 'margin' ? 'all' : 'margin'));
             }}
-            className={`vbse-navy-banner flex min-h-[148px] flex-col justify-between rounded-2xl p-5 text-left text-white ${
-              clientFilter === 'margin' ? 'ring-2 ring-offset-2 ring-[#004E8E]' : ''
+            className={`apple-hero-blue flex min-h-[152px] flex-col justify-between rounded-[22px] p-5 text-left text-white ${
+              clientFilter === 'margin' ? 'ring-2 ring-white/80' : ''
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold tracking-wider text-sky-200 uppercase">
+              <span className="text-xs font-semibold text-white/85">
                 Dư nợ Margin hiện tại
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-white/12 text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white/16 text-white">
                 <Wallet className="h-4 w-4" />
               </span>
             </div>
             <div>
-              <div className="font-mono-num whitespace-nowrap text-[30px] leading-tight font-extrabold tracking-tight">
+              <div className="font-mono-num whitespace-nowrap text-[30px] leading-tight font-bold tracking-tight">
                 {formatAppleVndCompact(kpis.totalMarginDebt)}
               </div>
-              <div className="font-mono-num mt-1 text-xs font-medium text-sky-100/85">
+              <div className="font-mono-num mt-1 text-xs font-medium text-white/80">
                 {kpis.marginClients} / {kpis.totalClients} tài khoản đang vay
               </div>
             </div>
           </button>
 
-          <div className="vbse-kpi-card vbse-kpi-card-emerald flex min-h-[148px] flex-col justify-between rounded-2xl p-5">
+          <div className="apple-card flex min-h-[152px] flex-col justify-between rounded-[22px] p-5">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              <span className="text-xs font-semibold text-[#A1A1A6]">
                 Lãi vay đến hạn
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#30D158]/16 text-[#30D158]">
                 <Activity className="h-4 w-4" />
               </span>
             </div>
             <div>
-              <div className="font-mono-num whitespace-nowrap text-[28px] leading-tight font-extrabold tracking-tight text-[#0F172A]">
+              <div className="font-mono-num whitespace-nowrap text-[28px] leading-tight font-bold tracking-tight text-[#F5F5F7]">
                 {formatAppleVndCompact(kpis.totalMarginCurrentInterest)}
               </div>
-              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+              <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]">
                 <div
-                  className="h-full rounded-full bg-emerald-600"
+                  className="h-full rounded-full bg-[#30D158]"
                   style={{
                     width: `${Math.max(
                       interestProgressPct,
@@ -695,7 +708,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   }}
                 />
               </div>
-              <div className="font-mono-num mt-2 text-xs font-medium text-slate-500">
+              <div className="font-mono-num mt-2 text-xs font-medium text-[#8E8E93]">
                 {kpis.totalMarginEstimatedInterest > 0
                   ? `${interestProgressPct.toLocaleString('vi-VN', {
                       maximumFractionDigits: 1,
@@ -709,12 +722,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
 
           <div
             data-testid="margin-due-alert-card"
-            className={`vbse-kpi-card ${
-              kpis.dueSoonMarginClients > 0
-                ? 'vbse-kpi-card-crimson border-rose-200/90 bg-gradient-to-b from-rose-50/45 to-white'
-                : 'vbse-kpi-card-slate'
-            } flex min-h-[148px] flex-col justify-between rounded-2xl p-5 ${
-              clientFilter === 'margin_due' ? 'ring-2 ring-offset-2 ring-rose-600' : ''
+            className={`${
+              kpis.dueSoonMarginClients > 0 ? 'apple-widget-red' : 'apple-card'
+            } flex min-h-[152px] flex-col justify-between rounded-[22px] p-5 ${
+              clientFilter === 'margin_due' ? 'ring-2 ring-[#FF453A]' : ''
             }`}
           >
             <div className="flex items-center justify-between gap-2">
@@ -726,8 +737,8 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                     prev === 'margin_due' ? 'all' : 'margin_due'
                   );
                 }}
-                className={`inline-flex items-center gap-1.5 text-[11px] font-bold tracking-wider uppercase hover:underline ${
-                  kpis.dueSoonMarginClients > 0 ? 'text-rose-700' : 'text-slate-500'
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline ${
+                  kpis.dueSoonMarginClients > 0 ? 'text-[#FF453A]' : 'text-[#A1A1A6]'
                 }`}
               >
                 <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
@@ -743,8 +754,8 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 }}
                 className={`font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                   kpis.dueSoonMarginClients > 0
-                    ? 'bg-rose-600 text-white hover:bg-rose-700'
-                    : 'bg-slate-100 text-slate-600'
+                    ? 'bg-[#FF3B30] text-white hover:bg-[#FF453A]'
+                    : 'bg-white/[0.08] text-[#A1A1A6]'
                 }`}
               >
                 {kpis.dueSoonMarginClients} TK
@@ -763,10 +774,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   }}
                   className="block w-full text-left"
                 >
-                  <div className="truncate text-base font-extrabold text-[#0F172A]">
+                  <div className="truncate text-base font-bold text-[#F5F5F7]">
                     {mostUrgentMarginClient.client.fullName}
                   </div>
-                  <div className="font-mono-num text-xs font-semibold text-rose-700">
+                  <div className="font-mono-num text-xs font-semibold text-[#FF453A]">
                     {formatAppleVndCompact(mostUrgentMarginClient.debt)} ·{' '}
                     {formatMaturityCountdownLabel(
                       mostUrgentMarginClient.days
@@ -780,7 +791,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                       href={zalo}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex min-h-[30px] items-center rounded-lg bg-rose-600 px-3 py-1 text-xs font-bold text-white hover:bg-rose-700 whitespace-nowrap"
+                      className="inline-flex min-h-[30px] items-center rounded-full bg-[#FF3B30] px-3.5 py-1 text-xs font-semibold text-white transition-colors hover:bg-[#FF453A] whitespace-nowrap"
                     >
                       Nhắc qua Zalo
                     </a>
@@ -788,7 +799,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 })()}
               </div>
             ) : (
-              <div className="text-xs font-medium text-slate-500">
+              <div className="text-xs font-medium text-[#8E8E93]">
                 Chưa có hợp đồng đáo hạn ≤ 7 ngày
               </div>
             )}
@@ -800,23 +811,23 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
               setViewTab('clients');
               setClientFilter((prev) => (prev === 'matched' ? 'all' : 'matched'));
             }}
-            className={`vbse-kpi-card vbse-kpi-card-navy flex min-h-[148px] flex-col justify-between rounded-2xl p-5 text-left ${
-              clientFilter === 'matched' ? 'ring-2 ring-offset-2 ring-[#004E8E]' : ''
+            className={`apple-card-interactive flex min-h-[152px] flex-col justify-between rounded-[22px] p-5 text-left ${
+              clientFilter === 'matched' ? 'ring-2 ring-[#0A84FF]' : ''
             }`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+              <span className="text-xs font-semibold text-[#A1A1A6]">
                 Trùng khuyến nghị
               </span>
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#004E8E]">
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0A84FF]/16 text-[#0A84FF]">
                 <TrendingUp className="h-4 w-4" />
               </span>
             </div>
             <div>
-              <div className="font-mono-num whitespace-nowrap text-[30px] leading-tight font-extrabold tracking-tight text-[#0B1F3A]">
+              <div className="font-mono-num whitespace-nowrap text-[30px] leading-tight font-bold tracking-tight text-[#F5F5F7]">
                 {kpis.matchedClients}
               </div>
-              <div className="mt-1 text-xs font-medium text-slate-500">
+              <div className="mt-1 text-xs font-medium text-[#8E8E93]">
                 Tài khoản giữ mã Hoàng Dự khuyến nghị
               </div>
             </div>
@@ -824,7 +835,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
         </section>
       )}
 
-      {/* 4 Clean White KPI Filter Cards */}
+      {/* 4 Bento KPI Filter Cards */}
       <section className="grid grid-cols-2 gap-3.5 lg:grid-cols-4">
         <button
           type="button"
@@ -833,20 +844,22 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
             setClientFilter('all');
             setActiveTickerFilter(null);
           }}
-          className={`vbse-card-interactive rounded-2xl p-4 text-left sm:p-5 ${
+          className={`apple-card-interactive rounded-[22px] p-4 text-left sm:p-5 ${
             viewTab === 'clients' && clientFilter === 'all' && !activeTickerFilter
-              ? 'ring-2 ring-[#004E8E]/40'
+              ? 'ring-2 ring-[#0A84FF]/70'
               : ''
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#004E8E]">Tổng khách hàng</span>
-            <Users className="h-4 w-4 text-[#004E8E]/70" />
+            <span className="text-xs font-semibold text-[#A1A1A6]">Tổng khách hàng</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0A84FF]/16 text-[#0A84FF]">
+              <Users className="h-3.5 w-3.5" />
+            </span>
           </div>
-          <div className="font-mono-num mt-2 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
+          <div className="font-mono-num mt-2 text-2xl font-bold text-[#F5F5F7] sm:text-3xl">
             {kpis.totalClients}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-[#8E8E93]">
             {kpis.vipCount > 0 ? `${kpis.vipCount} tài khoản VIP / Margin` : 'Quản lý theo số tài khoản'}
           </div>
         </button>
@@ -854,18 +867,20 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
         <button
           type="button"
           onClick={() => setViewTab('by-ticker')}
-          className={`vbse-card-interactive rounded-2xl p-4 text-left sm:p-5 ${
-            viewTab === 'by-ticker' ? 'ring-2 ring-[#004E8E]/40' : ''
+          className={`apple-card-interactive rounded-[22px] p-4 text-left sm:p-5 ${
+            viewTab === 'by-ticker' ? 'ring-2 ring-[#30D158]/70' : ''
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-emerald-700">Mã khách đang nắm</span>
-            <Layers className="h-4 w-4 text-emerald-700/70" />
+            <span className="text-xs font-semibold text-[#A1A1A6]">Mã khách đang nắm</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#30D158]/16 text-[#30D158]">
+              <Layers className="h-3.5 w-3.5" />
+            </span>
           </div>
-          <div className="font-mono-num mt-2 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
+          <div className="font-mono-num mt-2 text-2xl font-bold text-[#F5F5F7] sm:text-3xl">
             {kpis.uniqueTickers}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-[#8E8E93]">
             {hideOddLots ? 'Đang lọc lô chẵn ≥ 100 cp' : `Gồm ${oddLotTotalEntries} vị thế lô lẻ`}
           </div>
         </button>
@@ -876,18 +891,20 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
             setViewTab('clients');
             setClientFilter((prev) => (prev === 'matched' ? 'all' : 'matched'));
           }}
-          className={`vbse-card-interactive rounded-2xl p-4 text-left sm:p-5 ${
-            clientFilter === 'matched' ? 'ring-2 ring-[#004E8E]/40' : ''
+          className={`apple-card-interactive rounded-[22px] p-4 text-left sm:p-5 ${
+            clientFilter === 'matched' ? 'ring-2 ring-[#0A84FF]/70' : ''
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-[#004E8E]">Trùng khuyến nghị</span>
-            <TrendingUp className="h-4 w-4 text-[#004E8E]/70" />
+            <span className="text-xs font-semibold text-[#A1A1A6]">Trùng khuyến nghị</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0A84FF]/16 text-[#0A84FF]">
+              <TrendingUp className="h-3.5 w-3.5" />
+            </span>
           </div>
-          <div className="font-mono-num mt-2 text-2xl font-extrabold text-[#0F172A] sm:text-3xl">
+          <div className="font-mono-num mt-2 text-2xl font-bold text-[#F5F5F7] sm:text-3xl">
             {kpis.matchedClients}
           </div>
-          <div className="mt-1 text-xs text-slate-500">
+          <div className="mt-1 text-xs text-[#8E8E93]">
             Nhấn để lọc khách giữ mã KN
           </div>
         </button>
@@ -898,39 +915,43 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
             setViewTab('clients');
             setClientFilter((prev) => (prev === 'urgent' ? 'all' : 'urgent'));
           }}
-          className={`rounded-2xl border border-rose-200/90 bg-rose-50/45 p-4 text-left transition-all hover:bg-rose-50 sm:p-5 ${
-            clientFilter === 'urgent' ? 'ring-2 ring-rose-600/60' : ''
+          className={`${
+            kpis.urgentClients > 0 ? 'apple-widget-red' : 'apple-card-interactive'
+          } rounded-[22px] p-4 text-left transition-all sm:p-5 ${
+            clientFilter === 'urgent' ? 'ring-2 ring-[#FF453A]' : ''
           }`}
         >
           <div className="flex items-center justify-between gap-2">
-            <span className="text-xs font-bold text-rose-700">Cần hỗ trợ ưu tiên</span>
-            <AlertCircle className="h-4 w-4 text-rose-600" />
+            <span className="text-xs font-semibold text-[#FF453A]">Cần hỗ trợ ưu tiên</span>
+            <span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#FF453A]/18 text-[#FF453A]">
+              <AlertCircle className="h-3.5 w-3.5" />
+            </span>
           </div>
-          <div className="font-mono-num mt-2 text-2xl font-extrabold text-rose-700 sm:text-3xl">
+          <div className="font-mono-num mt-2 text-2xl font-bold text-[#F5F5F7] sm:text-3xl">
             {kpis.urgentClients}
           </div>
-          <div className="mt-1 text-xs text-rose-700/80">
+          <div className="mt-1 text-xs text-[#A1A1A6]">
             Cần gấp, chạm ngưỡng hoặc sắp đáo hạn
           </div>
         </button>
       </section>
 
       {clients.length === 0 ? (
-        <section className="vbse-card flex flex-col items-center justify-center rounded-2xl px-6 py-14 text-center">
-          <div className="fin-icon-well mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#004E8E]">
+        <section className="apple-card flex flex-col items-center justify-center rounded-[22px] px-6 py-14 text-center">
+          <div className="fin-icon-well mb-4 flex h-14 w-14 items-center justify-center rounded-2xl text-[#0A84FF]">
             <Users className="h-6 w-6" />
           </div>
-          <h2 className="font-display text-lg font-bold text-[#0F172A]">
+          <h2 className="font-display text-lg font-bold text-[#F5F5F7]">
             Chưa có danh sách khách hàng nào trong hệ thống
           </h2>
-          <p className="mt-2 max-w-lg text-sm text-slate-600">
-            Nhập trực tiếp bảng Excel đủ 20 cột (<span className="font-semibold text-slate-800">Hồ sơ KH · Cổ phiếu đang nắm · Hợp đồng vay Margin</span>) hoặc file 3 cột gọn và dán thẳng từ bảng tính.
+          <p className="mt-2 max-w-lg text-sm text-[#A1A1A6]">
+            Nhập trực tiếp bảng Excel đủ 20 cột (<span className="font-semibold text-[#F5F5F7]">Hồ sơ KH · Cổ phiếu đang nắm · Hợp đồng vay Margin</span>) hoặc file 3 cột gọn và dán thẳng từ bảng tính.
           </p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
             <button
               type="button"
               onClick={() => setImportOpen(true)}
-              className="vbse-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-lg px-5 py-2.5 text-sm font-semibold"
+              className="apple-btn-primary inline-flex min-h-[42px] items-center gap-2 rounded-full px-5 py-2.5 text-sm font-semibold"
             >
               <Upload className="h-4 w-4" />
               Import Excel / Dán bảng ngay
@@ -941,7 +962,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 setEditingClient(null);
                 setFormOpen(true);
               }}
-              className="vbse-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-semibold"
+              className="apple-btn-secondary inline-flex min-h-[42px] items-center gap-2 rounded-full px-4 py-2.5 text-sm font-semibold"
             >
               <Plus className="h-4 w-4" />
               Thêm thủ công 1 khách
@@ -952,13 +973,13 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
         <>
           {/* Top-Held Tickers Card Strip */}
           {topTickerHighlights.length > 0 && (
-            <section className="vbse-card rounded-2xl p-5 sm:p-6">
-              <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-baseline gap-2.5">
-                  <h2 className="font-display text-base font-bold text-[#0F172A]">
+            <section className="apple-card rounded-[22px] p-5 sm:p-6">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-baseline gap-2.5">
+                  <h2 className="font-display text-base font-bold text-[#F5F5F7]">
                     Mã cổ phiếu khách hàng nắm nhiều nhất
                   </h2>
-                  <span className="text-xs text-slate-500">
+                  <span className="text-xs text-[#8E8E93]">
                     Nhấn vào một mã để lọc nhanh danh sách
                   </span>
                 </div>
@@ -967,7 +988,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   <button
                     type="button"
                     onClick={() => setActiveTickerFilter(null)}
-                    className="inline-flex min-h-[30px] items-center gap-1 rounded-lg bg-[#EFF6FF] px-3 py-1 text-xs font-semibold text-[#004E8E] hover:bg-[#004E8E] hover:text-white whitespace-nowrap"
+                    className="apple-btn-tinted inline-flex min-h-[30px] items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap"
                   >
                     Đang lọc mã {activeTickerFilter}
                     <X className="h-3.5 w-3.5" />
@@ -983,6 +1004,12 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                     ? calculateReturnPct(rec.action, rec.basePrice, rec.currentPrice)
                     : null;
                   const tone = getVietnamExchangeTone(retPct, idx);
+                  const pillCls =
+                    retPct !== null
+                      ? retPct >= 0
+                        ? 'bg-[#34C759] text-white'
+                        : 'bg-[#FF3B30] text-white'
+                      : 'bg-white/[0.1] text-[#F5F5F7]';
                   const widthPct = Math.max(
                     12,
                     Math.round((group.holdersCount / maxTopHolders) * 100)
@@ -997,18 +1024,18 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                           prev === group.ticker ? null : group.ticker
                         )
                       }
-                      className={`rounded-xl border p-3.5 text-left transition-all ${
+                      className={`rounded-2xl border p-3.5 text-left transition-all ${
                         isActive
-                          ? 'border-[#004E8E] bg-[#EFF6FF]/70 ring-1 ring-[#004E8E]'
-                          : 'border-slate-200/80 bg-slate-50/60 hover:border-[#004E8E]/35 hover:bg-white'
+                          ? 'border-[#0A84FF] bg-[#0A84FF]/16 ring-1 ring-[#0A84FF]'
+                          : 'border-white/[0.07] bg-[#2C2C2E] hover:border-white/[0.18] hover:bg-[#343438]'
                       }`}
                     >
                       <div className="flex items-center justify-between gap-1.5">
-                        <span className="font-display text-sm font-extrabold text-[#0F172A]">
+                        <span className="font-display text-sm font-bold text-[#F5F5F7]">
                           {group.ticker}
                         </span>
                         <span
-                          className={`font-mono-num rounded-md px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${tone.pillClass}`}
+                          className={`font-mono-num rounded-md px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${pillCls}`}
                         >
                           {retPct !== null
                             ? `${retPct >= 0 ? '+' : ''}${retPct.toFixed(1)}%`
@@ -1016,7 +1043,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                         </span>
                       </div>
 
-                      <div className="font-mono-num mt-1 text-base font-bold text-[#0F172A]">
+                      <div className="font-mono-num mt-1.5 text-base font-bold text-[#F5F5F7]">
                         {rec
                           ? rec.currentPrice.toLocaleString('vi-VN', {
                               minimumFractionDigits: 2,
@@ -1025,13 +1052,13 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                           : `${group.totalShares.toLocaleString('vi-VN')} cp`}
                       </div>
 
-                      <div className="font-mono-num mt-0.5 truncate text-[11px] text-slate-500">
+                      <div className="font-mono-num mt-0.5 truncate text-[11px] text-[#A1A1A6]">
                         {group.holdersCount} tài khoản · {group.totalShares.toLocaleString('vi-VN')} cp
                       </div>
 
                       <div
                         aria-hidden="true"
-                        className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-slate-200/80"
+                        className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]"
                       >
                         <div
                           className={`h-full rounded-full ${tone.barClass}`}
@@ -1046,16 +1073,16 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
           )}
 
           {/* Unified Controls Bar */}
-          <section className="vbse-card rounded-2xl p-4 sm:p-5 space-y-3.5">
+          <section className="apple-card rounded-[22px] p-4 sm:p-5 space-y-3.5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="vbse-segmented inline-flex self-start rounded-xl p-1">
+              <div className="apple-segmented inline-flex self-start rounded-xl">
                 <button
                   type="button"
                   onClick={() => setViewTab('clients')}
-                  className={`inline-flex min-h-[36px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  className={`inline-flex min-h-[36px] items-center gap-2 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                     viewTab === 'clients'
-                      ? 'bg-white text-[#004E8E] shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'apple-segment-active'
+                      : 'text-[#A1A1A6] hover:text-[#F5F5F7]'
                   }`}
                 >
                   <Users className="h-3.5 w-3.5" />
@@ -1064,10 +1091,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 <button
                   type="button"
                   onClick={() => setViewTab('by-ticker')}
-                  className={`inline-flex min-h-[36px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  className={`inline-flex min-h-[36px] items-center gap-2 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                     viewTab === 'by-ticker'
-                      ? 'bg-white text-[#004E8E] shadow-2xs'
-                      : 'text-slate-600 hover:text-slate-900'
+                      ? 'apple-segment-active'
+                      : 'text-[#A1A1A6] hover:text-[#F5F5F7]'
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" />
@@ -1077,7 +1104,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
 
               <div className="flex flex-wrap items-center gap-2">
                 <div className="relative flex-1 sm:w-72 sm:flex-none">
-                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8E8E93]" />
                   <input
                     type="text"
                     value={searchQuery}
@@ -1087,14 +1114,14 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                         ? 'Tìm tên, số TK, SĐT, email hoặc mã CK...'
                         : 'Nhập mã cổ phiếu (VD: STB, VBH)...'
                     }
-                    className="fin-input min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50/70 py-1.5 pr-8 pl-9 text-xs text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none"
+                    className="apple-input min-h-[38px] w-full rounded-xl py-1.5 pr-8 pl-9 text-xs"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
                       aria-label="Xóa từ khóa tìm kiếm"
-                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                      className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-1 text-[#8E8E93] hover:bg-white/[0.1] hover:text-white"
                     >
                       <X className="h-3.5 w-3.5" />
                     </button>
@@ -1106,7 +1133,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                     aria-label="Sắp xếp danh sách khách hàng"
                     value={sortBy}
                     onChange={(e) => setSortBy(e.target.value as ClientSort)}
-                    className="fin-input min-h-[38px] rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none"
+                    className="apple-input min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-semibold"
                   >
                     <option value="priority">Sắp xếp: Ưu tiên hỗ trợ</option>
                     <option value="margin_desc">Sắp xếp: Dư nợ Margin lớn nhất</option>
@@ -1120,10 +1147,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   type="button"
                   onClick={() => setHideOddLots((v) => !v)}
                   aria-pressed={hideOddLots}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                     hideOddLots
-                      ? 'vbse-btn-primary'
-                      : 'vbse-btn-secondary'
+                      ? 'apple-btn-primary'
+                      : 'apple-btn-secondary'
                   }`}
                 >
                   {hideOddLots
@@ -1134,7 +1161,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
             </div>
 
             {viewTab === 'clients' ? (
-              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-slate-100 pt-3">
+              <div className="flex flex-wrap items-center justify-between gap-2.5 border-t border-white/[0.08] pt-3.5">
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
@@ -1153,14 +1180,14 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                       key={f.key}
                       type="button"
                       onClick={() => setClientFilter(f.key)}
-                      className={`min-h-[32px] rounded-lg px-3 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
+                      className={`min-h-[32px] rounded-full px-3.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
                         clientFilter === f.key
                           ? f.key === 'margin_due'
-                            ? 'bg-rose-600 text-white'
-                            : 'bg-[#004E8E] text-white'
+                            ? 'bg-[#FF3B30] text-white'
+                            : 'bg-[#007AFF] text-white'
                           : f.key === 'margin_due' && kpis.dueSoonMarginClients > 0
-                            ? 'border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100'
-                            : 'bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900'
+                            ? 'border border-[#FF453A]/35 bg-[#FF453A]/14 text-[#FF453A] hover:bg-[#FF453A]/22'
+                            : 'bg-white/[0.08] text-[#A1A1A6] hover:bg-white/[0.14] hover:text-[#F5F5F7]'
                       }`}
                     >
                       {f.label}
@@ -1170,7 +1197,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
 
                 {selectedIds.size > 0 && (
                   <div className="flex items-center gap-2 text-xs">
-                    <span className="font-bold text-[#004E8E]">
+                    <span className="font-bold text-[#0A84FF]">
                       Đã chọn {selectedIds.size} khách
                     </span>
                     {confirmBulkDelete ? (
@@ -1178,14 +1205,14 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                         <button
                           type="button"
                           onClick={() => void handleExecuteBulkDelete()}
-                          className="min-h-[32px] rounded-lg bg-rose-600 px-3 py-1 font-bold text-white hover:bg-rose-700"
+                          className="min-h-[32px] rounded-full bg-[#FF3B30] px-3.5 py-1 font-bold text-white hover:bg-[#FF453A]"
                         >
                           Xác nhận xóa ({selectedIds.size})
                         </button>
                         <button
                           type="button"
                           onClick={() => setConfirmBulkDelete(false)}
-                          className="vbse-btn-secondary min-h-[32px] rounded-lg px-2.5 py-1 font-semibold"
+                          className="apple-btn-secondary min-h-[32px] rounded-full px-3 py-1 font-semibold"
                         >
                           Hủy
                         </button>
@@ -1194,7 +1221,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                       <button
                         type="button"
                         onClick={() => setConfirmBulkDelete(true)}
-                        className="inline-flex min-h-[32px] items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-3 py-1 font-semibold text-rose-700 hover:bg-rose-100"
+                        className="inline-flex min-h-[32px] items-center gap-1 rounded-full border border-[#FF453A]/30 bg-[#FF453A]/14 px-3.5 py-1 font-semibold text-[#FF453A] hover:bg-[#FF453A]/22"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                         Xóa đã chọn
@@ -1204,17 +1231,17 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 )}
               </div>
             ) : (
-              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3 text-xs">
-                <span className="text-slate-500">
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3.5 text-xs">
+                <span className="text-[#A1A1A6]">
                   Nhấn vào tên bất kỳ khách hàng nào để mở toàn bộ các mã khách đang nắm giữ.
                 </span>
                 <button
                   type="button"
                   onClick={() => setOnlyRecommendedTickers((v) => !v)}
-                  className={`min-h-[32px] rounded-lg px-3 py-1 font-semibold whitespace-nowrap transition-colors ${
+                  className={`min-h-[32px] rounded-full px-3.5 py-1 font-semibold whitespace-nowrap transition-colors ${
                     onlyRecommendedTickers
-                      ? 'bg-[#004E8E] text-white'
-                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                      ? 'bg-[#007AFF] text-white'
+                      : 'bg-white/[0.08] text-[#A1A1A6] hover:bg-white/[0.14] hover:text-[#F5F5F7]'
                   }`}
                 >
                   Chỉ hiện mã trùng khuyến nghị
@@ -1226,8 +1253,8 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
           {/* MAIN WORKSPACE */}
           {viewTab === 'clients' ? (
             filteredClients.length === 0 ? (
-              <section className="vbse-card rounded-2xl px-6 py-12 text-center">
-                <p className="text-sm font-medium text-slate-600">
+              <section className="apple-card rounded-[22px] px-6 py-12 text-center">
+                <p className="text-sm font-medium text-[#A1A1A6]">
                   Không tìm thấy khách hàng nào khớp điều kiện lọc hiện tại.
                 </p>
                 {(searchQuery || clientFilter !== 'all' || activeTickerFilter || hideOddLots) && (
@@ -1239,7 +1266,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                       setActiveTickerFilter(null);
                       setHideOddLots(false);
                     }}
-                    className="mt-3 text-xs font-semibold text-[#004E8E] hover:underline"
+                    className="mt-3 text-xs font-semibold text-[#0A84FF] hover:underline"
                   >
                     Đặt lại tất cả bộ lọc
                   </button>
@@ -1248,9 +1275,9 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
             ) : (
               <div className="grid items-start gap-5 xl:grid-cols-12">
                 {/* LEFT COLUMN: Scannable Client Roster */}
-                <section className="vbse-card flex flex-col overflow-hidden rounded-2xl xl:col-span-5 xl:h-[calc(100vh-6.5rem)]">
-                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/80 bg-slate-50/75 px-4 py-3 text-xs">
-                    <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-slate-700">
+                <section className="apple-card flex flex-col overflow-hidden rounded-[22px] xl:col-span-5 xl:h-[calc(100vh-6.5rem)]">
+                  <div className="flex shrink-0 items-center justify-between gap-2 border-b border-white/[0.08] bg-[#2C2C2E]/65 px-4 py-3 text-xs">
+                    <label className="inline-flex cursor-pointer items-center gap-2 font-semibold text-[#F5F5F7]">
                       <input
                         type="checkbox"
                         aria-label="Chọn tất cả khách hàng đang lọc"
@@ -1259,16 +1286,16 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                           filteredClients.every((c) => selectedIds.has(c.id))
                         }
                         onChange={toggleSelectAll}
-                        className="h-4 w-4 rounded border-slate-300 text-[#004E8E] accent-[#004E8E]"
+                        className="h-4 w-4 rounded border-white/25 bg-[#1C1C1E] text-[#0A84FF] accent-[#0A84FF]"
                       />
                       <span>Danh sách ({filteredClients.length} khách)</span>
                     </label>
-                    <span className="text-[11px] text-slate-400">
+                    <span className="text-[11px] text-[#8E8E93]">
                       Nhấn chọn để xem danh mục
                     </span>
                   </div>
 
-                  <div className="fin-scrollbar min-h-0 flex-1 divide-y divide-slate-100 xl:overflow-y-auto xl:overscroll-contain">
+                  <div className="fin-scrollbar min-h-0 flex-1 divide-y divide-white/[0.06] xl:overflow-y-auto xl:overscroll-contain">
                     {filteredClients.map((client) => {
                       const meta = clientMetaMap.get(client.id);
                       const visibleHoldings = meta?.visibleHoldings ?? client.holdings;
@@ -1283,15 +1310,15 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                         visibleHoldings.length - previewTickers.length
                       );
 
-                      const avatarCls = getClientTierAvatarClass(client.tier);
+                      const avatarCls = getDarkTierAvatarClass(client.tier);
 
                       return (
                         <div
                           key={client.id}
                           className={`transition-colors ${
                             isActive
-                              ? 'xl:bg-[#EFF6FF]/75 xl:ring-1 xl:ring-inset xl:ring-[#004E8E]/20'
-                              : 'bg-white hover:bg-slate-50/75'
+                              ? 'xl:bg-[#0A84FF]/14 xl:ring-1 xl:ring-inset xl:ring-[#0A84FF]/35'
+                              : 'hover:bg-white/[0.04]'
                           }`}
                         >
                           <div className="flex items-start gap-3 px-4 py-3.5">
@@ -1300,7 +1327,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                               aria-label={`Chọn ${client.fullName}`}
                               checked={selectedIds.has(client.id)}
                               onChange={() => toggleSelectOne(client.id)}
-                              className="mt-2.5 h-4 w-4 shrink-0 rounded border-slate-300 text-[#004E8E] accent-[#004E8E]"
+                              className="mt-2.5 h-4 w-4 shrink-0 rounded border-white/25 bg-[#1C1C1E] text-[#0A84FF] accent-[#0A84FF]"
                             />
 
                             <button
@@ -1315,7 +1342,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                             >
                               <div
                                 aria-hidden="true"
-                                className={`font-display mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border text-xs font-extrabold tracking-tight transition-colors ${avatarCls}`}
+                                className={`font-display mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-xs font-bold tracking-tight transition-colors ${avatarCls}`}
                               >
                                 {initials}
                               </div>
@@ -1326,14 +1353,14 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                     <div
                                       className={`truncate text-sm font-bold transition-colors ${
                                         isActive
-                                          ? 'text-[#004E8E]'
-                                          : 'text-[#0F172A] group-hover:text-[#004E8E]'
+                                          ? 'text-[#0A84FF]'
+                                          : 'text-[#F5F5F7] group-hover:text-white'
                                       }`}
                                     >
                                       {client.fullName}
                                     </div>
-                                    <div className="font-mono-num truncate text-xs text-slate-500">
-                                      <span className="font-medium text-slate-700">
+                                    <div className="font-mono-num truncate text-xs text-[#8E8E93]">
+                                      <span className="font-medium text-[#A1A1A6]">
                                         {client.accountNumber}
                                       </span>
                                       <span> · {CLIENT_TIER_LABELS[client.tier]}</span>
@@ -1347,18 +1374,18 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
 
                                   <div className="flex shrink-0 items-center gap-1 text-right">
                                     <div>
-                                      <div className="font-mono-num text-xs font-extrabold text-[#0F172A]">
+                                      <div className="font-mono-num text-xs font-bold text-[#F5F5F7]">
                                         {visibleHoldings.length} mã
                                       </div>
                                       <div
                                         className={`text-[11px] font-semibold ${
                                           client.supportStatus === 'NEEDS_SUPPORT'
-                                            ? 'text-rose-600'
+                                            ? 'text-[#FF453A]'
                                             : client.supportStatus === 'CONTACTED'
-                                              ? 'text-emerald-700'
+                                              ? 'text-[#30D158]'
                                               : matched.length > 0
-                                                ? 'text-[#004E8E]'
-                                                : 'text-slate-400'
+                                                ? 'text-[#0A84FF]'
+                                                : 'text-[#8E8E93]'
                                         }`}
                                       >
                                         {client.supportStatus === 'NEEDS_SUPPORT'
@@ -1371,8 +1398,8 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                     <ChevronRight
                                       className={`h-4 w-4 shrink-0 transition-transform ${
                                         isActive
-                                          ? 'text-[#004E8E] translate-x-0.5'
-                                          : 'text-slate-300 group-hover:text-[#004E8E]'
+                                          ? 'text-[#0A84FF] translate-x-0.5'
+                                          : 'text-[#636366] group-hover:text-[#A1A1A6]'
                                       }`}
                                     />
                                   </div>
@@ -1386,13 +1413,13 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                       const isOdd = h.quantity < ODD_LOT_THRESHOLD;
                                       const chipCls = rec
                                         ? rec.status === 'STOP_LOSS'
-                                          ? 'border-rose-200 bg-rose-50 text-rose-700'
+                                          ? 'border-[#FF453A]/35 bg-[#FF453A]/16 text-[#FF453A]'
                                           : rec.status === 'TARGET_HIT'
-                                            ? 'border-emerald-200 bg-emerald-50 text-emerald-700'
-                                            : 'border-[#004E8E]/20 bg-[#EFF6FF] text-[#004E8E]'
+                                            ? 'border-[#30D158]/35 bg-[#30D158]/16 text-[#30D158]'
+                                            : 'border-[#0A84FF]/35 bg-[#0A84FF]/16 text-[#409CFF]'
                                         : isOdd
-                                          ? 'border-slate-200 bg-slate-50 text-slate-400'
-                                          : 'border-slate-200/90 bg-slate-100/80 text-slate-700';
+                                          ? 'border-white/[0.06] bg-white/[0.04] text-[#8E8E93]'
+                                          : 'border-white/[0.1] bg-white/[0.08] text-[#F5F5F7]';
                                       return (
                                         <span
                                           key={h.ticker}
@@ -1403,7 +1430,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                       );
                                     })}
                                     {extraCount > 0 && (
-                                      <span className="font-mono-num inline-flex items-center rounded-md border border-[#004E8E]/20 bg-[#EFF6FF] px-2 py-0.5 text-[11px] font-semibold text-[#004E8E] whitespace-nowrap">
+                                      <span className="font-mono-num inline-flex items-center rounded-md border border-[#0A84FF]/30 bg-[#0A84FF]/14 px-2 py-0.5 text-[11px] font-semibold text-[#409CFF] whitespace-nowrap">
                                         +{extraCount}
                                       </span>
                                     )}
@@ -1414,17 +1441,17 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                 {meta && meta.marginSummary.totalCurrentDebt > 0 && (
                                   <div
                                     title={`Dư nợ Margin hiện tại: ${formatVndFull(meta.marginSummary.totalCurrentDebt)}`}
-                                    className="font-mono-num flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-slate-100 pt-1.5 text-xs text-slate-600"
+                                    className="font-mono-num flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/[0.06] pt-1.5 text-xs text-[#A1A1A6]"
                                   >
                                     <span className="whitespace-nowrap">
                                       Dư nợ:{' '}
                                       <strong
                                         className={
                                           meta.marginSummary.hasOverdue
-                                            ? 'text-rose-600'
+                                            ? 'text-[#FF453A]'
                                             : meta.marginSummary.hasMaturingSoon
-                                              ? 'text-amber-700'
-                                              : 'text-[#004E8E]'
+                                              ? 'text-[#FF9F0A]'
+                                              : 'text-[#409CFF]'
                                         }
                                       >
                                         {formatVndReadable(meta.marginSummary.totalCurrentDebt)}
@@ -1436,10 +1463,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                       );
                                       const badgeCls =
                                         urgency === 'danger'
-                                          ? 'border-rose-300 bg-rose-50 text-rose-700'
+                                          ? 'border-[#FF453A]/40 bg-[#FF453A]/16 text-[#FF453A]'
                                           : urgency === 'warning'
-                                            ? 'border-amber-300 bg-amber-50 text-amber-800'
-                                            : 'border-slate-200 bg-slate-100 text-slate-600';
+                                            ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/16 text-[#FF9F0A]'
+                                            : 'border-white/[0.1] bg-white/[0.08] text-[#A1A1A6]';
                                       return (
                                         <span
                                           className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${badgeCls}`}
@@ -1451,7 +1478,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                       );
                                     })()}
                                     {meta.marginSummary.lowestMarginRatio !== null && (
-                                      <span className="whitespace-nowrap text-slate-500">
+                                      <span className="whitespace-nowrap text-[#8E8E93]">
                                         TL {formatPercentVi(meta.marginSummary.lowestMarginRatio)}
                                       </span>
                                     )}
@@ -1462,11 +1489,11 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                           </div>
 
                           {/* Mobile/Tablet Quick Care Row (< xl) */}
-                          <div className="flex items-center gap-2 border-t border-slate-100/90 px-4 py-2.5 xl:hidden">
+                          <div className="flex items-center gap-2 border-t border-white/[0.06] px-4 py-2.5 xl:hidden">
                             <button
                               type="button"
                               onClick={() => setDrawerClientId(client.id)}
-                              className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg border border-[#004E8E]/25 bg-[#EFF6FF] px-2.5 py-1 text-xs font-semibold text-[#004E8E]"
+                              className="apple-btn-tinted inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold"
                             >
                               Xem {visibleHoldings.length} mã
                             </button>
@@ -1479,10 +1506,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                   `Đã chép tin Zalo cho ${client.fullName}.`
                                 )
                               }
-                              className="inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700"
+                              className="apple-btn-secondary inline-flex min-h-[34px] flex-1 items-center justify-center gap-1 rounded-xl px-2.5 py-1 text-xs font-semibold"
                             >
                               {isCopied ? (
-                                <Check className="h-3.5 w-3.5 text-emerald-600" />
+                                <Check className="h-3.5 w-3.5 text-[#30D158]" />
                               ) : (
                                 <MessageSquare className="h-3.5 w-3.5" />
                               )}
@@ -1492,7 +1519,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                               type="button"
                               disabled={busyId === client.id}
                               onClick={() => void handleMarkContacted(client)}
-                              className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50/80 px-2.5 py-1 text-xs font-semibold text-emerald-700 disabled:opacity-50"
+                              className="inline-flex min-h-[34px] items-center justify-center gap-1 rounded-xl border border-[#30D158]/30 bg-[#30D158]/16 px-2.5 py-1 text-xs font-semibold text-[#30D158] disabled:opacity-50"
                             >
                               <CheckCheck className="h-3.5 w-3.5" />
                               Đã hỗ trợ
@@ -1505,7 +1532,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 </section>
 
                 {/* RIGHT COLUMN: Live Sticky Portfolio Inspector on Desktop (xl+) */}
-                <section className="vbse-card hidden overflow-hidden rounded-2xl xl:sticky xl:top-20 xl:col-span-7 xl:flex xl:h-[calc(100vh-6.5rem)] xl:flex-col">
+                <section className="apple-card hidden overflow-hidden rounded-[22px] xl:sticky xl:top-20 xl:col-span-7 xl:flex xl:h-[calc(100vh-6.5rem)] xl:flex-col">
                   {activeDesktopClient ? (
                     <ClientPortfolioInspector
                       client={activeDesktopClient}
@@ -1522,7 +1549,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                       onNotify={onNotify}
                     />
                   ) : (
-                    <div className="flex min-h-[360px] flex-1 flex-col items-center justify-center p-8 text-center text-sm text-slate-500">
+                    <div className="flex min-h-[360px] flex-1 flex-col items-center justify-center p-8 text-center text-sm text-[#8E8E93]">
                       Chọn một khách hàng ở cột bên trái để xem chi tiết danh mục cổ phiếu đang nắm giữ.
                     </div>
                   )}
@@ -1532,7 +1559,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
           ) : (
             /* VIEW 2: REVERSE LOOKUP BY TICKER */
             filteredTickerGroups.length === 0 ? (
-              <section className="vbse-card rounded-2xl px-6 py-12 text-center text-sm text-slate-500">
+              <section className="apple-card rounded-[22px] px-6 py-12 text-center text-sm text-[#8E8E93]">
                 Không tìm thấy mã cổ phiếu nào khớp bộ lọc hiện tại.
               </section>
             ) : (
@@ -1545,20 +1572,20 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   return (
                     <section
                       key={group.ticker}
-                      className="vbse-card overflow-hidden rounded-2xl"
+                      className="apple-card overflow-hidden rounded-[22px]"
                     >
-                      <div className="flex flex-col gap-3 border-b border-slate-200/80 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="flex flex-col gap-3 border-b border-white/[0.08] bg-[#2C2C2E]/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1">
                           <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                            <span className="font-mono-num text-xl font-extrabold tracking-tight text-[#0F172A]">
+                            <span className="font-mono-num text-xl font-bold tracking-tight text-[#F5F5F7]">
                               {group.ticker}
                             </span>
-                            <span className="text-xs text-slate-600">
-                              <strong className="font-mono-num text-[#0F172A]">
+                            <span className="text-xs text-[#A1A1A6]">
+                              <strong className="font-mono-num text-[#F5F5F7]">
                                 {group.holdersCount}
                               </strong>{' '}
                               tài khoản nắm · Tổng{' '}
-                              <strong className="font-mono-num text-[#004E8E]">
+                              <strong className="font-mono-num text-[#409CFF]">
                                 {group.totalShares.toLocaleString('vi-VN')}
                               </strong>{' '}
                               cp
@@ -1571,10 +1598,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                               onClick={() => onSelectRecommendation(rec)}
                               className={`text-xs font-semibold hover:underline ${
                                 rec.status === 'STOP_LOSS'
-                                  ? 'text-rose-600'
+                                  ? 'text-[#FF453A]'
                                   : rec.status === 'TARGET_HIT'
-                                    ? 'text-emerald-700'
-                                    : 'text-[#004E8E]'
+                                    ? 'text-[#30D158]'
+                                    : 'text-[#0A84FF]'
                               }`}
                             >
                               Khuyến nghị Hoàng Dự ({rec.action}) ·{' '}
@@ -1601,7 +1628,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                 `Đã chép mẫu tin nhắn cập nhật mã ${group.ticker}.`
                               )
                             }
-                            className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-[#004E8E]/25 bg-[#EFF6FF] px-3 py-1.5 text-xs font-semibold text-[#004E8E] hover:bg-[#004E8E] hover:text-white whitespace-nowrap"
+                            className="apple-btn-tinted inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
                           >
                             {copiedAlert ? (
                               <Check className="h-3.5 w-3.5" />
@@ -1627,10 +1654,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                 `Đã chép danh sách ${group.holdersCount} khách nắm ${group.ticker}.`
                               );
                             }}
-                            className="vbse-btn-secondary inline-flex min-h-[34px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap"
+                            className="apple-btn-secondary inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
                           >
                             {copiedList ? (
-                              <Check className="h-3.5 w-3.5 text-emerald-600" />
+                              <Check className="h-3.5 w-3.5 text-[#30D158]" />
                             ) : (
                               <Copy className="h-3.5 w-3.5" />
                             )}
@@ -1653,32 +1680,34 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                               key={`${group.ticker}-${holder.client.id}`}
                               type="button"
                               onClick={() => setDrawerClientId(holder.client.id)}
-                              className="group space-y-2 rounded-xl border border-slate-200/80 bg-white px-3.5 py-3 text-left transition-all hover:border-[#004E8E]/45 hover:bg-[#EFF6FF]/35"
+                              className="group apple-well space-y-2 rounded-2xl px-3.5 py-3 text-left transition-all hover:border-[#0A84FF]/45 hover:bg-[#343438]"
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex min-w-0 items-center gap-2.5">
                                   <div
                                     aria-hidden="true"
-                                    className="font-display flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-[11px] font-extrabold text-slate-700 group-hover:border-[#004E8E]/25 group-hover:bg-[#EFF6FF] group-hover:text-[#004E8E]"
+                                    className={`font-display flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-[11px] font-bold ${getDarkTierAvatarClass(
+                                      holder.client.tier
+                                    )}`}
                                   >
                                     {initials}
                                   </div>
                                   <div className="min-w-0">
-                                    <div className="flex items-center gap-1 truncate text-xs font-bold text-[#0F172A] group-hover:text-[#004E8E]">
+                                    <div className="flex items-center gap-1 truncate text-xs font-bold text-[#F5F5F7] group-hover:text-white">
                                       <span className="truncate">{holder.client.fullName}</span>
-                                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform group-hover:translate-x-0.5 group-hover:text-[#004E8E]" />
+                                      <ChevronRight className="h-3.5 w-3.5 shrink-0 text-[#8E8E93] transition-transform group-hover:translate-x-0.5 group-hover:text-[#0A84FF]" />
                                     </div>
-                                    <div className="font-mono-num truncate text-[11px] text-slate-500">
+                                    <div className="font-mono-num truncate text-[11px] text-[#8E8E93]">
                                       {holder.client.accountNumber} · {holder.client.holdings.length} mã
                                     </div>
                                   </div>
                                 </div>
 
                                 <div className="shrink-0 text-right">
-                                  <div className="font-mono-num text-xs font-extrabold text-[#004E8E]">
+                                  <div className="font-mono-num text-xs font-bold text-[#409CFF]">
                                     {holder.quantity.toLocaleString('vi-VN')} cp
                                   </div>
-                                  <div className="font-mono-num text-[11px] text-slate-400">
+                                  <div className="font-mono-num text-[11px] text-[#8E8E93]">
                                     {sharePct.toFixed(0)}% nhóm
                                   </div>
                                 </div>
@@ -1686,10 +1715,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
 
                               <div
                                 aria-hidden="true"
-                                className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
+                                className="h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08]"
                               >
                                 <div
-                                  className="h-full rounded-full bg-[#004E8E]/80"
+                                  className="h-full rounded-full bg-[#0A84FF]"
                                   style={{ width: `${Math.max(sharePct, 4)}%` }}
                                 />
                               </div>

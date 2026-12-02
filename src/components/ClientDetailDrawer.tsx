@@ -54,7 +54,7 @@ export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex justify-end bg-slate-900/50 backdrop-blur-xs"
+      className="apple-sheet-backdrop fixed inset-0 z-50 flex justify-end"
       role="dialog"
       aria-modal="true"
       aria-labelledby="client-detail-drawer-title"
@@ -67,7 +67,7 @@ export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
 
       <aside
         data-testid="client-detail-drawer"
-        className="relative z-10 flex h-[100dvh] max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden bg-white shadow-2xl"
+        className="relative z-10 flex h-[100dvh] max-h-[100dvh] w-full max-w-4xl flex-col overflow-hidden border-l border-white/[0.1] bg-[#1C1C1E] shadow-2xl"
       >
         <ClientPortfolioInspector
           client={client}

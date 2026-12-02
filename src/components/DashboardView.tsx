@@ -80,6 +80,70 @@ function computePriceRangeMetrics(rec: Recommendation) {
   };
 }
 
+const MiniSparkline: React.FC<{
+  rec: Recommendation;
+  positive: boolean;
+}> = ({ rec, positive }) => {
+  const rawPoints =
+    rec.priceHistory && rec.priceHistory.length >= 2
+      ? rec.priceHistory.map((c) => c.close)
+      : [rec.basePrice, (rec.basePrice + rec.currentPrice) / 2, rec.currentPrice];
+
+  const min = Math.min(...rawPoints, rec.basePrice) * 0.995;
+  const max = Math.max(...rawPoints, rec.basePrice) * 1.005;
+  const span = Math.max(0.01, max - min);
+  const w = 84;
+  const h = 30;
+  const padY = 3;
+
+  const coords = rawPoints.map((v, idx) => {
+    const x = (idx / Math.max(1, rawPoints.length - 1)) * w;
+    const y = padY + ((max - v) / span) * (h - padY * 2);
+    return { x, y };
+  });
+
+  const line = coords
+    .map((pt, idx) => `${idx === 0 ? 'M' : 'L'} ${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`)
+    .join(' ');
+  const area = `${line} L ${w} ${h} L 0 ${h} Z`;
+  const strokeColor = positive ? '#30D158' : '#FF453A';
+  const gradId = `spark-${rec.id}`;
+  const baseY = padY + ((max - rec.basePrice) / span) * (h - padY * 2);
+
+  return (
+    <svg
+      viewBox={`0 0 ${w} ${h}`}
+      aria-hidden="true"
+      className="h-[30px] w-[84px] shrink-0 overflow-visible"
+    >
+      <defs>
+        <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={strokeColor} stopOpacity="0.32" />
+          <stop offset="100%" stopColor={strokeColor} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <line
+        x1="0"
+        y1={baseY}
+        x2={w}
+        y2={baseY}
+        stroke="rgba(255,255,255,0.16)"
+        strokeWidth="1"
+        strokeDasharray="2 2"
+      />
+      <path d={area} fill={`url(#${gradId})`} />
+      <path
+        d={line}
+        fill="none"
+        stroke={strokeColor}
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+};
+
 export const DashboardView: React.FC<DashboardViewProps> = ({
   recommendations,
   clients = [],
@@ -169,7 +233,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
   return (
     <div className="space-y-5 sm:space-y-6">
-      {/* Executive Overview KPIs & Brokerage Suite */}
+      {/* Apple Bento Overview Widgets */}
       <AppleOverviewWidgets
         isAdmin={isAdmin}
         clients={clients}
@@ -183,22 +247,22 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
         onNotify={onNotify}
       />
 
-      {/* Institutional Recommendation Board */}
-      <section className="vbse-card overflow-hidden rounded-2xl">
-        {/* Header & Unified Filter Controls */}
-        <div className="border-b border-slate-200/80 bg-white px-5 py-4 sm:px-6 sm:py-5 space-y-4">
+      {/* Apple Stocks Watchlist & Recommendation Board */}
+      <section className="apple-card overflow-hidden rounded-[22px]">
+        {/* Header & Apple Segmented Filter Controls */}
+        <div className="border-b border-white/[0.08] px-5 py-4 sm:px-6 sm:py-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <div className="flex items-baseline gap-2.5">
-                <h2 className="font-display text-base font-extrabold tracking-tight text-[#0F172A] sm:text-lg">
-                  Bảng theo dõi khuyến nghị đầu tư
+                <h2 className="font-display text-lg font-bold tracking-tight text-white sm:text-xl">
+                  Danh mục theo dõi
                 </h2>
-                <span className="font-mono-num rounded-md bg-slate-100 px-2 py-0.5 text-xs font-semibold text-slate-600">
+                <span className="font-mono-num rounded-full bg-white/[0.08] px-2.5 py-0.5 text-xs font-semibold text-[#A1A1A6]">
                   {filtered.length} / {recommendations.length} mã
                 </span>
               </div>
-              <p className="mt-0.5 text-xs text-slate-500">
-                Đơn vị giá: nghìn đồng/cổ phiếu · Nhấn vào từng dòng để mở biểu đồ kỹ thuật và luận điểm chi tiết
+              <p className="mt-0.5 text-xs text-[#8E8E93]">
+                Đơn vị: nghìn đồng/cp · Nhấn vào mã bất kỳ để xem đồ thị kỹ thuật và luận điểm
               </p>
             </div>
 
@@ -212,10 +276,10 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setActionFilter('ALL');
                     setSectorFilter('ALL');
                   }}
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  className="apple-btn-secondary inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 py-1.5 text-xs font-semibold"
                 >
                   <X className="h-3.5 w-3.5" />
-                  Xóa lọc
+                  Đặt lại
                 </button>
               )}
 
@@ -224,7 +288,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   type="button"
                   onClick={() => setDeleteModalMode('ALL')}
                   aria-label="Xóa tất cả khuyến nghị"
-                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3 py-1.5 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100"
+                  className="inline-flex min-h-[34px] items-center gap-1.5 rounded-full bg-[#FF453A]/16 px-3.5 py-1.5 text-xs font-semibold text-[#FF453A] transition-colors hover:bg-[#FF453A]/25"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                   Xóa tất cả ({recommendations.length})
@@ -233,10 +297,9 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             </div>
           </div>
 
-          {/* Search + Dropdown Filters + Status Segmented Bar */}
+          {/* Segmented Bar + Recessed Apple Search */}
           <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
-            {/* Segmented Status Filter */}
-            <div className="vbse-segmented no-scrollbar flex w-full items-center gap-1 overflow-x-auto rounded-xl p-1 xl:w-auto">
+            <div className="apple-segmented no-scrollbar flex w-full items-center gap-0.5 overflow-x-auto rounded-[11px] xl:w-auto">
               {(
                 [
                   { key: 'ALL', label: 'Tất cả', count: statusCounts.all },
@@ -251,24 +314,18 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     key={tab.key}
                     type="button"
                     onClick={() => setStatusFilter(tab.key)}
-                    className={`inline-flex min-h-[36px] shrink-0 flex-1 items-center justify-center gap-1 rounded-lg px-2 py-1.5 text-[11px] font-semibold transition-all whitespace-nowrap sm:flex-none sm:gap-1.5 sm:px-3.5 sm:text-xs ${
+                    className={`inline-flex min-h-[34px] shrink-0 flex-1 items-center justify-center gap-1 rounded-[8px] px-2 py-1.5 text-[11.5px] font-semibold transition-all whitespace-nowrap sm:flex-none sm:gap-1.5 sm:px-3.5 sm:text-xs ${
                       active
-                        ? tab.key === 'TARGET_HIT'
-                          ? 'bg-emerald-600 text-white shadow-2xs'
-                          : tab.key === 'STOP_LOSS'
-                            ? 'bg-rose-600 text-white shadow-2xs'
-                            : 'bg-white text-[#004E8E] shadow-2xs'
-                        : 'text-slate-600 hover:text-slate-900'
+                        ? 'apple-segment-active'
+                        : 'text-[#A1A1A6] hover:text-white'
                     }`}
                   >
                     <span>{tab.label}</span>
                     <span
-                      className={`font-mono-num rounded px-1.5 py-0.2 text-[10.5px] ${
+                      className={`font-mono-num rounded-full px-1.5 py-0.2 text-[10.5px] ${
                         active
-                          ? tab.key === 'TARGET_HIT' || tab.key === 'STOP_LOSS'
-                            ? 'bg-white/20 text-white'
-                            : 'bg-[#EFF6FF] text-[#004E8E]'
-                          : 'bg-slate-200/70 text-slate-600'
+                          ? 'bg-white/20 text-white'
+                          : 'bg-white/[0.08] text-[#A1A1A6]'
                       }`}
                     >
                       {tab.count}
@@ -278,17 +335,16 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               })}
             </div>
 
-            {/* Search & Selects */}
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-12 xl:flex xl:items-center">
               <div className="relative sm:col-span-6 xl:w-64">
-                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#8E8E93]" />
                 <input
                   type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Tìm mã CK, công ty, ngành..."
                   aria-label="Tìm mã cổ phiếu"
-                  className="fin-input min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50/70 py-1.5 pr-3.5 pl-9 text-xs font-medium text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none"
+                  className="apple-input min-h-[38px] w-full rounded-[11px] py-1.5 pr-3.5 pl-9 text-xs font-medium"
                 />
               </div>
 
@@ -299,7 +355,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setActionFilter(e.target.value as 'ALL' | 'MUA' | 'BAN')
                   }
                   aria-label="Lọc theo loại khuyến nghị"
-                  className="fin-input min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none"
+                  className="apple-input min-h-[38px] w-full rounded-[11px] px-3 py-1.5 text-xs font-semibold"
                 >
                   <option value="ALL">MUA &amp; BÁN</option>
                   <option value="MUA">Khuyến nghị MUA</option>
@@ -312,7 +368,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                   value={sectorFilter}
                   onChange={(e) => setSectorFilter(e.target.value)}
                   aria-label="Lọc theo ngành"
-                  className="fin-input min-h-[38px] w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-1.5 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none"
+                  className="apple-input min-h-[38px] w-full rounded-[11px] px-3 py-1.5 text-xs font-semibold"
                 >
                   <option value="ALL">Tất cả các ngành</option>
                   {sectors.map((sec) => (
@@ -327,8 +383,8 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
 
           {/* Admin Multi-Select Bulk Action Bar */}
           {canBulkDelete && recommendations.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200/80 bg-slate-50/80 px-3.5 py-2">
-              <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-2.5 text-xs font-semibold text-slate-700 select-none">
+            <div className="apple-well flex flex-wrap items-center justify-between gap-3 rounded-2xl px-3.5 py-2">
+              <label className="inline-flex min-h-[32px] cursor-pointer items-center gap-2.5 text-xs font-semibold text-[#F5F5F7] select-none">
                 <input
                   ref={selectAllCheckboxRef}
                   type="checkbox"
@@ -338,20 +394,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     setSelectedIds((prev) => toggleSelectAllVisible(prev, visibleIds))
                   }
                   aria-label="Chọn tất cả khuyến nghị đang hiển thị"
-                  className="h-4 w-4 rounded border-slate-300 text-[#004E8E] accent-[#004E8E] disabled:opacity-40"
+                  className="h-4 w-4 rounded accent-[#0A84FF] disabled:opacity-40"
                 />
                 <span>Chọn tất cả đang hiển thị ({filtered.length})</span>
               </label>
 
               {selectedIds.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono-num text-xs font-bold text-[#004E8E]">
+                  <span className="font-mono-num text-xs font-bold text-[#0A84FF]">
                     Đã chọn {selectedIds.length} mã
                   </span>
                   <button
                     type="button"
                     onClick={() => setSelectedIds([])}
-                    className="min-h-[32px] rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                    className="apple-btn-secondary min-h-[32px] rounded-full px-3 py-1 text-xs font-semibold"
                   >
                     Bỏ chọn
                   </button>
@@ -359,7 +415,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                     type="button"
                     onClick={() => setDeleteModalMode('SELECTED')}
                     aria-label={`Xóa ${selectedIds.length} khuyến nghị đã chọn`}
-                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1 text-xs font-bold text-white transition-colors hover:bg-rose-700"
+                    className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#FF453A] px-3.5 py-1 text-xs font-bold text-white transition-opacity hover:opacity-90"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Xóa đã chọn ({selectedIds.length})
@@ -370,20 +426,20 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
           )}
         </div>
 
-        {/* Desktop Column Header Strip */}
+        {/* Desktop Watchlist Column Strip */}
         {filtered.length > 0 && (
-          <div className="hidden border-b border-slate-200/80 bg-slate-50/80 px-6 py-2.5 text-[11px] font-bold tracking-wider text-slate-500 uppercase lg:grid lg:grid-cols-12 lg:gap-4">
-            <div className="col-span-4">Cổ phiếu &amp; Ngành</div>
+          <div className="hidden border-b border-white/[0.06] bg-white/[0.02] px-6 py-2.5 text-xs font-medium text-[#8E8E93] lg:grid lg:grid-cols-12 lg:gap-4">
+            <div className="col-span-4">Mã chứng khoán</div>
             <div className="col-span-4">Vùng mua · Mục tiêu · Cắt lỗ</div>
-            <div className="col-span-2 text-right">Giá hiện tại &amp; Hiệu suất</div>
-            <div className="col-span-2 text-right">Trạng thái</div>
+            <div className="col-span-2 text-center">Xu hướng</div>
+            <div className="col-span-2 text-right">Thị giá &amp; Hiệu suất</div>
           </div>
         )}
 
-        {/* List Body */}
+        {/* Watchlist Rows */}
         {filtered.length === 0 ? (
           <div className="p-10 text-center sm:p-12">
-            <p className="text-sm font-medium text-slate-600">
+            <p className="text-sm font-medium text-[#A1A1A6]">
               {recommendations.length === 0
                 ? 'Hiện chưa có khuyến nghị nào trong hệ thống.'
                 : 'Không tìm thấy mã khuyến nghị nào khớp bộ lọc hiện tại.'}
@@ -392,7 +448,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               <button
                 type="button"
                 onClick={onCreateNew}
-                className="vbse-btn-primary mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold"
+                className="apple-btn-primary mt-4 inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold"
               >
                 <Plus className="h-4 w-4" />
                 Tạo khuyến nghị mới
@@ -400,7 +456,7 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
             )}
           </div>
         ) : (
-          <div className="divide-y divide-slate-100">
+          <div className="divide-y divide-white/[0.07]">
             {filtered.map((rec) => {
               const ret = calculateReturnPct(
                 rec.action,
@@ -421,24 +477,24 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
               const isPos = ret >= 0;
               const isSelected = selectedIds.includes(rec.id);
 
-              const statusBadgeCls =
+              const statusTextCls =
                 rec.status === 'TARGET_HIT'
-                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
+                  ? 'text-[#30D158]'
                   : rec.status === 'STOP_LOSS'
-                    ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20'
-                    : 'bg-[#EFF6FF] text-[#004E8E] ring-1 ring-[#004E8E]/15';
+                    ? 'text-[#FF453A]'
+                    : 'text-[#0A84FF]';
 
               return (
                 <div
                   key={rec.id}
                   className={`transition-colors ${
                     isSelected
-                      ? 'bg-[#EFF6FF]/65'
-                      : 'bg-white hover:bg-slate-50/80'
+                      ? 'bg-[#0A84FF]/14'
+                      : 'hover:bg-white/[0.04]'
                   }`}
                 >
                   <div className="flex flex-col gap-3 px-4 py-4 sm:px-6 lg:grid lg:grid-cols-12 lg:items-center lg:gap-4">
-                    {/* Col 1: Checkbox + Ticker + Company + Meta */}
+                    {/* Col 1: Ticker + Company + Status */}
                     <div className="flex min-w-0 items-start gap-3 lg:col-span-4 lg:items-center">
                       {canBulkDelete && (
                         <input
@@ -448,185 +504,203 @@ export const DashboardView: React.FC<DashboardViewProps> = ({
                             setSelectedIds((prev) => toggleIdInSelection(prev, rec.id))
                           }
                           aria-label={`Chọn khuyến nghị ${rec.ticker}`}
-                          className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 text-[#004E8E] accent-[#004E8E] lg:mt-0"
+                          className="mt-1 h-4 w-4 shrink-0 cursor-pointer rounded accent-[#0A84FF] lg:mt-0"
                         />
                       )}
 
                       <button
                         type="button"
                         onClick={() => onSelectRecommendation(rec)}
-                        className="group flex min-w-0 flex-1 items-start justify-between gap-2 text-left"
+                        className="group flex min-w-0 flex-1 items-center justify-between gap-3 text-left"
                       >
                         <div className="min-w-0">
                           <div className="flex flex-wrap items-center gap-2">
-                            <span className="font-display text-lg font-extrabold tracking-tight text-[#0F172A] group-hover:text-[#004E8E]">
+                            <span className="font-display text-[18px] font-bold tracking-tight text-white group-hover:text-[#0A84FF]">
                               {rec.ticker}
                             </span>
                             <span
-                              className={`rounded px-2 py-0.5 text-[11px] font-bold tracking-wide ${
+                              className={`rounded-full px-2 py-0.5 text-[10.5px] font-bold ${
                                 rec.action === 'MUA'
-                                  ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-                                  : 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20'
+                                  ? 'bg-[#30D158]/16 text-[#30D158]'
+                                  : 'bg-[#FF453A]/16 text-[#FF453A]'
                               }`}
                             >
                               {rec.action === 'MUA' ? 'MUA' : 'BÁN'}
                             </span>
+                            <span className={`text-[11px] font-semibold ${statusTextCls}`}>
+                              {formatStatusLabel(rec.status)}
+                            </span>
                             {range.inBuyZone && (
-                              <span className="rounded bg-[#EFF6FF] px-2 py-0.5 text-[10.5px] font-bold text-[#004E8E]">
-                                Trong vùng mua
+                              <span className="rounded-full bg-[#0A84FF]/18 px-2 py-0.5 text-[10.5px] font-semibold text-[#409CFF]">
+                                Vùng mua
                               </span>
                             )}
                             {rec.publishStatus === 'DRAFT' && (
-                              <span className="rounded bg-amber-50 px-2 py-0.5 text-[10.5px] font-bold text-amber-700 ring-1 ring-amber-500/25">
-                                Bản nháp
+                              <span className="rounded-full bg-[#FF9F0A]/18 px-2 py-0.5 text-[10.5px] font-semibold text-[#FF9F0A]">
+                                Nháp
                               </span>
                             )}
                           </div>
-                          <div className="mt-0.5 truncate text-xs font-semibold text-slate-700">
+                          <div className="mt-0.5 truncate text-xs font-medium text-[#A1A1A6]">
                             {rec.companyName}
                           </div>
-                          <div className="font-mono-num mt-0.5 text-[11px] text-slate-500">
-                            {rec.exchange} · {rec.sector} · Mở {formatVnDate(rec.createdAt)}
-                            {rec.closedAt ? ` · Đóng ${formatVnDateTime(rec.closedAt)}` : ''}
+                          <div className="font-mono-num mt-0.5 text-[11px] text-[#8E8E93]">
+                            {rec.exchange} · {rec.sector} · {formatVnDate(rec.createdAt)}
+                            {rec.closedAt ? ` → ${formatVnDateTime(rec.closedAt)}` : ''}
                           </div>
                         </div>
 
-                        {/* Mobile-only instant price & return */}
-                        <div className="shrink-0 text-right lg:hidden">
-                          <div className="font-mono-num text-base font-extrabold text-[#0F172A]">
-                            {rec.currentPrice.toFixed(2)}
+                        {/* Mobile Apple Stocks Price + Solid Return Pill */}
+                        <div className="flex shrink-0 items-center gap-2.5 lg:hidden">
+                          <MiniSparkline rec={rec} positive={isPos} />
+                          <div className="text-right">
+                            <div className="font-mono-num text-[16px] font-bold text-white">
+                              {rec.currentPrice.toFixed(2)}
+                            </div>
+                            <span
+                              className={`font-mono-num mt-1 inline-flex min-w-[68px] items-center justify-end rounded-[7px] px-2 py-0.5 text-xs font-bold text-white ${
+                                isPos ? 'bg-[#34C759]' : 'bg-[#FF3B30]'
+                              }`}
+                            >
+                              {isPos ? '+' : ''}
+                              {ret.toFixed(1)}%
+                            </span>
                           </div>
-                          <div
-                            className={`font-mono-num text-xs font-bold ${
-                              isPos ? 'text-emerald-600' : 'text-rose-600'
-                            }`}
-                          >
-                            {isPos ? '+' : ''}
-                            {ret.toFixed(1)}%
-                          </div>
-                          <span
-                            className={`mt-1 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold ${statusBadgeCls}`}
-                          >
-                            {formatStatusLabel(rec.status)}
-                          </span>
                         </div>
                       </button>
                     </div>
 
-                    {/* Col 2: 3 Price Levels + Visual Position Track */}
+                    {/* Col 2: Buy Zone · Target · Stop-Loss + Position Track */}
                     <button
                       type="button"
                       onClick={() => onSelectRecommendation(rec)}
                       className="text-left lg:col-span-4"
                     >
-                      <div className="grid grid-cols-3 gap-2 rounded-xl border border-slate-100 bg-slate-50/70 px-3 py-2 lg:border-0 lg:bg-transparent lg:p-0">
+                      <div className="grid grid-cols-3 gap-2 rounded-2xl bg-[#2C2C2E]/65 px-3 py-2 lg:bg-transparent lg:p-0">
                         <div>
-                          <div className="text-[11px] font-medium text-slate-500">
+                          <div className="text-[11px] font-medium text-[#8E8E93]">
                             Giá KN / Vùng mua
                           </div>
-                          <div className="font-mono-num mt-0.5 text-sm font-bold text-[#0F172A]">
+                          <div className="font-mono-num mt-0.5 text-sm font-bold text-[#F5F5F7]">
                             {rec.basePrice.toFixed(2)}
                           </div>
-                          <div className="font-mono-num text-[11px] font-semibold text-[#004E8E]">
+                          <div className="font-mono-num text-[11px] font-semibold text-[#0A84FF]">
                             {rec.buyZoneMin.toFixed(2)}–{rec.buyZoneMax.toFixed(2)}
                           </div>
                         </div>
 
                         <div>
-                          <div className="text-[11px] font-medium text-slate-500">
+                          <div className="text-[11px] font-medium text-[#8E8E93]">
                             Mục tiêu
                           </div>
-                          <div className="font-mono-num mt-0.5 text-sm font-bold text-emerald-700">
+                          <div className="font-mono-num mt-0.5 text-sm font-bold text-[#30D158]">
                             {rec.targetPrice.toFixed(2)}
                           </div>
-                          <div className="font-mono-num text-[11px] font-semibold text-emerald-600">
+                          <div className="font-mono-num text-[11px] font-medium text-[#30D158]/85">
                             +{upside.toFixed(1)}%
                           </div>
                         </div>
 
                         <div>
-                          <div className="text-[11px] font-medium text-slate-500">
+                          <div className="text-[11px] font-medium text-[#8E8E93]">
                             Cắt lỗ
                           </div>
-                          <div className="font-mono-num mt-0.5 text-sm font-bold text-rose-600">
+                          <div className="font-mono-num mt-0.5 text-sm font-bold text-[#FF453A]">
                             {rec.stopLossPrice.toFixed(2)}
                           </div>
-                          <div className="font-mono-num text-[11px] font-semibold text-rose-500">
+                          <div className="font-mono-num text-[11px] font-medium text-[#FF453A]/85">
                             -{downside.toFixed(1)}%
                           </div>
                         </div>
                       </div>
 
-                      {/* Visual Price Position Range Bar */}
+                      {/* Dark Glowing Range Bar */}
                       <div
                         aria-hidden="true"
-                        className="relative mt-2 hidden h-1.5 w-full overflow-hidden rounded-full bg-slate-100 lg:block"
+                        className="relative mt-2 hidden h-1.5 w-full overflow-hidden rounded-full bg-white/[0.08] lg:block"
                       >
                         <div
-                          className="absolute top-0 bottom-0 rounded-full bg-[#004E8E]/20"
+                          className="absolute top-0 bottom-0 rounded-full bg-[#0A84FF]/35"
                           style={{
                             left: `${range.zoneLeft}%`,
                             width: `${range.zoneWidth}%`,
                           }}
                         />
                         <div
-                          className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white ${
-                            isPos ? 'bg-emerald-600' : 'bg-rose-600'
+                          className={`absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-[#1C1C1E] ${
+                            isPos ? 'bg-[#30D158]' : 'bg-[#FF453A]'
                           }`}
                           style={{ left: `${range.currentPos}%` }}
                         />
                       </div>
                     </button>
 
-                    {/* Col 3: Desktop Current Price & Return */}
+                    {/* Col 3: Desktop Apple Stocks Mini Sparkline */}
                     <button
                       type="button"
                       onClick={() => onSelectRecommendation(rec)}
-                      className="hidden text-right lg:col-span-2 lg:block"
+                      className="hidden items-center justify-center lg:col-span-2 lg:flex"
                     >
-                      <div className="font-mono-num text-base font-extrabold text-[#0F172A]">
-                        {rec.currentPrice.toFixed(2)}
-                      </div>
-                      <div
-                        className={`font-mono-num mt-0.5 text-xs font-bold ${
-                          isPos ? 'text-emerald-600' : 'text-rose-600'
-                        }`}
-                      >
-                        {isPos ? '+' : ''}
-                        {ret.toFixed(2)}%
-                      </div>
+                      <MiniSparkline rec={rec} positive={isPos} />
                     </button>
 
-                    {/* Col 4: Status Pill & Admin Close Action */}
+                    {/* Col 4: Desktop Current Price + Iconic Apple Stocks Return Badge + Admin Close */}
                     <div
-                      className={`flex items-center justify-end gap-2 lg:col-span-2 ${
+                      className={`flex items-center justify-end gap-2.5 lg:col-span-2 ${
                         isAdmin && onClosePosition && rec.status === 'OPEN'
-                          ? 'border-t border-slate-100 pt-2.5 lg:border-t-0 lg:pt-0'
+                          ? 'border-t border-white/[0.06] pt-2.5 lg:border-t-0 lg:pt-0'
                           : 'hidden lg:flex'
                       }`}
                     >
                       {isAdmin && onClosePosition && rec.status === 'OPEN' ? (
-                        <button
-                          type="button"
-                          onClick={() => onClosePosition(rec)}
-                          aria-label={`Đóng vị thế mã ${rec.ticker}`}
-                          className="vbse-btn-primary inline-flex min-h-[38px] w-full items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold whitespace-nowrap lg:min-h-[34px] lg:w-auto"
-                        >
-                          <Lock className="h-3.5 w-3.5" />
-                          Đóng vị thế
-                        </button>
+                        <div className="flex w-full items-center justify-between gap-2 lg:w-auto lg:flex-col lg:items-end">
+                          <button
+                            type="button"
+                            onClick={() => onSelectRecommendation(rec)}
+                            className="hidden items-center gap-2 lg:inline-flex"
+                          >
+                            <span className="font-mono-num text-[15px] font-bold text-white">
+                              {rec.currentPrice.toFixed(2)}
+                            </span>
+                            <span
+                              className={`font-mono-num inline-flex min-w-[74px] items-center justify-end rounded-[7px] px-2 py-0.5 text-xs font-bold text-white ${
+                                isPos ? 'bg-[#34C759]' : 'bg-[#FF3B30]'
+                              }`}
+                            >
+                              {isPos ? '+' : ''}
+                              {ret.toFixed(2)}%
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => onClosePosition(rec)}
+                            aria-label={`Đóng vị thế mã ${rec.ticker}`}
+                            className="apple-btn-tinted inline-flex min-h-[36px] w-full items-center justify-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap lg:min-h-[30px] lg:w-auto"
+                          >
+                            <Lock className="h-3 w-3" />
+                            Đóng vị thế
+                          </button>
+                        </div>
                       ) : (
                         <button
                           type="button"
                           onClick={() => onSelectRecommendation(rec)}
-                          className="inline-flex items-center gap-1.5"
+                          className="inline-flex items-center gap-2.5 text-right"
                         >
-                          <span
-                            className={`inline-flex rounded-full px-2.5 py-0.5 text-xs font-bold whitespace-nowrap ${statusBadgeCls}`}
-                          >
-                            {formatStatusLabel(rec.status)}
-                          </span>
-                          <ChevronRight className="h-4 w-4 text-slate-400" />
+                          <div>
+                            <div className="font-mono-num text-[16px] font-bold text-white">
+                              {rec.currentPrice.toFixed(2)}
+                            </div>
+                            <span
+                              className={`font-mono-num mt-1 inline-flex min-w-[78px] items-center justify-end rounded-[8px] px-2.5 py-0.5 text-xs font-bold text-white ${
+                                isPos ? 'bg-[#34C759]' : 'bg-[#FF3B30]'
+                              }`}
+                            >
+                              {isPos ? '+' : ''}
+                              {ret.toFixed(2)}%
+                            </span>
+                          </div>
+                          <ChevronRight className="h-4 w-4 text-[#8E8E93]" />
                         </button>
                       )}
                     </div>

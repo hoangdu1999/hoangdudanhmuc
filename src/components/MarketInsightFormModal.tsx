@@ -349,27 +349,28 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
   };
 
   const inputClass =
-    'fin-input min-h-[42px] w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#004E8E] focus:outline-none sm:text-sm';
+    'apple-input min-h-[42px] w-full rounded-xl px-3.5 py-2 text-base sm:text-sm';
   const softInputClass =
-    'fin-input min-h-[42px] w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2 text-base text-slate-900 placeholder:text-slate-400 focus:border-[#004E8E] focus:bg-white focus:outline-none sm:text-sm';
+    'apple-input min-h-[42px] w-full rounded-xl px-3.5 py-2 text-base sm:text-sm';
 
   return (
     <div
-      className="vbse-modal-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      className="apple-sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="insight-modal-title"
     >
-      <div className="vbse-modal-panel pb-safe flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-2xl sm:rounded-2xl">
+      <div className="apple-sheet-panel pb-safe flex max-h-[92dvh] w-full max-w-4xl flex-col overflow-hidden rounded-t-[26px] sm:rounded-[26px]">
+        <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-white/20 sm:hidden" />
         {/* Modal Header */}
-        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-4 sm:px-6">
+        <div className="flex shrink-0 items-center justify-between gap-3 border-b border-white/[0.08] px-5 py-4 sm:px-6">
           <div className="min-w-0">
-            <h2 id="insight-modal-title" className="font-display text-lg font-bold tracking-tight text-[#0B1F3A]">
+            <h2 id="insight-modal-title" className="font-display text-lg font-bold tracking-tight text-[#F5F5F7]">
               {initialData
                 ? 'Chỉnh sửa bản tin Góc nhìn thị trường'
                 : 'Tạo bản tin Góc nhìn thị trường mới'}
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-[#A1A1A6]">
               Biểu mẫu tự động hiển thị đúng các hạng mục chuẩn cho từng phiên ({meta.englishName} · {meta.recommendedWindow}).
             </p>
           </div>
@@ -377,7 +378,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.1] text-[#A1A1A6] transition-colors hover:bg-white/[0.18] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
@@ -386,12 +387,12 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
         {/* Scrollable Body */}
         <form
           onSubmit={handleSubmit}
-          className="flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5"
+          className="fin-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-4 sm:px-6 sm:py-5"
         >
           {errorMsg && (
             <div
               role="alert"
-              className="rounded-2xl bg-[#FF3B30]/10 px-4 py-3 text-sm font-semibold text-[#D70015]"
+              className="rounded-2xl border border-[#FF453A]/35 bg-[#FF453A]/14 px-4 py-3 text-sm font-semibold text-[#FF6961]"
             >
               {errorMsg}
             </div>
@@ -399,9 +400,9 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
           {/* 1. Bulletin Type Selector */}
           <div className="space-y-2.5">
-            <label className="block text-[11px] font-bold tracking-wider text-[#86868B] uppercase">
+            <h3 className="text-sm font-bold text-[#F5F5F7]">
               1. Loại bản tin thị trường
-            </label>
+            </h3>
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
               {INSIGHT_TYPE_ORDER.map((t) => {
                 const m = getInsightTypeMeta(t);
@@ -413,24 +414,24 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                     onClick={() => handleTypeChange(t)}
                     className={`min-h-[56px] rounded-2xl p-3.5 text-left transition-all ${
                       selected
-                        ? 'bg-[#004E8E]/10 ring-2 ring-[#004E8E]'
-                        : 'bg-[#F5F5F7] hover:bg-[#EBEBF0]'
+                        ? 'bg-[#0A84FF]/16 ring-2 ring-[#0A84FF]'
+                        : 'bg-[#2C2C2E] hover:bg-[#3A3A3C]'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-1.5">
-                      <span className="text-xs font-extrabold text-[#004E8E]">
+                      <span className="text-xs font-bold text-[#409CFF]">
                         {m.englishName}
                       </span>
                       {m.priorityBadge && (
-                        <span className="rounded-full bg-[#FF9500]/14 px-2 py-0.5 text-[10px] font-bold text-[#C93400]">
+                        <span className="rounded-full bg-[#FF9F0A]/18 px-2 py-0.5 text-[10px] font-bold text-[#FF9F0A]">
                           {m.priorityBadge}
                         </span>
                       )}
                     </div>
-                    <div className="mt-1 text-sm font-bold text-[#1D1D1F]">
+                    <div className="mt-1 text-sm font-bold text-[#F5F5F7]">
                       {m.shortLabel}
                     </div>
-                    <div className="font-mono-num mt-0.5 text-xs text-[#86868B]">
+                    <div className="font-mono-num mt-0.5 text-xs text-[#A1A1A6]">
                       Khung giờ: {m.recommendedWindow}
                     </div>
                   </button>
@@ -440,14 +441,14 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
           </div>
 
           {/* 2. Title, Date, Data Cutoff & Source */}
-          <div className="space-y-4 rounded-2xl bg-[#F5F5F7] p-4 sm:p-5">
-            <div className="text-[11px] font-bold tracking-wider text-[#86868B] uppercase">
+          <div className="apple-well space-y-4 rounded-2xl p-4 sm:p-5">
+            <h3 className="text-sm font-bold text-[#F5F5F7]">
               2. Thông tin chung &amp; Thời điểm chốt dữ liệu (Bắt buộc)
-            </div>
+            </h3>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-12">
               <div className="sm:col-span-8">
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Tiêu đề bản tin *
                 </label>
                 <input
@@ -461,7 +462,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               </div>
 
               <div className="sm:col-span-4">
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Trạng thái hiển thị
                 </label>
                 <select
@@ -478,7 +479,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+              <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                 Tóm tắt nhanh (hiển thị trên danh sách &amp; Facebook/Zalo)
               </label>
               <textarea
@@ -486,13 +487,13 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 value={summary}
                 onChange={(e) => setSummary(e.target.value)}
                 placeholder="Tóm lược diễn biến chính của phiên/tuần trong 1-2 câu..."
-                className="fin-input w-full rounded-xl bg-white px-3.5 py-2.5 text-base leading-relaxed text-[#1D1D1F] ring-1 ring-black/[0.08] placeholder:text-[#AEAEB2] focus:ring-2 focus:ring-[#004E8E]/40 focus:outline-none sm:text-sm"
+                className="apple-input w-full rounded-xl px-3.5 py-2.5 text-base leading-relaxed sm:text-sm"
               />
             </div>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Ngày giao dịch *
                 </label>
                 <input
@@ -505,7 +506,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Thời điểm chốt số liệu *
                 </label>
                 <input
@@ -519,7 +520,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Phân loại dữ liệu *
                 </label>
                 <select
@@ -540,7 +541,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Nguồn dữ liệu *
                 </label>
                 <input
@@ -556,14 +557,14 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
           </div>
 
           {/* 3. Index Snapshot */}
-          <div className="space-y-4 rounded-2xl bg-[#F5F5F7] p-4 sm:p-5">
-            <div className="text-[11px] font-bold tracking-wider text-[#86868B] uppercase">
+          <div className="apple-well space-y-4 rounded-2xl p-4 sm:p-5">
+            <h3 className="text-sm font-bold text-[#F5F5F7]">
               3. Dữ liệu chỉ số VN-Index, VN30 &amp; Mốc Hỗ trợ / Kháng cự
-            </div>
+            </h3>
 
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-6">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   VN-Index *
                 </label>
                 <input
@@ -576,7 +577,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   +/- Điểm
                 </label>
                 <input
@@ -588,7 +589,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   +/- %
                 </label>
                 <input
@@ -601,7 +602,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   VN30 *
                 </label>
                 <input
@@ -614,7 +615,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   VN30 +/-
                 </label>
                 <input
@@ -626,7 +627,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   VN30 %
                 </label>
                 <input
@@ -643,7 +644,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               {isSectionEnabledForType(type, 'liquidityBreadth') && (
                 <>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                       Thanh khoản (Tỷ VND)
                     </label>
                     <input
@@ -655,7 +656,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                     />
                   </div>
                   <div>
-                    <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                    <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                       Số mã tăng / giảm
                     </label>
                     <div className="flex gap-2">
@@ -680,7 +681,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
               {isSectionEnabledForType(type, 'sectorFlowForeign') && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#6E6E73]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                     Khối ngoại ròng (Tỷ VND)
                   </label>
                   <input
@@ -697,7 +698,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#F5F5F7]">
                   Vùng hỗ trợ VN-Index *
                 </label>
                 <input
@@ -710,7 +711,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#F5F5F7]">
                   Vùng kháng cự VN-Index *
                 </label>
                 <input
@@ -727,14 +728,14 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
           {/* 4. Matrix-Driven Narrative Sections */}
           <div className="space-y-4">
-            <div className="text-[11px] font-bold tracking-wider text-[#86868B] uppercase">
+            <h3 className="text-sm font-bold text-[#F5F5F7]">
               4. Nội dung phân tích chuẩn cho {meta.shortLabel}
-            </div>
+            </h3>
 
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               {isSectionEnabledForType(type, 'macroGlobalVietnam') && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                     Vĩ mô Việt Nam &amp; Thế giới
                   </label>
                   <textarea
@@ -748,7 +749,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               )}
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Phân tích VN-Index &amp; VN30
                 </label>
                 <textarea
@@ -762,7 +763,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
               {isSectionEnabledForType(type, 'liquidityBreadth') && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                     Thanh khoản &amp; Độ rộng thị trường
                   </label>
                   <textarea
@@ -777,7 +778,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
               {isSectionEnabledForType(type, 'sectorFlowForeign') && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                     Dòng tiền ngành &amp; Khối ngoại
                   </label>
                   <textarea
@@ -791,7 +792,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               )}
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Nhận xét Hỗ trợ / Kháng cự
                 </label>
                 <textarea
@@ -804,7 +805,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                <label className="mb-1.5 block text-xs font-semibold text-[#F5F5F7]">
                   Chiến lược giao dịch hành động *
                 </label>
                 <textarea
@@ -819,7 +820,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
               {isSectionEnabledForType(type, 'recommendationReview') && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                     Đánh giá khuyến nghị đã phát hành
                   </label>
                   <textarea
@@ -834,7 +835,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
               {isSectionEnabledForType(type, 'upcomingEvents') && (
                 <div>
-                  <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                     Sự kiện kinh tế sắp tới
                   </label>
                   <textarea
@@ -849,7 +850,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
               {isSectionEnabledForType(type, 'recommendationPerformance') && (
                 <div className="sm:col-span-2">
-                  <label className="mb-1.5 block text-xs font-semibold text-[#1D1D1F]">
+                  <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                     Ghi chú bổ sung về Hiệu suất khuyến nghị tuần (số liệu tự động lấy từ danh mục)
                   </label>
                   <textarea
@@ -866,8 +867,8 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
 
           {/* 5. Two Scenarios Builder */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-            <div className="space-y-2.5 rounded-2xl bg-[#34C759]/[0.08] p-4 ring-1 ring-[#34C759]/20">
-              <div className="text-[11px] font-extrabold tracking-wider text-[#1E8E3E] uppercase">
+            <div className="space-y-2.5 rounded-2xl border border-[#30D158]/28 bg-[#30D158]/10 p-4">
+              <div className="text-xs font-bold text-[#30D158]">
                 5A. Kịch bản tích cực *
               </div>
               <input
@@ -884,7 +885,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 value={posTrigger}
                 onChange={(e) => setPosTrigger(e.target.value)}
                 placeholder="Điều kiện kích hoạt (VD: VN-Index vượt 1.275 kèm thanh khoản > 20.000 tỷ)..."
-                className="fin-input w-full rounded-xl bg-white px-3.5 py-2 text-base leading-relaxed text-[#1D1D1F] ring-1 ring-black/[0.08] focus:ring-2 focus:ring-[#34C759]/40 focus:outline-none sm:text-sm"
+                className="apple-input w-full rounded-xl px-3.5 py-2 text-base leading-relaxed sm:text-sm"
               />
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
@@ -904,8 +905,8 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
               </div>
             </div>
 
-            <div className="space-y-2.5 rounded-2xl bg-[#FF3B30]/[0.07] p-4 ring-1 ring-[#FF3B30]/20">
-              <div className="text-[11px] font-extrabold tracking-wider text-[#D70015] uppercase">
+            <div className="space-y-2.5 rounded-2xl border border-[#FF453A]/28 bg-[#FF453A]/10 p-4">
+              <div className="text-xs font-bold text-[#FF453A]">
                 5B. Kịch bản tiêu cực *
               </div>
               <input
@@ -922,7 +923,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 value={negTrigger}
                 onChange={(e) => setNegTrigger(e.target.value)}
                 placeholder="Điều kiện kích hoạt (VD: Đóng cửa dưới 1.258 với lực bán lan rộng)..."
-                className="fin-input w-full rounded-xl bg-white px-3.5 py-2 text-base leading-relaxed text-[#1D1D1F] ring-1 ring-black/[0.08] focus:ring-2 focus:ring-[#FF3B30]/40 focus:outline-none sm:text-sm"
+                className="apple-input w-full rounded-xl px-3.5 py-2 text-base leading-relaxed sm:text-sm"
               />
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 <input
@@ -944,15 +945,15 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
           </div>
 
           {/* 6. Recommendation Link Multi-Selector */}
-          <div className="space-y-3 rounded-2xl bg-[#F5F5F7] p-4 sm:p-5">
-            <div className="flex items-center gap-2 text-[11px] font-bold tracking-wider text-[#1D1D1F] uppercase">
-              <Layers className="h-4 w-4 text-[#004E8E]" />
-              6. Liên kết trực tiếp với Khuyến nghị cổ phiếu (Recommendation Link)
+          <div className="apple-well space-y-3 rounded-2xl p-4 sm:p-5">
+            <div className="flex items-center gap-2 text-sm font-bold text-[#F5F5F7]">
+              <Layers className="h-4 w-4 text-[#0A84FF]" />
+              6. Liên kết trực tiếp với Khuyến nghị cổ phiếu
             </div>
-            <p className="text-xs leading-relaxed text-[#6E6E73]">
+            <p className="text-xs leading-relaxed text-[#A1A1A6]">
               Chọn các cổ phiếu nhắc tới trong bản tin để hệ thống tự động hiển thị giá, mục tiêu, cắt lỗ và liên kết sang trang chi tiết cổ phiếu.
             </p>
-            <div className="grid max-h-52 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-4">
+            <div className="fin-scrollbar grid max-h-52 grid-cols-1 gap-2 overflow-y-auto sm:grid-cols-2 lg:grid-cols-4">
               {recommendations.map((rec) => {
                 const selected = linkedIds.includes(rec.id);
                 return (
@@ -962,22 +963,22 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                     onClick={() => toggleLinkedId(rec.id)}
                     className={`flex min-h-[52px] items-center justify-between gap-2 rounded-2xl px-3.5 py-2 text-left text-xs transition-all ${
                       selected
-                        ? 'bg-[#004E8E]/12 text-[#004E8E] ring-1 ring-[#004E8E]'
-                        : 'bg-white text-[#1D1D1F] ring-1 ring-black/[0.06] hover:bg-[#FAFAFC]'
+                        ? 'bg-[#0A84FF]/18 text-[#F5F5F7] ring-1 ring-[#0A84FF]'
+                        : 'bg-[#1C1C1E] text-[#F5F5F7] ring-1 ring-white/[0.08] hover:bg-[#343438]'
                     }`}
                   >
                     <div className="min-w-0">
-                      <div className="text-sm font-extrabold">
+                      <div className="text-sm font-bold">
                         {rec.ticker}{' '}
-                        <span className="text-xs font-medium">
+                        <span className="text-xs font-medium text-[#A1A1A6]">
                           ({rec.action})
                         </span>
                       </div>
-                      <div className="font-mono-num text-xs text-[#86868B]">
+                      <div className="font-mono-num text-xs text-[#8E8E93]">
                         {rec.currentPrice.toFixed(2)} · MT {rec.targetPrice.toFixed(2)}
                       </div>
                     </div>
-                    {selected && <Check className="h-4 w-4 shrink-0" />}
+                    {selected && <Check className="h-4 w-4 shrink-0 text-[#0A84FF]" />}
                   </button>
                 );
               })}
@@ -985,7 +986,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
           </div>
 
           {/* Footer Buttons */}
-          <div className="flex flex-col-reverse gap-3 border-t border-black/[0.06] pt-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-col-reverse gap-3 border-t border-white/[0.08] pt-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               {initialData && onDelete && (
                 confirmDelete ? (
@@ -994,7 +995,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                       type="button"
                       disabled={deleting || submitting}
                       onClick={handleDeleteCurrent}
-                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#FF3B30] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#D70015] disabled:opacity-50 whitespace-nowrap"
+                      className="inline-flex min-h-[42px] items-center justify-center gap-1.5 rounded-full bg-[#FF3B30] px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-[#FF453A] disabled:opacity-50 whitespace-nowrap"
                     >
                       {deleting ? (
                         <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1007,7 +1008,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                       type="button"
                       disabled={deleting}
                       onClick={() => setConfirmDelete(false)}
-                      className="min-h-[42px] rounded-full bg-black/[0.06] px-4 py-2 text-xs font-semibold text-[#1D1D1F] transition-colors hover:bg-black/[0.1] whitespace-nowrap"
+                      className="apple-btn-secondary min-h-[42px] rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
                     >
                       Hủy
                     </button>
@@ -1017,7 +1018,7 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                     type="button"
                     disabled={submitting}
                     onClick={() => setConfirmDelete(true)}
-                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full bg-[#FF3B30]/12 px-4 py-2 text-xs font-semibold text-[#D70015] transition-colors hover:bg-[#FF3B30]/20 disabled:opacity-50 sm:w-auto whitespace-nowrap"
+                    className="inline-flex min-h-[42px] w-full items-center justify-center gap-1.5 rounded-full border border-[#FF453A]/30 bg-[#FF453A]/14 px-4 py-2 text-xs font-semibold text-[#FF453A] transition-colors hover:bg-[#FF453A]/22 disabled:opacity-50 sm:w-auto whitespace-nowrap"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Xóa bản tin này
@@ -1031,14 +1032,14 @@ export const MarketInsightFormModal: React.FC<MarketInsightFormModalProps> = ({
                 type="button"
                 disabled={submitting || deleting}
                 onClick={onClose}
-                className="vbse-btn-secondary min-h-[42px] flex-1 rounded-xl px-5 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-initial"
+                className="apple-btn-secondary min-h-[42px] flex-1 rounded-full px-5 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-initial"
               >
                 Hủy bỏ
               </button>
               <button
                 type="submit"
                 disabled={submitting || deleting}
-                className="vbse-btn-primary min-h-[42px] flex-1 rounded-xl px-6 py-2 text-sm font-bold text-white disabled:opacity-50 sm:flex-initial"
+                className="apple-btn-primary min-h-[42px] flex-1 rounded-full px-6 py-2 text-sm font-semibold disabled:opacity-50 sm:flex-initial"
               >
                 {submitting
                   ? 'Đang lưu...'

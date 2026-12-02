@@ -7,7 +7,7 @@ import { checkIsFirestoreAdmin } from '../firebase/firestoreService';
 interface AdminLoginModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onSuccess: () => Promise<void>;
+  onSuccess: () => Promise<void> | void;
 }
 
 export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
@@ -56,18 +56,19 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
 
   return (
     <div
-      className="vbse-modal-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
+      className="apple-sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="admin-login-title"
     >
-      <div className="vbse-modal-panel pb-safe max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-2xl sm:rounded-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200/80 px-5 py-4 sm:px-6">
+      <div className="apple-sheet-panel pb-safe max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-t-[26px] sm:rounded-[26px]">
+        <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-white/20 sm:hidden" />
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
           <div className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#EFF6FF] text-[#004E8E]">
+            <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#0A84FF]/18 text-[#0A84FF]">
               <Lock className="h-4 w-4" />
             </span>
-            <h2 id="admin-login-title" className="font-display text-base font-bold text-[#0F172A]">
+            <h2 id="admin-login-title" className="font-display text-base font-bold text-white">
               Đăng nhập Quản trị viên
             </h2>
           </div>
@@ -75,15 +76,15 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng cửa sổ đăng nhập"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-500 transition-colors hover:bg-slate-100 hover:text-[#0F172A]"
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-white/[0.1] text-[#A1A1A6] transition-colors hover:bg-white/[0.18] hover:text-white"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
 
         <div className="space-y-4 p-5 sm:p-6">
-          <div className="rounded-xl border border-slate-200/80 bg-slate-50/80 p-4 text-xs leading-relaxed text-slate-600">
-            <div className="mb-1 flex items-center gap-1.5 font-bold text-[#004E8E]">
+          <div className="apple-well rounded-2xl p-4 text-xs leading-relaxed text-[#A1A1A6]">
+            <div className="mb-1 flex items-center gap-1.5 font-bold text-[#0A84FF]">
               <ShieldCheck className="h-4 w-4" />
               Xác thực quản trị qua Google &amp; Firebase Firestore
             </div>
@@ -91,7 +92,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
           </div>
 
           {error && (
-            <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-semibold text-rose-700">
+            <div className="rounded-2xl border border-[#FF453A]/30 bg-[#FF453A]/14 px-4 py-3 text-xs font-semibold text-[#FF453A]">
               {error}
             </div>
           )}
@@ -101,7 +102,7 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               type="button"
               disabled={submitting}
               onClick={handleGoogleSignIn}
-              className="vbse-btn-primary flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-lg px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
+              className="apple-btn-primary flex min-h-[44px] w-full items-center justify-center gap-2.5 rounded-full px-5 py-2.5 text-sm font-semibold disabled:opacity-60"
             >
               <svg viewBox="0 0 24 24" className="h-4 w-4 shrink-0" aria-hidden="true">
                 <path
@@ -111,17 +112,17 @@ export const AdminLoginModal: React.FC<AdminLoginModalProps> = ({
               </svg>
               {submitting ? 'Đang xác thực với Google...' : 'Đăng nhập bằng Google'}
             </button>
-            <p className="text-center text-xs text-slate-500">
+            <p className="text-center text-xs text-[#8E8E93]">
               Tài khoản quản trị được cấp phép:{' '}
-              <span className="font-semibold text-[#0F172A]">{ADMIN_EMAIL}</span>
+              <span className="font-semibold text-white">{ADMIN_EMAIL}</span>
             </p>
           </div>
 
-          <div className="flex justify-end border-t border-slate-100 pt-3">
+          <div className="flex justify-end border-t border-white/[0.08] pt-3">
             <button
               type="button"
               onClick={onClose}
-              className="vbse-btn-secondary min-h-[38px] rounded-lg px-4 py-1.5 text-xs font-semibold"
+              className="apple-btn-secondary min-h-[38px] rounded-full px-4 py-1.5 text-xs font-semibold"
             >
               Đóng
             </button>

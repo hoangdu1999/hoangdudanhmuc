@@ -340,22 +340,23 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-xs sm:p-5"
+      className="apple-sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="import-clients-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
+      <div className="apple-sheet-panel pb-safe flex max-h-[92dvh] w-full max-w-5xl flex-col overflow-hidden rounded-t-[26px] sm:rounded-[26px]">
+        <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-white/20 sm:hidden" />
         {/* Header */}
-        <div className="flex items-start justify-between gap-4 border-b border-slate-200 px-5 py-4 sm:px-6">
+        <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] px-5 py-4 sm:px-6">
           <div>
             <h2
               id="import-clients-title"
-              className="font-display text-lg font-bold text-slate-900 sm:text-xl"
+              className="font-display text-lg font-bold text-[#F5F5F7] sm:text-xl"
             >
               Import khách hàng, danh mục cổ phiếu &amp; vay Margin
             </h2>
-            <p className="mt-1 text-xs text-slate-500">
+            <p className="mt-1 text-xs text-[#A1A1A6]">
               Tự nhận diện đủ 20 cột (Tài khoản, Tên KH, Giới tính, Ngày sinh, Di động, Email, Địa chỉ, Ngày mở, Trạng thái, Cổ phiếu đang nắm &amp; 10 cột Hợp đồng vay Margin) hoặc file 3 cột gọn.
             </p>
           </div>
@@ -363,24 +364,24 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng hộp thoại import"
-            className="flex min-h-[40px] min-w-[40px] shrink-0 items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-white/[0.1] text-[#A1A1A6] transition-colors hover:bg-white/[0.18] hover:text-white"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         {/* Body */}
-        <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+        <div className="fin-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
           {/* Input method switcher + Template downloads */}
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="fin-segmented inline-flex rounded-xl p-1">
+            <div className="apple-segmented inline-flex rounded-xl">
               <button
                 type="button"
                 onClick={() => setInputTab('file')}
-                className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-[38px] items-center gap-2 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   inputTab === 'file'
-                    ? 'bg-white text-[#004E8E] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'apple-segment-active'
+                    : 'text-[#A1A1A6] hover:text-[#F5F5F7]'
                 }`}
               >
                 <FileSpreadsheet className="h-4 w-4" />
@@ -389,10 +390,10 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               <button
                 type="button"
                 onClick={() => setInputTab('paste')}
-                className={`inline-flex min-h-[38px] items-center gap-2 rounded-lg px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`inline-flex min-h-[38px] items-center gap-2 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
                   inputTab === 'paste'
-                    ? 'bg-white text-[#004E8E] shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
+                    ? 'apple-segment-active'
+                    : 'text-[#A1A1A6] hover:text-[#F5F5F7]'
                 }`}
               >
                 <ClipboardPaste className="h-4 w-4" />
@@ -404,7 +405,7 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleDownloadTemplate('full')}
-                className="fin-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#004E8E]/35 bg-blue-50/70 px-3 py-1.5 text-xs font-semibold text-[#004E8E] hover:bg-blue-100 whitespace-nowrap"
+                className="apple-btn-tinted inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
                 Mẫu đủ 20 cột (KH + Margin)
@@ -412,7 +413,7 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               <button
                 type="button"
                 onClick={() => handleDownloadTemplate('compact')}
-                className="fin-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:border-[#004E8E] hover:text-[#004E8E] whitespace-nowrap"
+                className="apple-btn-secondary inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
               >
                 <Download className="h-3.5 w-3.5" />
                 Mẫu 3 cột (.xlsx)
@@ -420,7 +421,7 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               <button
                 type="button"
                 onClick={() => setShowTips((v) => !v)}
-                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-[#004E8E] hover:bg-blue-50 whitespace-nowrap"
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-[#409CFF] hover:bg-[#0A84FF]/14 whitespace-nowrap"
               >
                 <Info className="h-3.5 w-3.5" />
                 {showTips ? 'Ẩn hướng dẫn cột' : 'Danh sách cột hỗ trợ'}
@@ -429,27 +430,27 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
           </div>
 
           {showTips && (
-            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 text-xs leading-relaxed text-slate-700 space-y-2">
-              <div className="font-bold text-[#004E8C]">
+            <div className="rounded-2xl border border-[#0A84FF]/30 bg-[#0A84FF]/10 p-4 text-xs leading-relaxed text-[#A1A1A6] space-y-2">
+              <div className="font-bold text-[#409CFF]">
                 Hệ thống tự động khớp tiêu đề tiếng Việt (không phụ thuộc thứ tự cột):
               </div>
               <ol className="list-decimal space-y-1.5 pl-4">
                 <li>
-                  <strong className="text-slate-900">Thông tin khách hàng &amp; danh mục:</strong>{' '}
-                  <code className="font-mono-num text-[#004E8E]">
+                  <strong className="text-[#F5F5F7]">Thông tin khách hàng &amp; danh mục:</strong>{' '}
+                  <code className="font-mono-num text-[#409CFF]">
                     Tài khoản · Tên KH · Giới tính · Ngày sinh · Di động · Email · Địa chỉ · Ngày mở · Trạng thái · Cổ phiếu đang nắm
                   </code>
                 </li>
                 <li>
-                  <strong className="text-slate-900">Hợp đồng vay Margin (tự gom nhiều món vay cùng 1 TK):</strong>{' '}
-                  <code className="font-mono-num text-[#004E8E]">
+                  <strong className="text-[#F5F5F7]">Hợp đồng vay Margin (tự gom nhiều món vay cùng 1 TK):</strong>{' '}
+                  <code className="font-mono-num text-[#409CFF]">
                     Loại hình vay · Ngày giải ngân · Ngày đến hạn · Dư nợ gốc · Dư nợ hiện tại · Số ngày còn lại · Lãi đến hạn hiện tại · Lãi đến hạn dự kiến · Tỷ lệ hiện tại · Số lần gia hạn
                   </code>
-                  . Nếu 1 tài khoản có nhiều dòng món vay và lặp lại chuỗi cổ phiếu, hệ thống tự nhận diện và <strong>không cộng dồn trùng số cổ phiếu</strong>.
+                  . Nếu 1 tài khoản có nhiều dòng món vay và lặp lại chuỗi cổ phiếu, hệ thống tự nhận diện và <strong className="text-[#F5F5F7]">không cộng dồn trùng số cổ phiếu</strong>.
                 </li>
                 <li>
-                  <strong className="text-slate-900">Ghép thông minh khi import tách file:</strong>{' '}
-                  Nếu hôm nay chỉ import file 3 cột cổ phiếu, hệ thống <strong>giữ nguyên</strong> hồ sơ KH &amp; hợp đồng vay Margin cũ; ngược lại nếu chỉ import file vay Margin (không có cột cổ phiếu), hệ thống <strong>giữ nguyên</strong> danh mục cổ phiếu hiện có.
+                  <strong className="text-[#F5F5F7]">Ghép thông minh khi import tách file:</strong>{' '}
+                  Nếu hôm nay chỉ import file 3 cột cổ phiếu, hệ thống <strong className="text-[#F5F5F7]">giữ nguyên</strong> hồ sơ KH &amp; hợp đồng vay Margin cũ; ngược lại nếu chỉ import file vay Margin (không có cột cổ phiếu), hệ thống <strong className="text-[#F5F5F7]">giữ nguyên</strong> danh mục cổ phiếu hiện có.
                 </li>
               </ol>
             </div>
@@ -464,7 +465,7 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                 const dropped = e.dataTransfer.files?.[0] ?? null;
                 void handleFileChange(dropped);
               }}
-              className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-slate-300 bg-slate-50/80 px-5 py-8 text-center transition-colors hover:border-[#004E8E]/60 hover:bg-blue-50/30"
+              className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-white/[0.16] bg-[#2C2C2E]/60 px-5 py-8 text-center transition-colors hover:border-[#0A84FF]/60 hover:bg-[#0A84FF]/10"
             >
               <input
                 ref={fileInputRef}
@@ -473,19 +474,19 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                 onChange={(e) => void handleFileChange(e.target.files?.[0] ?? null)}
                 className="hidden"
               />
-              <div className="fin-icon-well mb-3 flex h-12 w-12 items-center justify-center rounded-xl text-[#004E8E]">
+              <div className="fin-icon-well mb-3 flex h-12 w-12 items-center justify-center rounded-2xl text-[#0A84FF]">
                 <Upload className="h-5 w-5" />
               </div>
-              <p className="text-sm font-semibold text-slate-900">
+              <p className="text-sm font-semibold text-[#F5F5F7]">
                 {fileName ? `Đã nạp: ${fileName}` : 'Kéo thả file Excel (.xlsx, .xls) hoặc CSV vào đây'}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
+              <p className="mt-1 text-xs text-[#8E8E93]">
                 Xử lý hoàn toàn trên trình duyệt · Dữ liệu khách hàng lưu riêng tư trong Firestore của Admin
               </p>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="fin-btn-3d mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white"
+                className="apple-btn-primary mt-4 inline-flex min-h-[40px] items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold"
               >
                 <FileSpreadsheet className="h-4 w-4" />
                 Chọn file từ máy tính
@@ -495,7 +496,7 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
             <div className="space-y-2">
               <label
                 htmlFor="paste-client-table"
-                className="block text-xs font-semibold text-slate-700"
+                className="block text-xs font-semibold text-[#A1A1A6]"
               >
                 Bôi đen bảng trong Excel / Google Sheets (Ctrl+C) rồi dán (Ctrl+V) vào ô dưới đây:
               </label>
@@ -505,13 +506,13 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                 value={pastedText}
                 onChange={(e) => handleParsePaste(e.target.value)}
                 placeholder={SAMPLE_PASTE_PLACEHOLDER}
-                className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white p-3.5 text-xs leading-relaxed text-slate-800 placeholder:text-slate-400 focus:border-[#004E8E] focus:outline-none"
+                className="apple-input font-mono-num w-full rounded-2xl p-3.5 text-xs leading-relaxed"
               />
             </div>
           )}
 
           {parseError && (
-            <div className="flex items-start gap-2.5 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
+            <div className="flex items-start gap-2.5 rounded-2xl border border-[#FF453A]/35 bg-[#FF453A]/14 px-4 py-3 text-xs font-medium text-[#FF6961]">
               <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{parseError}</span>
             </div>
@@ -519,91 +520,91 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
 
           {/* Import options & Diff Preview */}
           {importPlan && (
-            <div className="space-y-4 border-t border-slate-200 pt-4">
+            <div className="space-y-4 border-t border-white/[0.08] pt-4">
               {/* Summary Strip */}
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-                <div className="rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5">
-                  <div className="text-xs text-slate-500">Tài khoản đọc được</div>
-                  <div className="font-mono-num mt-0.5 text-xl font-bold text-slate-900">
+                <div className="apple-well rounded-2xl px-3.5 py-2.5">
+                  <div className="text-xs text-[#A1A1A6]">Tài khoản đọc được</div>
+                  <div className="font-mono-num mt-0.5 text-xl font-bold text-[#F5F5F7]">
                     {parsedRows.length}
                   </div>
                 </div>
-                <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2.5">
-                  <div className="text-xs text-emerald-700">Khách hàng mới</div>
-                  <div className="font-mono-num mt-0.5 text-xl font-bold text-emerald-700">
+                <div className="rounded-2xl border border-[#30D158]/30 bg-[#30D158]/14 px-3.5 py-2.5">
+                  <div className="text-xs text-[#30D158]">Khách hàng mới</div>
+                  <div className="font-mono-num mt-0.5 text-xl font-bold text-[#30D158]">
                     +{importPlan.toCreate.length}
                   </div>
                 </div>
-                <div className="rounded-xl border border-blue-200 bg-blue-50/70 px-3.5 py-2.5">
-                  <div className="text-xs text-[#004E8E]">Cập nhật danh mục</div>
-                  <div className="font-mono-num mt-0.5 text-xl font-bold text-[#004E8E]">
+                <div className="rounded-2xl border border-[#0A84FF]/30 bg-[#0A84FF]/14 px-3.5 py-2.5">
+                  <div className="text-xs text-[#409CFF]">Cập nhật danh mục</div>
+                  <div className="font-mono-num mt-0.5 text-xl font-bold text-[#409CFF]">
                     {importPlan.toUpdate.length}
                   </div>
                 </div>
-                <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2.5">
-                  <div className="text-xs text-slate-500">Không thay đổi</div>
-                  <div className="font-mono-num mt-0.5 text-xl font-bold text-slate-600">
+                <div className="apple-well rounded-2xl px-3.5 py-2.5">
+                  <div className="text-xs text-[#A1A1A6]">Không thay đổi</div>
+                  <div className="font-mono-num mt-0.5 text-xl font-bold text-[#8E8E93]">
                     {importPlan.unchangedCount}
                   </div>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#A1A1A6]">
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span>
                     Định dạng:{' '}
-                    <strong className="text-slate-900">{formatLabelMap[detectedFormat]}</strong>
+                    <strong className="text-[#F5F5F7]">{formatLabelMap[detectedFormat]}</strong>
                   </span>
                   {detectedGroupLabels.length > 0 && (
                     <>
-                      <span aria-hidden="true" className="text-slate-300">·</span>
-                      <span className="font-semibold text-[#004E8E]">
+                      <span aria-hidden="true" className="text-[#636366]">·</span>
+                      <span className="font-semibold text-[#409CFF]">
                         Nhóm cột: {detectedGroupLabels.join(' · ')}
                       </span>
                     </>
                   )}
                 </div>
                 {marginPreviewTotals.totalDebt > 0 && (
-                  <span className="font-mono-num font-semibold text-[#004E8C]">
+                  <span className="font-mono-num font-semibold text-[#409CFF]">
                     Tổng dư nợ Margin: {formatVndReadable(marginPreviewTotals.totalDebt)}{' '}
-                    <span className="font-normal text-slate-500">
+                    <span className="font-normal text-[#8E8E93]">
                       ({formatVndFull(marginPreviewTotals.totalDebt)})
                     </span>
                   </span>
                 )}
                 {oddLotCount > 0 && (
-                  <span className="text-amber-700">
+                  <span className="text-[#FF9F0A]">
                     Phát hiện <strong className="font-mono-num">{oddLotCount}</strong> vị thế lô lẻ (&lt; {ODD_LOT_THRESHOLD} cp)
                   </span>
                 )}
               </div>
 
               {/* Options */}
-              <div className="grid gap-3 rounded-xl border border-slate-200 bg-slate-50/60 p-3.5 sm:grid-cols-2">
-                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-700">
+              <div className="apple-well grid gap-3 rounded-2xl p-3.5 sm:grid-cols-2">
+                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#A1A1A6]">
                   <input
                     type="checkbox"
                     checked={skipOddLots}
                     onChange={(e) => setSkipOddLots(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-[#004E8E] focus:ring-[#004E8E]"
+                    className="mt-0.5 h-4 w-4 rounded border-white/25 bg-[#1C1C1E] text-[#0A84FF] accent-[#0A84FF]"
                   />
                   <span>
-                    <strong className="block text-slate-900">
+                    <strong className="block text-[#F5F5F7]">
                       Bỏ qua cổ phiếu lô lẻ (&lt; 100 cp) khi lưu
                     </strong>
                     Giúp danh mục gọn hơn nếu không cần theo dõi các mã lẻ vài cổ phiếu.
                   </span>
                 </label>
 
-                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-slate-700">
+                <label className="flex cursor-pointer items-start gap-2.5 text-xs text-[#A1A1A6]">
                   <input
                     type="checkbox"
                     checked={removeMissingAccounts}
                     onChange={(e) => setRemoveMissingAccounts(e.target.checked)}
-                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-rose-600 focus:ring-rose-500"
+                    className="mt-0.5 h-4 w-4 rounded border-white/25 bg-[#1C1C1E] text-[#FF453A] accent-[#FF453A]"
                   />
                   <span>
-                    <strong className="block text-slate-900">
+                    <strong className="block text-[#F5F5F7]">
                       Xóa tài khoản không có trong file mới ({importPlan.toDeleteIds.length})
                     </strong>
                     Mặc định tắt để giữ nguyên danh sách cũ và chỉ cập nhật tài khoản có mặt.
@@ -612,11 +613,11 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               </div>
 
               {warnings.length > 0 && (
-                <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-xs text-amber-900 space-y-1">
+                <div className="rounded-2xl border border-[#FF9F0A]/30 bg-[#FF9F0A]/12 p-3 text-xs text-[#FFD60A] space-y-1">
                   <div className="font-semibold">
                     Cảnh báo đọc dữ liệu ({warnings.length} dòng):
                   </div>
-                  <ul className="list-disc pl-4 space-y-0.5 max-h-24 overflow-y-auto">
+                  <ul className="list-disc pl-4 space-y-0.5 max-h-24 overflow-y-auto text-[#F5F5F7]/90">
                     {warnings.slice(0, 10).map((w, idx) => (
                       <li key={idx}>{w}</li>
                     ))}
@@ -628,22 +629,22 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               )}
 
               {/* Preview Table */}
-              <div className="overflow-hidden rounded-xl border border-slate-200">
-                <div className="max-h-64 overflow-auto">
+              <div className="overflow-hidden rounded-2xl border border-white/[0.08]">
+                <div className="fin-scrollbar max-h-64 overflow-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="sticky top-0 bg-slate-100 text-slate-600">
+                    <thead className="sticky top-0 bg-[#2C2C2E] text-[#A1A1A6]">
                       <tr>
-                        <th className="px-3 py-2.5 font-semibold">Trạng thái</th>
-                        <th className="px-3 py-2.5 font-semibold">Khách hàng &amp; Hồ sơ</th>
-                        <th className="px-3 py-2.5 font-semibold">Tài khoản</th>
-                        <th className="px-3 py-2.5 font-semibold">Cổ phiếu đang nắm</th>
+                        <th className="px-3.5 py-2.5 font-semibold">Trạng thái</th>
+                        <th className="px-3.5 py-2.5 font-semibold">Khách hàng &amp; Hồ sơ</th>
+                        <th className="px-3.5 py-2.5 font-semibold">Tài khoản</th>
+                        <th className="px-3.5 py-2.5 font-semibold">Cổ phiếu đang nắm</th>
                         {hasAnyMarginPreview && (
                           <th className="px-3.5 py-2.5 text-right font-semibold">Vay Margin</th>
                         )}
                         <th className="px-3.5 py-2.5 font-semibold">Biến động</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-slate-100 bg-white">
+                    <tbody className="divide-y divide-white/[0.06] bg-[#161618]">
                       {importPlan.items.slice(0, 60).map((item) => {
                         const marginSummary = summarizeClientMarginLoans(item.record);
                         const profileLine = [
@@ -655,42 +656,42 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                           .join(' · ');
 
                         return (
-                          <tr key={item.record.id} className="hover:bg-slate-50/70">
+                          <tr key={item.record.id} className="hover:bg-white/[0.04]">
                             <td className="px-3.5 py-2.5 font-semibold whitespace-nowrap align-top">
                               {item.action === 'CREATE' ? (
-                                <span className="text-emerald-700">Mới</span>
+                                <span className="text-[#30D158]">Mới</span>
                               ) : item.action === 'UPDATE' ? (
-                                <span className="text-[#004E8E]">Cập nhật</span>
+                                <span className="text-[#409CFF]">Cập nhật</span>
                               ) : (
-                                <span className="text-slate-400">Giữ nguyên</span>
+                                <span className="text-[#8E8E93]">Giữ nguyên</span>
                               )}
                             </td>
                             <td className="px-3.5 py-2.5 align-top">
-                              <div className="font-semibold text-slate-900 whitespace-nowrap">
+                              <div className="font-semibold text-[#F5F5F7] whitespace-nowrap">
                                 {item.record.fullName}
                                 {item.record.gender ? (
-                                  <span className="ml-1.5 font-normal text-slate-400">
+                                  <span className="ml-1.5 font-normal text-[#8E8E93]">
                                     ({item.record.gender})
                                   </span>
                                 ) : null}
                               </div>
                               {profileLine && (
-                                <div className="mt-0.5 max-w-[260px] truncate text-[11px] text-slate-500">
+                                <div className="mt-0.5 max-w-[260px] truncate text-[11px] text-[#8E8E93]">
                                   {profileLine}
                                 </div>
                               )}
                             </td>
-                            <td className="font-mono-num px-3.5 py-2.5 text-slate-700 whitespace-nowrap align-top">
-                              <div className="font-medium">{item.record.accountNumber}</div>
+                            <td className="font-mono-num px-3.5 py-2.5 text-[#A1A1A6] whitespace-nowrap align-top">
+                              <div className="font-medium text-[#F5F5F7]">{item.record.accountNumber}</div>
                               {item.record.openedDate && (
-                                <div className="mt-0.5 text-[11px] text-slate-400">
+                                <div className="mt-0.5 text-[11px] text-[#8E8E93]">
                                   Mở: {item.record.openedDate}
                                 </div>
                               )}
                             </td>
-                            <td className="px-3.5 py-2.5 text-slate-700 align-top">
+                            <td className="px-3.5 py-2.5 text-[#F5F5F7] align-top">
                               {item.record.holdings.length === 0 ? (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-[#8E8E93]">—</span>
                               ) : (
                                 <span className="font-mono-num">
                                   {item.record.holdings
@@ -703,19 +704,19 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                               <td className="px-3.5 py-2.5 text-right whitespace-nowrap align-top">
                                 {marginSummary.loanCount > 0 ? (
                                   <div>
-                                    <div className="font-mono-num font-bold text-[#004E8C]">
+                                    <div className="font-mono-num font-bold text-[#409CFF]">
                                       {formatVndFull(marginSummary.totalCurrentDebt)}
                                     </div>
-                                    <div className="font-mono-num mt-0.5 text-[11px] text-slate-500">
+                                    <div className="font-mono-num mt-0.5 text-[11px] text-[#8E8E93]">
                                       {formatVndReadable(marginSummary.totalCurrentDebt)} · {marginSummary.loanCount} món
                                     </div>
                                     <div
                                       className={`font-mono-num mt-0.5 text-[11px] ${
                                         marginSummary.hasOverdue
-                                          ? 'font-semibold text-rose-600'
+                                          ? 'font-semibold text-[#FF453A]'
                                           : marginSummary.hasMaturingSoon
-                                            ? 'font-semibold text-amber-700'
-                                            : 'text-slate-500'
+                                            ? 'font-semibold text-[#FF9F0A]'
+                                            : 'text-[#8E8E93]'
                                       }`}
                                     >
                                       {marginSummary.minDaysRemaining !== null
@@ -729,13 +730,13 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                                     </div>
                                   </div>
                                 ) : (
-                                  <span className="text-slate-400">—</span>
+                                  <span className="text-[#8E8E93]">—</span>
                                 )}
                               </td>
                             )}
-                            <td className="px-3 py-2 whitespace-nowrap text-slate-600 align-top">
+                            <td className="px-3.5 py-2.5 whitespace-nowrap text-[#A1A1A6] align-top">
                               {item.action === 'CREATE' ? (
-                                <span className="text-emerald-700">
+                                <span className="text-[#30D158]">
                                   +{item.record.holdings.length} mã
                                   {marginSummary.loanCount > 0
                                     ? ` · ${marginSummary.loanCount} vay`
@@ -744,28 +745,28 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                               ) : item.action === 'UPDATE' ? (
                                 <span className="font-mono-num space-x-1.5">
                                   {item.delta.addedTickers.length > 0 && (
-                                    <span className="text-emerald-700">
+                                    <span className="text-[#30D158]">
                                       +{item.delta.addedTickers.join(',')}
                                     </span>
                                   )}
                                   {item.delta.changedTickers.length > 0 && (
-                                    <span className="text-[#004E8E]">
+                                    <span className="text-[#409CFF]">
                                       ~{item.delta.changedTickers.join(',')}
                                     </span>
                                   )}
                                   {item.delta.removedTickers.length > 0 && (
-                                    <span className="text-rose-600">
+                                    <span className="text-[#FF453A]">
                                       -{item.delta.removedTickers.join(',')}
                                     </span>
                                   )}
                                   {item.delta.addedTickers.length === 0 &&
                                     item.delta.changedTickers.length === 0 &&
                                     item.delta.removedTickers.length === 0 && (
-                                      <span className="text-[#004E8E]">Hồ sơ / Margin</span>
+                                      <span className="text-[#409CFF]">Hồ sơ / Margin</span>
                                     )}
                                 </span>
                               ) : (
-                                <span className="text-slate-400">—</span>
+                                <span className="text-[#8E8E93]">—</span>
                               )}
                             </td>
                           </tr>
@@ -775,7 +776,7 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                   </table>
                 </div>
                 {importPlan.items.length > 60 && (
-                  <div className="border-t border-slate-200 bg-slate-50 px-3 py-2 text-xs text-slate-500">
+                  <div className="border-t border-white/[0.08] bg-[#2C2C2E] px-3.5 py-2 text-xs text-[#A1A1A6]">
                     Đang xem trước 60 / {importPlan.items.length} khách hàng. Toàn bộ sẽ được lưu khi xác nhận.
                   </div>
                 )}
@@ -785,11 +786,11 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-200 bg-slate-50/80 px-5 py-3.5 sm:px-6">
-          <div className="text-xs text-slate-500">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[0.08] bg-[#161618] px-5 py-3.5 sm:px-6">
+          <div className="text-xs text-[#A1A1A6]">
             {importPlan ? (
-              <span className="inline-flex items-center gap-1.5 text-slate-700">
-                <CheckCircle2 className="h-4 w-4 text-emerald-600" />
+              <span className="inline-flex items-center gap-1.5 text-[#F5F5F7]">
+                <CheckCircle2 className="h-4 w-4 text-[#30D158]" />
                 Tự động giữ nguyên hồ sơ KH, hợp đồng Margin hoặc cổ phiếu không có trong file mới.
               </span>
             ) : (
@@ -801,7 +802,7 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="fin-btn-secondary min-h-[40px] rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700"
+              className="apple-btn-secondary min-h-[40px] rounded-full px-5 py-2 text-xs font-semibold"
             >
               Hủy
             </button>
@@ -809,7 +810,7 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               type="button"
               onClick={handleConfirm}
               disabled={!importPlan || actionableChanges === 0 || saving}
-              className="fin-btn-3d inline-flex min-h-[40px] items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+              className="apple-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
                 <>

@@ -251,16 +251,17 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-xs sm:p-5"
+      className="apple-sheet-backdrop fixed inset-0 z-50 flex items-end justify-center p-0 sm:items-center sm:p-5"
       role="dialog"
       aria-modal="true"
       aria-labelledby="client-form-title"
     >
-      <div className="flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-2xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 sm:px-6">
+      <div className="apple-sheet-panel pb-safe flex max-h-[92dvh] w-full max-w-3xl flex-col overflow-hidden rounded-t-[26px] sm:rounded-[26px]">
+        <div className="mx-auto mt-2.5 h-1.5 w-9 rounded-full bg-white/20 sm:hidden" />
+        <div className="flex items-center justify-between border-b border-white/[0.08] px-5 py-4 sm:px-6">
           <h2
             id="client-form-title"
-            className="font-display text-lg font-bold text-slate-900"
+            className="font-display text-lg font-bold text-[#F5F5F7]"
           >
             {initialData ? `Cập nhật khách hàng ${initialData.fullName}` : 'Thêm khách hàng mới'}
           </h2>
@@ -268,16 +269,16 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Đóng biểu mẫu khách hàng"
-            className="flex min-h-[40px] min-w-[40px] items-center justify-center rounded-xl text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+            className="flex h-9 w-9 items-center justify-center rounded-full bg-white/[0.1] text-[#A1A1A6] transition-colors hover:bg-white/[0.18] hover:text-white"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-1 flex-col overflow-hidden">
-          <div className="flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
+          <div className="fin-scrollbar flex-1 space-y-5 overflow-y-auto px-5 py-5 sm:px-6">
             {error && (
-              <div className="rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700">
+              <div className="rounded-2xl border border-[#FF453A]/35 bg-[#FF453A]/14 px-3.5 py-2.5 text-xs font-medium text-[#FF6961]">
                 {error}
               </div>
             )}
@@ -285,7 +286,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
             {/* Core Identity */}
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Tên khách hàng *
                 </label>
                 <input
@@ -294,12 +295,12 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={fullName}
                   onChange={(e) => setFullName(e.target.value)}
                   placeholder="Ví dụ: Trần Mai Thi"
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input w-full rounded-xl px-3.5 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Số tài khoản *
                 </label>
                 <input
@@ -309,7 +310,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   disabled={Boolean(initialData)}
                   onChange={(e) => setAccountNumber(e.target.value)}
                   placeholder="007C000754.01"
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 disabled:bg-slate-100 disabled:text-slate-500 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input font-mono-num w-full rounded-xl px-3.5 py-2 text-sm disabled:cursor-not-allowed disabled:opacity-55"
                 />
               </div>
             </div>
@@ -317,13 +318,13 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
             {/* Profile Details (matching user's Excel columns) */}
             <div className="grid gap-3.5 sm:grid-cols-4">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Giới tính
                 </label>
                 <select
                   value={gender}
                   onChange={(e) => setGender(e.target.value)}
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input w-full rounded-xl px-3 py-2 text-sm"
                 >
                   <option value="">Chưa rõ</option>
                   <option value="Nam">Nam</option>
@@ -333,7 +334,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Ngày sinh
                 </label>
                 <input
@@ -341,12 +342,12 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={birthDate}
                   onChange={(e) => setBirthDate(e.target.value)}
                   placeholder="15/08/1988"
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input font-mono-num w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Ngày mở TK
                 </label>
                 <input
@@ -354,12 +355,12 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={openedDate}
                   onChange={(e) => setOpenedDate(e.target.value)}
                   placeholder="12/03/2023"
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input font-mono-num w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Trạng thái TK
                 </label>
                 <input
@@ -367,14 +368,14 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={accountStatus}
                   onChange={(e) => setAccountStatus(e.target.value)}
                   placeholder="Đang hoạt động"
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Di động / Zalo
                 </label>
                 <input
@@ -382,14 +383,14 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="0919 889 334 hoặc 919889334"
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input font-mono-num w-full rounded-xl px-3.5 py-2 text-sm"
                 />
                 {buildZaloUrl(phone) && (
                   <a
                     href={buildZaloUrl(phone) ?? undefined}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="font-mono-num mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#0068FF] hover:underline"
+                    className="font-mono-num mt-1.5 inline-flex items-center gap-1 text-[11px] font-semibold text-[#409CFF] hover:underline"
                   >
                     <span>{buildZaloUrl(phone)}</span>
                     <ExternalLink className="h-3 w-3 shrink-0" />
@@ -398,7 +399,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Email
                 </label>
                 <input
@@ -406,13 +407,13 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="khachhang@email.vn"
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input w-full rounded-xl px-3.5 py-2 text-sm"
                 />
               </div>
             </div>
 
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                 Địa chỉ
               </label>
               <input
@@ -420,19 +421,19 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
                 placeholder="Số nhà, đường, quận/huyện, tỉnh/thành phố..."
-                className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                className="apple-input w-full rounded-xl px-3.5 py-2 text-sm"
               />
             </div>
 
             <div className="grid gap-3.5 sm:grid-cols-3">
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Phân nhóm
                 </label>
                 <select
                   value={tier}
                   onChange={(e) => setTier(e.target.value as ClientTier)}
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input w-full rounded-xl px-3 py-2 text-sm"
                 >
                   {(Object.keys(CLIENT_TIER_LABELS) as ClientTier[]).map((t) => (
                     <option key={t} value={t}>
@@ -443,13 +444,13 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Trạng thái chăm sóc
                 </label>
                 <select
                   value={supportStatus}
                   onChange={(e) => setSupportStatus(e.target.value as ClientSupportStatus)}
-                  className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input w-full rounded-xl px-3 py-2 text-sm"
                 >
                   {(Object.keys(CLIENT_SUPPORT_LABELS) as ClientSupportStatus[]).map(
                     (s) => (
@@ -462,7 +463,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
               </div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+                <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                   Sức mua sẵn sàng (triệu VND)
                 </label>
                 <input
@@ -471,14 +472,14 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   step="0.1"
                   value={cashBalanceMillion}
                   onChange={(e) => setCashBalanceMillion(e.target.value)}
-                  className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                  className="apple-input font-mono-num w-full rounded-xl px-3 py-2 text-sm"
                 />
               </div>
             </div>
 
             {/* Holdings */}
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                 Cổ phiếu đang nắm (dạng: DGC: 1000; IJC: 15000; OCB: 5000 @ 10.5)
               </label>
               <textarea
@@ -486,16 +487,16 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 value={holdingsText}
                 onChange={(e) => setHoldingsText(e.target.value)}
                 placeholder="DGC: 1000; IJC: 15000; MSN: 10000; SAB: 1000"
-                className="fin-input font-mono-num w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-xs leading-relaxed text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                className="apple-input font-mono-num w-full rounded-xl px-3.5 py-2.5 text-xs leading-relaxed"
               />
               {parsedHoldings.length > 0 && (
-                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-slate-600">
-                  <span className="font-semibold text-slate-800">
+                <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs text-[#A1A1A6]">
+                  <span className="font-semibold text-[#F5F5F7]">
                     Nhận diện {parsedHoldings.length} mã:
                   </span>
                   {parsedHoldings.map((h) => (
                     <span key={h.ticker} className="font-mono-num">
-                      <strong className="text-[#004E8E]">{h.ticker}</strong>:{' '}
+                      <strong className="text-[#409CFF]">{h.ticker}</strong>:{' '}
                       {h.quantity.toLocaleString('vi-VN')}
                       {h.avgCost ? ` @${h.avgCost}` : ''}
                     </span>
@@ -505,13 +506,13 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
             </div>
 
             {/* Margin Loans Editor */}
-            <div className="space-y-3 border-t border-slate-200 pt-4">
+            <div className="space-y-3 border-t border-white/[0.08] pt-4">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <h3 className="font-display text-sm font-bold text-slate-900">
+                  <h3 className="font-display text-sm font-bold text-[#F5F5F7]">
                     Hợp đồng vay Margin ({marginLoanDrafts.length})
                   </h3>
-                  <p className="text-xs text-slate-500">
+                  <p className="text-xs text-[#8E8E93]">
                     Theo dõi giải ngân, đáo hạn, dư nợ và lãi vay của tài khoản
                   </p>
                 </div>
@@ -520,7 +521,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                   onClick={() =>
                     setMarginLoanDrafts((prev) => [...prev, emptyLoanDraft()])
                   }
-                  className="inline-flex min-h-[34px] items-center gap-1 rounded-lg border border-blue-200 bg-blue-50/70 px-2.5 py-1 text-xs font-semibold text-[#004E8E] hover:bg-blue-100 whitespace-nowrap"
+                  className="apple-btn-tinted inline-flex min-h-[34px] items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap"
                 >
                   <Plus className="h-3.5 w-3.5" />
                   Thêm món vay
@@ -528,7 +529,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
               </div>
 
               {marginLoanDrafts.length > 0 && (
-                <div className="divide-y divide-slate-200 rounded-xl border border-slate-200 bg-slate-50/50">
+                <div className="apple-well divide-y divide-white/[0.08] rounded-2xl">
                   {marginLoanDrafts.map((loan, idx) => {
                     const origPreview = parseFlexibleNumber(loan.originalDebt);
                     const currPreview = parseFlexibleNumber(loan.currentDebt);
@@ -538,7 +539,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                     return (
                       <div key={idx} className="space-y-3 p-4">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-xs font-bold text-slate-800">
+                          <span className="text-xs font-bold text-[#F5F5F7]">
                             Món vay #{idx + 1}
                           </span>
                           <button
@@ -549,7 +550,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                               )
                             }
                             aria-label={`Xóa món vay #${idx + 1}`}
-                            className="inline-flex items-center gap-1 text-xs font-semibold text-rose-600 hover:underline"
+                            className="inline-flex items-center gap-1 text-xs font-semibold text-[#FF453A] hover:underline"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                             Xóa món vay
@@ -558,7 +559,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
 
                         <div className="grid gap-3 sm:grid-cols-3">
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-[#A1A1A6]">
                               Loại hình vay
                             </label>
                             <input
@@ -568,11 +569,11 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'loanType', e.target.value)
                               }
                               placeholder="VD: Margin T+90"
-                              className="fin-input w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-[#A1A1A6]">
                               Ngày giải ngân
                             </label>
                             <input
@@ -582,11 +583,11 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'disbursementDate', e.target.value)
                               }
                               placeholder="dd/mm/yyyy"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-[#A1A1A6]">
                               Ngày đến hạn
                             </label>
                             <input
@@ -596,7 +597,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'maturityDate', e.target.value)
                               }
                               placeholder="dd/mm/yyyy"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
                         </div>
@@ -604,11 +605,11 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div>
                             <div className="mb-1 flex items-baseline justify-between gap-2">
-                              <label className="text-[11px] font-semibold text-slate-600">
+                              <label className="text-[11px] font-semibold text-[#A1A1A6]">
                                 Dư nợ gốc (VND)
                               </label>
                               {Number.isFinite(origPreview) && origPreview > 0 && (
-                                <span className="font-mono-num text-[11px] font-semibold text-slate-500">
+                                <span className="font-mono-num text-[11px] font-semibold text-[#8E8E93]">
                                   {formatVndFull(origPreview)} ({formatVndReadable(origPreview)})
                                 </span>
                               )}
@@ -620,17 +621,17 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'originalDebt', e.target.value)
                               }
                               placeholder="500,000,000"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
 
                           <div>
                             <div className="mb-1 flex items-baseline justify-between gap-2">
-                              <label className="text-[11px] font-semibold text-slate-600">
+                              <label className="text-[11px] font-semibold text-[#A1A1A6]">
                                 Dư nợ hiện tại (VND)
                               </label>
                               {Number.isFinite(currPreview) && currPreview > 0 && (
-                                <span className="font-mono-num text-[11px] font-bold text-[#004E8C]">
+                                <span className="font-mono-num text-[11px] font-bold text-[#409CFF]">
                                   {formatVndFull(currPreview)} ({formatVndReadable(currPreview)})
                                 </span>
                               )}
@@ -642,7 +643,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'currentDebt', e.target.value)
                               }
                               placeholder="450,000,000"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
                         </div>
@@ -650,11 +651,11 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                         <div className="grid gap-3 sm:grid-cols-2">
                           <div>
                             <div className="mb-1 flex items-baseline justify-between gap-2">
-                              <label className="text-[11px] font-semibold text-slate-600">
+                              <label className="text-[11px] font-semibold text-[#A1A1A6]">
                                 Lãi đến hạn hiện tại (VND)
                               </label>
                               {Number.isFinite(currIntPreview) && currIntPreview > 0 && (
-                                <span className="font-mono-num text-[11px] font-semibold text-slate-500">
+                                <span className="font-mono-num text-[11px] font-semibold text-[#8E8E93]">
                                   {formatVndFull(currIntPreview)}
                                 </span>
                               )}
@@ -666,17 +667,17 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'currentDueInterest', e.target.value)
                               }
                               placeholder="8,500,000"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
 
                           <div>
                             <div className="mb-1 flex items-baseline justify-between gap-2">
-                              <label className="text-[11px] font-semibold text-slate-600">
+                              <label className="text-[11px] font-semibold text-[#A1A1A6]">
                                 Lãi đến hạn dự kiến (VND)
                               </label>
                               {Number.isFinite(estIntPreview) && estIntPreview > 0 && (
-                                <span className="font-mono-num text-[11px] font-semibold text-slate-500">
+                                <span className="font-mono-num text-[11px] font-semibold text-[#8E8E93]">
                                   {formatVndFull(estIntPreview)}
                                 </span>
                               )}
@@ -688,14 +689,14 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'estimatedDueInterest', e.target.value)
                               }
                               placeholder="11,200,000"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
                         </div>
 
                         <div className="grid gap-3 sm:grid-cols-3">
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-[#A1A1A6]">
                               Số ngày còn lại
                             </label>
                             <input
@@ -705,7 +706,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'daysRemaining', e.target.value)
                               }
                               placeholder="Tự tính theo ngày đến hạn"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                             {(() => {
                               const liveDays = getEffectiveLoanDaysRemaining({
@@ -713,14 +714,14 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                               });
                               if (liveDays === null) return null;
                               return (
-                                <p className="font-mono-num mt-1 text-[11px] font-medium text-[#004E8E]">
+                                <p className="font-mono-num mt-1 text-[11px] font-medium text-[#409CFF]">
                                   Thời gian thực: {formatMaturityCountdownLabel(liveDays)}
                                 </p>
                               );
                             })()}
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-[#A1A1A6]">
                               Tỷ lệ hiện tại (%)
                             </label>
                             <input
@@ -730,11 +731,11 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'currentMarginRatio', e.target.value)
                               }
                               placeholder="VD: 52.5"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
                           <div>
-                            <label className="mb-1 block text-[11px] font-semibold text-slate-600">
+                            <label className="mb-1 block text-[11px] font-semibold text-[#A1A1A6]">
                               Số lần gia hạn
                             </label>
                             <input
@@ -744,7 +745,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                                 updateLoanField(idx, 'renewalCount', e.target.value)
                               }
                               placeholder="0"
-                              className="fin-input font-mono-num w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                              className="apple-input font-mono-num w-full rounded-xl px-2.5 py-1.5 text-xs"
                             />
                           </div>
                         </div>
@@ -757,7 +758,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
 
             {/* Notes */}
             <div>
-              <label className="mb-1.5 block text-xs font-semibold text-slate-700">
+              <label className="mb-1.5 block text-xs font-semibold text-[#A1A1A6]">
                 Ghi chú tư vấn &amp; khẩu vị đầu tư
               </label>
               <textarea
@@ -765,24 +766,24 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
                 value={notes}
                 onChange={(e) => setNotes(e.target.value)}
                 placeholder="Ví dụ: Thích nhóm ngân hàng & bán lẻ, cần báo ngay khi STB chạm 38 hoặc nhắc gia hạn margin..."
-                className="fin-input w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#004E8E] focus:outline-none"
+                className="apple-input w-full rounded-xl px-3.5 py-2.5 text-sm"
               />
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-slate-50 px-5 py-3.5 sm:px-6">
+          <div className="flex items-center justify-end gap-2.5 border-t border-white/[0.08] bg-[#161618] px-5 py-3.5 sm:px-6">
             <button
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="fin-btn-secondary min-h-[40px] rounded-xl border border-slate-300 px-4 py-2 text-xs font-semibold text-slate-700"
+              className="apple-btn-secondary min-h-[40px] rounded-full px-5 py-2 text-xs font-semibold"
             >
               Hủy
             </button>
             <button
               type="submit"
               disabled={saving}
-              className="fin-btn-3d inline-flex min-h-[40px] items-center gap-2 rounded-xl px-5 py-2 text-xs font-semibold text-white disabled:opacity-50"
+              className="apple-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded-full px-5 py-2 text-xs font-semibold disabled:opacity-50"
             >
               {saving ? (
                 <>

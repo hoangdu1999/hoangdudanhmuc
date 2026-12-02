@@ -71,34 +71,34 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Executive Filter & Search Card */}
-      <section className="vbse-card rounded-2xl p-5 sm:p-6">
+      {/* Apple Bento Filter & Search Header */}
+      <section className="apple-card rounded-[22px] p-5 sm:p-6">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
           <div>
-            <h2 className="font-display text-base font-extrabold tracking-tight text-[#0F172A] sm:text-lg">
-              Báo cáo phân tích từng cổ phiếu khuyến nghị
+            <h2 className="font-display text-lg font-bold tracking-tight text-white sm:text-xl">
+              Báo cáo phân tích cổ phiếu
             </h2>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-[#A1A1A6]">
               {isAdmin
                 ? 'Tổng hợp vùng mua, mục tiêu, cắt lỗ, tỷ lệ lợi nhuận/rủi ro và luận điểm chi tiết từng mã.'
                 : 'Tra cứu luận điểm đầu tư, định giá và các mốc quản trị rủi ro theo từng cổ phiếu.'}
             </p>
           </div>
-          <span className="font-mono-num rounded-md bg-slate-100 px-2.5 py-0.5 text-xs font-semibold text-slate-600">
+          <span className="font-mono-num rounded-full bg-white/[0.08] px-3 py-0.5 text-xs font-semibold text-[#A1A1A6]">
             {filtered.length} / {recommendations.length} mã
           </span>
         </div>
 
         <div className="mt-4 grid grid-cols-1 gap-2.5 md:grid-cols-12">
           <div className="relative md:col-span-5">
-            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#8E8E93]" />
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Tìm mã cổ phiếu, doanh nghiệp, luận điểm..."
               aria-label="Tìm kiếm phân tích cổ phiếu"
-              className="fin-input min-h-[40px] w-full rounded-lg border border-slate-200 bg-slate-50/70 py-2 pr-4 pl-10 text-xs font-medium text-[#0F172A] placeholder:text-slate-400 focus:bg-white focus:outline-none sm:text-sm"
+              className="apple-input min-h-[42px] w-full rounded-[12px] py-2 pr-4 pl-10 text-xs font-medium sm:text-sm"
             />
           </div>
 
@@ -110,7 +110,7 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
                   setActionFilter(e.target.value as 'ALL' | 'MUA' | 'BAN')
                 }
                 aria-label="Lọc theo hành động khuyến nghị"
-                className="fin-input min-h-[40px] w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none sm:text-sm"
+                className="apple-input min-h-[42px] w-full rounded-[12px] px-3 py-2 text-xs font-semibold sm:text-sm"
               >
                 <option value="ALL">Tất cả KN</option>
                 <option value="MUA">Khuyến nghị MUA</option>
@@ -125,7 +125,7 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
                   setStatusFilter(e.target.value as 'ALL' | RecommendationStatus)
                 }
                 aria-label="Lọc theo trạng thái khuyến nghị"
-                className="fin-input min-h-[40px] w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none sm:text-sm"
+                className="apple-input min-h-[42px] w-full rounded-[12px] px-3 py-2 text-xs font-semibold sm:text-sm"
               >
                 <option value="ALL">Mọi trạng thái</option>
                 <option value="OPEN">Đang mở</option>
@@ -139,7 +139,7 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
                 value={sectorFilter}
                 onChange={(e) => setSectorFilter(e.target.value)}
                 aria-label="Lọc theo nhóm ngành"
-                className="fin-input min-h-[40px] w-full rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 focus:bg-white focus:outline-none sm:text-sm"
+                className="apple-input min-h-[42px] w-full rounded-[12px] px-3 py-2 text-xs font-semibold sm:text-sm"
               >
                 <option value="ALL">Tất cả các ngành</option>
                 {sectors.map((sec) => (
@@ -154,24 +154,24 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
       </section>
 
       {/* Matrix Overview Table */}
-      <section className="vbse-card overflow-hidden rounded-2xl">
-        <div className="border-b border-slate-200/80 px-5 py-4 sm:px-6">
-          <h2 className="font-display text-base font-bold tracking-tight text-[#0F172A]">
+      <section className="apple-card overflow-hidden rounded-[22px]">
+        <div className="border-b border-white/[0.08] px-5 py-4 sm:px-6">
+          <h2 className="font-display text-base font-bold tracking-tight text-white">
             Ma trận mức giá &amp; Tỷ lệ Lợi nhuận / Rủi ro
           </h2>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-[#8E8E93]">
             Đơn vị nghìn đồng/cp · Nhấn vào mã cổ phiếu để cuộn nhanh tới thẻ luận điểm bên dưới
           </p>
         </div>
 
         {filtered.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
+          <div className="p-8 text-center text-sm text-[#A1A1A6]">
             Không tìm thấy cổ phiếu nào phù hợp với điều kiện lọc hiện tại.
           </div>
         ) : (
           <>
             {/* Mobile Grouped Cards */}
-            <div className="divide-y divide-slate-100 md:hidden">
+            <div className="divide-y divide-white/[0.07] md:hidden">
               {filtered.map((rec) => {
                 const ret = calculateReturnPct(rec.action, rec.basePrice, rec.currentPrice);
                 const rr = calculateRiskRewardRatio(
@@ -180,70 +180,71 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
                   rec.targetPrice,
                   rec.stopLossPrice
                 );
+                const isPos = ret >= 0;
 
                 return (
                   <button
                     key={rec.id}
                     type="button"
                     onClick={() => scrollToCard(rec.id)}
-                    className="w-full p-4 text-left transition-colors active:bg-slate-50"
+                    className="w-full p-4 text-left transition-colors active:bg-white/[0.05]"
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="font-display text-base font-extrabold text-[#0F172A]">
+                          <span className="font-display text-base font-bold text-white">
                             {rec.ticker}
                           </span>
                           <span
-                            className={`rounded px-2 py-0.5 text-[11px] font-bold ${
+                            className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
                               rec.action === 'MUA'
-                                ? 'bg-emerald-50 text-emerald-700'
-                                : 'bg-rose-50 text-rose-700'
+                                ? 'bg-[#30D158]/16 text-[#30D158]'
+                                : 'bg-[#FF453A]/16 text-[#FF453A]'
                             }`}
                           >
                             {rec.action === 'MUA' ? 'MUA' : 'BÁN'}
                           </span>
-                          <span className="text-xs font-medium text-slate-500">
+                          <span className="text-xs font-medium text-[#A1A1A6]">
                             {formatStatusLabel(rec.status)}
                           </span>
                         </div>
-                        <div className="mt-0.5 truncate text-xs text-slate-500">
+                        <div className="mt-0.5 truncate text-xs text-[#8E8E93]">
                           {rec.companyName}
                         </div>
                       </div>
                       <div className="font-mono-num shrink-0 text-right">
-                        <div className="text-sm font-extrabold text-[#0F172A]">
+                        <div className="text-sm font-bold text-white">
                           {rec.currentPrice.toFixed(2)}
                         </div>
-                        <div
-                          className={`text-xs font-bold ${
-                            ret >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                        <span
+                          className={`mt-0.5 inline-flex rounded-[6px] px-2 py-0.5 text-xs font-bold text-white ${
+                            isPos ? 'bg-[#34C759]' : 'bg-[#FF3B30]'
                           }`}
                         >
-                          {ret >= 0 ? '+' : ''}
+                          {isPos ? '+' : ''}
                           {ret.toFixed(1)}%
-                        </div>
+                        </span>
                       </div>
                     </div>
 
-                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                    <div className="mt-3 grid grid-cols-3 gap-2 rounded-2xl bg-[#2C2C2E]/70 px-3 py-2 text-xs">
                       <div>
-                        <div className="text-[11px] text-slate-500">Vùng mua</div>
-                        <div className="font-mono-num font-bold text-[#004E8E]">
+                        <div className="text-[11px] text-[#8E8E93]">Vùng mua</div>
+                        <div className="font-mono-num font-bold text-[#0A84FF]">
                           {rec.buyZoneMin.toFixed(1)}–{rec.buyZoneMax.toFixed(1)}
                         </div>
                       </div>
                       <div>
-                        <div className="text-[11px] text-slate-500">Mục tiêu</div>
-                        <div className="font-mono-num font-bold text-emerald-700">
+                        <div className="text-[11px] text-[#8E8E93]">Mục tiêu</div>
+                        <div className="font-mono-num font-bold text-[#30D158]">
                           {rec.targetPrice.toFixed(2)}
                         </div>
                       </div>
                       <div className="text-right">
-                        <div className="text-[11px] text-slate-500">Cắt lỗ · RR</div>
-                        <div className="font-mono-num font-bold text-rose-600">
+                        <div className="text-[11px] text-[#8E8E93]">Cắt lỗ · R/R</div>
+                        <div className="font-mono-num font-bold text-[#FF453A]">
                           {rec.stopLossPrice.toFixed(2)}{' '}
-                          <span className="font-semibold text-slate-500">
+                          <span className="font-semibold text-[#A1A1A6]">
                             (1:{rr.toFixed(1)})
                           </span>
                         </div>
@@ -254,21 +255,21 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
               })}
             </div>
 
-            {/* Desktop Institutional Table */}
+            {/* Desktop Apple Stocks Table */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-bold tracking-wider text-slate-500 uppercase">
+                  <tr className="border-b border-white/[0.08] bg-white/[0.02] text-xs font-medium text-[#8E8E93]">
                     <th className="py-3 pr-3 pl-6">Mã cổ phiếu</th>
                     <th className="py-3 px-2">Chiều &amp; Trạng thái</th>
                     <th className="py-3 px-2 text-right">Vùng mua</th>
                     <th className="py-3 px-2 text-right">Mục tiêu</th>
                     <th className="py-3 px-2 text-right">Cắt lỗ</th>
-                    <th className="py-3 px-2 text-right">Tỷ lệ RR</th>
+                    <th className="py-3 px-2 text-right">Tỷ lệ R/R</th>
                     <th className="py-3 pr-6 pl-2 text-right">Hiện tại</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 bg-white">
+                <tbody className="divide-y divide-white/[0.07]">
                   {filtered.map((rec) => {
                     const ret = calculateReturnPct(rec.action, rec.basePrice, rec.currentPrice);
                     const upside = calculateUpsideToTargetPct(rec.action, rec.basePrice, rec.targetPrice);
@@ -279,78 +280,79 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
                       rec.targetPrice,
                       rec.stopLossPrice
                     );
+                    const isPos = ret >= 0;
 
                     return (
                       <tr
                         key={rec.id}
-                        className="transition-colors hover:bg-slate-50/80"
+                        className="transition-colors hover:bg-white/[0.04]"
                       >
                         <td className="py-3.5 pr-3 pl-6">
                           <button
                             type="button"
                             onClick={() => scrollToCard(rec.id)}
-                            className="inline-flex items-center gap-1 text-left font-extrabold text-[#004E8E] hover:underline"
+                            className="inline-flex items-center gap-1 text-left font-bold text-[#0A84FF] hover:text-[#409CFF]"
                           >
                             <span>{rec.ticker}</span>
                             <ChevronRight className="h-3.5 w-3.5 opacity-70" />
                           </button>
-                          <div className="max-w-[230px] truncate text-xs text-slate-500">
+                          <div className="max-w-[230px] truncate text-xs text-[#A1A1A6]">
                             {rec.companyName}
                           </div>
                         </td>
                         <td className="py-3.5 px-2 text-xs">
                           <span
-                            className={`inline-flex rounded px-2 py-0.5 text-[11px] font-bold ${
+                            className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-bold ${
                               rec.action === 'MUA'
-                                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-                                : 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20'
+                                ? 'bg-[#30D158]/16 text-[#30D158]'
+                                : 'bg-[#FF453A]/16 text-[#FF453A]'
                             }`}
                           >
                             {rec.action === 'MUA' ? 'MUA' : 'BÁN'}
                           </span>
-                          <div className="mt-1 text-[11px] font-medium text-slate-500">
+                          <div className="mt-1 text-[11px] font-medium text-[#8E8E93]">
                             {formatStatusLabel(rec.status)}
                           </div>
                         </td>
                         <td className="font-mono-num py-3.5 px-2 text-right">
-                          <div className="font-bold text-[#004E8E]">
+                          <div className="font-bold text-[#0A84FF]">
                             {rec.buyZoneMin.toFixed(2)} – {rec.buyZoneMax.toFixed(2)}
                           </div>
-                          <div className="text-[11px] text-slate-500">
+                          <div className="text-[11px] text-[#8E8E93]">
                             KN {rec.basePrice.toFixed(2)}
                           </div>
                         </td>
                         <td className="font-mono-num py-3.5 px-2 text-right">
-                          <div className="font-bold text-emerald-700">
+                          <div className="font-bold text-[#30D158]">
                             {rec.targetPrice.toFixed(2)}
                           </div>
-                          <div className="text-[11px] font-semibold text-emerald-600">
+                          <div className="text-[11px] font-medium text-[#30D158]/85">
                             +{upside.toFixed(1)}%
                           </div>
                         </td>
                         <td className="font-mono-num py-3.5 px-2 text-right">
-                          <div className="font-bold text-rose-600">
+                          <div className="font-bold text-[#FF453A]">
                             {rec.stopLossPrice.toFixed(2)}
                           </div>
-                          <div className="text-[11px] font-semibold text-rose-500">
+                          <div className="text-[11px] font-medium text-[#FF453A]/85">
                             -{downside.toFixed(1)}%
                           </div>
                         </td>
-                        <td className="font-mono-num py-3.5 px-2 text-right font-bold text-[#0F172A]">
+                        <td className="font-mono-num py-3.5 px-2 text-right font-bold text-white">
                           1 : {rr.toFixed(2)}
                         </td>
                         <td className="font-mono-num py-3.5 pr-6 pl-2 text-right">
-                          <div className="font-extrabold text-[#0F172A]">
+                          <div className="font-bold text-white">
                             {rec.currentPrice.toFixed(2)}
                           </div>
-                          <div
-                            className={`text-xs font-bold ${
-                              ret >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                          <span
+                            className={`mt-0.5 inline-flex min-w-[68px] items-center justify-end rounded-[6px] px-2 py-0.5 text-xs font-bold text-white ${
+                              isPos ? 'bg-[#34C759]' : 'bg-[#FF3B30]'
                             }`}
                           >
-                            {ret >= 0 ? '+' : ''}
+                            {isPos ? '+' : ''}
                             {ret.toFixed(1)}%
-                          </div>
+                          </span>
                         </td>
                       </tr>
                     );
@@ -362,7 +364,7 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
         )}
       </section>
 
-      {/* Detailed Research Cards */}
+      {/* Detailed Research Bento Cards */}
       {filtered.length > 0 && (
         <section className="space-y-4">
           {filtered.map((rec) => {
@@ -375,56 +377,59 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
               rec.targetPrice,
               rec.stopLossPrice
             );
+            const isPos = ret >= 0;
 
             const statusPillCls =
               rec.status === 'TARGET_HIT'
-                ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
+                ? 'bg-[#30D158]/16 text-[#30D158]'
                 : rec.status === 'STOP_LOSS'
-                  ? 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20'
-                  : 'bg-[#EFF6FF] text-[#004E8E] ring-1 ring-[#004E8E]/15';
+                  ? 'bg-[#FF453A]/16 text-[#FF453A]'
+                  : 'bg-[#0A84FF]/16 text-[#0A84FF]';
 
             return (
               <article
                 key={rec.id}
                 id={`stock-analysis-card-${rec.id}`}
-                className="vbse-card-interactive rounded-2xl p-5 sm:p-6"
+                className="apple-card-interactive rounded-[22px] p-5 sm:p-6"
               >
                 <div className="flex flex-wrap items-start justify-between gap-4">
                   <div className="flex items-start gap-3.5">
                     <span
-                      className={`font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-xl text-sm font-extrabold text-white shadow-2xs ${
-                        rec.action === 'MUA' ? 'bg-[#0B1F3A]' : 'bg-rose-700'
+                      className={`font-display flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-sm font-bold text-white ${
+                        rec.action === 'MUA'
+                          ? 'bg-[#0A84FF]'
+                          : 'bg-[#FF3B30]'
                       }`}
                     >
                       {rec.ticker}
                     </span>
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="font-display text-xl font-extrabold tracking-tight text-[#0F172A]">
+                        <h3 className="font-display text-xl font-bold tracking-tight text-white">
                           {rec.ticker}
                         </h3>
                         <span
-                          className={`rounded-md px-2.5 py-0.5 text-[11px] font-bold uppercase ${
+                          className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
                             rec.action === 'MUA'
-                              ? 'bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20'
-                              : 'bg-rose-50 text-rose-700 ring-1 ring-rose-600/20'
+                              ? 'bg-[#30D158]/16 text-[#30D158]'
+                              : 'bg-[#FF453A]/16 text-[#FF453A]'
                           }`}
                         >
                           Khuyến nghị {rec.action === 'MUA' ? 'MUA' : 'BÁN'}
                         </span>
-                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${statusPillCls}`}>
+                        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${statusPillCls}`}>
                           {formatStatusLabel(rec.status)}
                         </span>
                         {rec.publishStatus === 'DRAFT' && (
-                          <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-bold text-amber-700 ring-1 ring-amber-500/25">
+                          <span className="rounded-full bg-[#FF9F0A]/18 px-2.5 py-0.5 text-[11px] font-semibold text-[#FF9F0A]">
                             Bản nháp
                           </span>
                         )}
                       </div>
-                      <p className="mt-1 text-sm font-bold text-slate-800">
+                      <p className="mt-1 text-sm font-semibold text-[#F5F5F7]">
                         {rec.companyName}
                       </p>
-                      <p className="mt-0.5 text-xs text-slate-500">
+                      <p className="mt-0.5 text-xs text-[#8E8E93]">
                         {rec.exchange} · {rec.sector} · Mở {formatVnDate(rec.createdAt)}
                       </p>
                     </div>
@@ -434,125 +439,125 @@ export const StockAnalysisView: React.FC<StockAnalysisViewProps> = ({
                     <button
                       type="button"
                       onClick={() => onOpenCalculator(rec)}
-                      className="vbse-btn-secondary inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-xs font-semibold sm:flex-initial"
+                      className="apple-btn-secondary inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold sm:flex-initial"
                     >
-                      <Calculator className="h-3.5 w-3.5" />
+                      <Calculator className="h-3.5 w-3.5 text-[#0A84FF]" />
                       Tính vốn mua
                     </button>
                     <button
                       type="button"
                       onClick={() => onSelectDetail(rec)}
-                      className="vbse-btn-primary inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-xs font-semibold sm:flex-initial"
+                      className="apple-btn-primary inline-flex min-h-[38px] flex-1 items-center justify-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold sm:flex-initial"
                     >
-                      Xem biểu đồ &amp; Hồ sơ
+                      Xem đồ thị &amp; Hồ sơ
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   </div>
                 </div>
 
                 {/* 4-Tile Price Strip */}
-                <div className="mt-5 grid grid-cols-2 divide-y divide-slate-200/80 overflow-hidden rounded-xl border border-slate-200/80 bg-slate-50/70 sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                <div className="apple-well mt-5 grid grid-cols-2 divide-y divide-white/[0.07] overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-x sm:divide-y-0">
                   <div className="px-4 py-3">
-                    <div className="text-[11px] font-semibold text-slate-500">Vùng giá mua</div>
-                    <div className="font-mono-num mt-1 text-base font-extrabold text-[#004E8E]">
+                    <div className="text-xs font-medium text-[#8E8E93]">Vùng giá mua</div>
+                    <div className="font-mono-num mt-1 text-base font-bold text-[#0A84FF]">
                       {rec.buyZoneMin.toFixed(2)} – {rec.buyZoneMax.toFixed(2)}
                     </div>
-                    <div className="font-mono-num text-[11px] text-slate-500">
+                    <div className="font-mono-num text-[11px] text-[#A1A1A6]">
                       Giá KN {rec.basePrice.toFixed(2)}
                     </div>
                   </div>
 
                   <div className="px-4 py-3">
-                    <div className="text-[11px] font-semibold text-slate-500">Giá mục tiêu</div>
-                    <div className="font-mono-num mt-1 text-base font-extrabold text-emerald-700">
+                    <div className="text-xs font-medium text-[#8E8E93]">Giá mục tiêu</div>
+                    <div className="font-mono-num mt-1 text-base font-bold text-[#30D158]">
                       {rec.targetPrice.toFixed(2)}
                     </div>
-                    <div className="font-mono-num text-[11px] font-semibold text-emerald-600">
+                    <div className="font-mono-num text-[11px] font-medium text-[#30D158]/85">
                       Kỳ vọng +{upside.toFixed(1)}%
                     </div>
                   </div>
 
                   <div className="px-4 py-3">
-                    <div className="text-[11px] font-semibold text-slate-500">Mức cắt lỗ</div>
-                    <div className="font-mono-num mt-1 text-base font-extrabold text-rose-600">
+                    <div className="text-xs font-medium text-[#8E8E93]">Mức cắt lỗ</div>
+                    <div className="font-mono-num mt-1 text-base font-bold text-[#FF453A]">
                       {rec.stopLossPrice.toFixed(2)}
                     </div>
-                    <div className="font-mono-num text-[11px] font-semibold text-rose-500">
+                    <div className="font-mono-num text-[11px] font-medium text-[#FF453A]/85">
                       Rủi ro -{downside.toFixed(1)}%
                     </div>
                   </div>
 
                   <div className="px-4 py-3">
-                    <div className="text-[11px] font-semibold text-slate-500">Hiện tại · RR</div>
-                    <div className="font-mono-num mt-1 text-base font-extrabold text-[#0F172A]">
+                    <div className="text-xs font-medium text-[#8E8E93]">Hiện tại · R/R</div>
+                    <div className="font-mono-num mt-1 text-base font-bold text-white">
                       {rec.currentPrice.toFixed(2)}{' '}
                       <span
                         className={`text-xs font-bold ${
-                          ret >= 0 ? 'text-emerald-700' : 'text-rose-600'
+                          isPos ? 'text-[#30D158]' : 'text-[#FF453A]'
                         }`}
                       >
-                        ({ret >= 0 ? '+' : ''}
+                        ({isPos ? '+' : ''}
                         {ret.toFixed(1)}%)
                       </span>
                     </div>
-                    <div className="font-mono-num text-[11px] text-slate-500">
-                      Tỷ lệ RR 1 : {rr.toFixed(2)}
+                    <div className="font-mono-num text-[11px] text-[#A1A1A6]">
+                      Tỷ lệ R/R 1 : {rr.toFixed(2)}
                     </div>
                   </div>
                 </div>
 
-                {/* Thesis + Risks */}
+                {/* Thesis + Risks (Clean Bento Wells, zero side stripes) */}
                 <div className="mt-4 grid grid-cols-1 gap-3.5 lg:grid-cols-2">
-                  <div className="rounded-xl border border-slate-200/80 border-l-4 border-l-[#004E8E] bg-slate-50/50 p-4">
-                    <h4 className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-[#004E8E] uppercase">
-                      <TrendingUp className="h-3.5 w-3.5" />
+                  <div className="apple-well rounded-2xl p-4">
+                    <h4 className="flex items-center gap-2 text-xs font-bold text-[#0A84FF]">
+                      <TrendingUp aria-hidden="true" className="h-3.5 w-3.5" />
                       Luận điểm đầu tư
                     </h4>
-                    <p className="mt-2 text-sm leading-relaxed text-[#0F172A]">
+                    <p className="mt-2 text-sm leading-relaxed text-[#F5F5F7]">
                       {rec.thesis}
                     </p>
                   </div>
 
-                  <div className="rounded-xl border border-slate-200/80 border-l-4 border-l-rose-500 bg-rose-50/20 p-4">
-                    <h4 className="flex items-center gap-1.5 text-[11px] font-bold tracking-wider text-rose-700 uppercase">
-                      <ShieldAlert className="h-3.5 w-3.5" />
+                  <div className="rounded-2xl border border-[#FF453A]/20 bg-[#FF453A]/[0.07] p-4">
+                    <h4 className="flex items-center gap-2 text-xs font-bold text-[#FF453A]">
+                      <ShieldAlert aria-hidden="true" className="h-3.5 w-3.5" />
                       Rủi ro cần theo dõi
                     </h4>
-                    <p className="mt-2 text-sm leading-relaxed text-[#0F172A]">
+                    <p className="mt-2 text-sm leading-relaxed text-[#F5F5F7]">
                       {rec.risks}
                     </p>
                   </div>
                 </div>
 
                 {/* Technical Metrics Footer */}
-                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-slate-100 pt-3.5 text-xs text-slate-500">
+                <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-1.5 border-t border-white/[0.07] pt-3.5 text-xs text-[#8E8E93]">
                   <span>
                     RSI(14):{' '}
-                    <strong className="font-mono-num text-[#0F172A]">
+                    <strong className="font-mono-num text-[#F5F5F7]">
                       {rec.technicals.rsi14.toFixed(1)}
                     </strong>
                   </span>
                   <span>
                     MACD:{' '}
-                    <strong className="text-[#0F172A]">
+                    <strong className="text-[#F5F5F7]">
                       {rec.technicals.macdSignal}
                     </strong>
                   </span>
                   <span>
                     MA20 / MA50:{' '}
-                    <strong className="font-mono-num text-[#0F172A]">
+                    <strong className="font-mono-num text-[#F5F5F7]">
                       {rec.technicals.ma20.toFixed(2)} / {rec.technicals.ma50.toFixed(2)}
                     </strong>
                   </span>
                   <span>
                     P/E dự phóng:{' '}
-                    <strong className="font-mono-num text-[#0F172A]">
+                    <strong className="font-mono-num text-[#F5F5F7]">
                       {rec.technicals.pe.toFixed(1)}x
                     </strong>
                   </span>
                   <span>
                     ROE:{' '}
-                    <strong className="font-mono-num text-emerald-700">
+                    <strong className="font-mono-num text-[#30D158]">
                       {rec.technicals.roe.toFixed(1)}%
                     </strong>
                   </span>
