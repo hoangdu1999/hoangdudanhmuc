@@ -4,6 +4,16 @@
   "main": "worker/index.ts",
   "compatibility_date": "2026-12-07",
   "compatibility_flags": ["nodejs_compat"],
+  "routes": [
+    {
+      "pattern": "ghiendautu.com",
+      "custom_domain": true
+    },
+    {
+      "pattern": "www.ghiendautu.com",
+      "custom_domain": true
+    }
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",
