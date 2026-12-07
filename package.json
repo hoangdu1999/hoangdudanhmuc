@@ -6,9 +6,10 @@
   "scripts": {
     "dev": "tsx server.ts",
     "build": "vite build && esbuild server.ts --bundle --platform=node --format=esm --packages=external --outfile=server.js",
+    "build:worker": "vite build && esbuild worker/index.ts --bundle --platform=browser --conditions=workerd,worker,browser --format=esm --target=es2022 --outfile=dist-worker/worker.mjs",
     "start": "NODE_ENV=production node server.js",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist dist-worker server.js",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
