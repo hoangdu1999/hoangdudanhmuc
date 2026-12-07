@@ -594,3 +594,141 @@ test('real-time maturity countdown decrements daily in Vietnam timezone (4 today
   assert.equal(summaryDueSoon.minDaysRemaining, 7);
   assert.equal(summaryDueSoon.hasMaturingSoon, true);
 });
+
+test('parseAndMergeImportSources joins all 4 VBSE reports by base account 007Cxxxxxx, cleans raw codes, rolls up .01/.10/.20 holdings, and flags Call Margin / overdue loans', async () => {
+  const {
+    extractBaseAccountNumber,
+    parseAndMergeImportSources,
+    parsePastedTextToMatrix,
+    splitMultiTablePastedText,
+    computeClientImportPlan,
+    summarizeClientMarginLoans,
+  } = await import('./clientPortfolio');
+
+  assert.equal(extractBaseAccountNumber('007C900111.01'), '007C900111');
+  assert.equal(extractBaseAccountNumber('007C900111.10'), '007C900111');
+  assert.equal(extractBaseAccountNumber('007C900111.20'), '007C900111');
+  assert.equal(extractBaseAccountNumber('007C900111'), '007C900111');
+
+  // 1. Report 1: VBSE Customer Profile (3128 - 53-col style subset with NFD headers, 9999/12/31 DOB, dummy email, duplicate status rows, closed account)
+  const report1Csv = [
+    'Chọn,Tài khoản,Tên KH,Trạng thái hồ sơ,Số ngày còn lại,Giới tính,Ngày sinh,Loại giấy ĐKSH,Số ĐKSH,Di động,Email,Địa chỉ,Cá nhân/ Tổ chức,Nhóm phí GD,Ngày mở,Trạng thái,Trạng thái VSD',
+    ',007C900111,Nguyễn Minh Anh,1:Đã hoàn thiện,0,1:Nam,1986/05/20,1:CMND,079086000111,912345678,khongcoemail@vbse.vn,"Quận 3, TP.HCM",1:Cá nhân,VBSE_KIM_CUONG,2024/11/01,Active,2:VSD xác nhận',
+    ',007C900111,Nguyễn Minh Anh,0:Chưa hoàn thiện,15,1:Nam,9999/12/31,1:CMND,079086000111,,khongcoemail@vbse.vn,,1:Cá nhân,VBSE_PHO_THONG,2024/10/28,New,4:Từ chối bởi Gate',
+    ',007C900222,Lê Thu Hương,1:Đã hoàn thiện,0,2:Nữ,9999/12/31,1:CMND,079090000222,0988111222;0903111222,huong.demo@example.com,Hà Nội,1:Cá nhân,VBSE_PHO_THONG,2025/02/10,Active,2:VSD xác nhận',
+    ',007C900333,Trần Quốc Đạt,3:Chưa hoàn thiện và TK rỗng,0,1:Nam,9999/12/31,1:CMND,079091000333,0905000333,khongcoemail@vbse.vn,Đà Nẵng,1:Cá nhân,VBSE_PHO_THONG,2024/01/15,Close,2:VSD xác nhận',
+    ',007C900444,Phạm Văn Bình,1:Đã hoàn thiện,0,0:Khác,9999/12/31,1:CMND,079092000444,0905000444,khongcoemail@vbse.vn,Cần Thơ,1:Cá nhân,VBSE_PHO_THONG,2023/06/01,Sleeping,-1:Offline',
+  ].join('\n');
+
+  // 2. Report 2: VBSE Sub-Account Stock Holdings (3153 - 11 cols, cross-subaccount sum .10 + .20, sold-out 0 balance, CW 8 chars, Bond 9 chars)
+  const report2Csv = [
+    'Ngày GD,Tiểu khoản,Họ tên,Loại CK,Mã CK,Đầu ngày,PS tăng,PS giảm,Số dư hiện tại,Loại KH,Cá nhân/TC',
+    '2026/12/04,007C900111.10,Nguyễn Minh Anh,10:Chuyển nhượng tự do,FPT,12600,0,0,12600,1:Trong nước,1:Cá nhân',
+    '2026/12/04,007C900111.20,Nguyễn Minh Anh,10:Chuyển nhượng tự do,FPT,20400,0,0,20400,1:Trong nước,1:Cá nhân',
+    '2026/12/04,007C900111.20,Nguyễn Minh Anh,10:Chuyển nhượng tự do,CACB2623,50000,0,0,50000,1:Trong nước,1:Cá nhân',
+    '2026/12/04,007C900111.01,Nguyễn Minh Anh,10:Chuyển nhượng tự do,NBC,300,0,300,0,1:Trong nước,1:Cá nhân',
+    '2026/12/04,007C900222.01,Lê Thu Hương,10:Chuyển nhượng tự do,CII425021,5833,0,0,5833,1:Trong nước,1:Cá nhân',
+    '2026/12/04,007C900222.10,Lê Thu Hương,10:Chuyển nhượng tự do,VIX,0,1200,0,1200,1:Trong nước,1:Cá nhân',
+  ].join('\n');
+
+  // 3. Report 3 + Report 4 pasted together (with stray tabs inside Report 3 CSV header labels!)
+  const combinedReport3And4Paste = [
+    'Chọn,Tiểu khoản,Họ tên,Nguồn giải ngân,Chi tiết,Tổng tài sản Margin,Tài sản thực Margin\t\t\t,Tiền mặt,Tiền bán chờ về,Tiền mua chưa thanh toán,GTCK margin,GT Quyền margin,Tổng nợ + lãi,Tổng nợ ròng,TL hiện tại\t,Mức cảnh báo,GT CK cần bán\t\t,GT tiền bổ sung\t\t,TL duy trì,TL cảnh báo,TL giải chấp,Số ngày chạm liên tiếp,NVCS,Trạng thái,Hạn mức Margin',
+    'False,007C900111.10,Nguyễn Minh Anh,LOCAL,Chi tiết,2263771150,1116820063,64184467,0,0,2263771150,0,1146951087,1146951087,0.49334,Mức 0,0,0,0.4,0.4,0.35,0,00276,1:ACTIVE,4000000000',
+    'False,007C900222.10,Lê Thu Hương,LOCAL,Chi tiết,2579550305,-717133021,1555002750,903974400,1559605905,1675575905,0,3296683326,837706176,-5.9477,Mức 2,"837,706,176","765,362,283",0.4,0.4,0.35,2,00276,1:ACTIVE,3000000000',
+    'Sel,Ngày GD,Số TT,Nguồn giải ngân,Ngày vay,Ngày hết hạn,Tiểu khoản,Họ tên,Tổng nợ,Đã trả,Trả nợ chờ duyệt,Còn nợ,Lãi đã trả,Lãi đến ngày hiện tại,Lãi đến hạn dự kiến,Phí QL đã trả,Phí QL đến ngày hiện tại,Phí QL đến hạn dự kiến,Số ngày vay,Số ngày còn lại,Số lần gia hạn,Loại giải ngân',
+    'False,2026/12/07,47187,LOCAL,2026/11/06,2027/02/04,007C900111.10,Nguyễn Minh Anh,173509875,0,0,173509875,0,2033724,5904365,0,0,0,31,59,0,0:Giải ngân mua',
+    'False,2026/12/07,41132,LOCAL,2026/08/25,2027/02/21,007C900111.10,Nguyễn Minh Anh,893488225,11935242,0,881552983,30376194,4666410,29998364,0,0,0,104,76,1,0:Giải ngân mua',
+    'False,2026/12/07,39232,LOCAL,2026/08/04,2026/11/02,007C900222.10,Lê Thu Hương,781170000,642860724,0,138309276,28074060,7451993,7451993,0,0,0,125,-35,0,0:Giải ngân mua',
+  ].join('\n');
+
+  const splitBlocks = splitMultiTablePastedText(combinedReport3And4Paste);
+  assert.equal(splitBlocks.length, 2);
+
+  const merged = parseAndMergeImportSources([
+    { id: 'r1', name: '3128-KH.xlsx', matrix: parsePastedTextToMatrix(report1Csv) },
+    { id: 'r2', name: '3153-CK.xlsx', matrix: parsePastedTextToMatrix(report2Csv) },
+    { id: 'r3', name: 'MarginStatus.csv', matrix: parsePastedTextToMatrix(splitBlocks[0]) },
+    { id: 'r4', name: 'MarginLoans.csv', matrix: parsePastedTextToMatrix(splitBlocks[1]) },
+  ]);
+
+  assert.deepEqual(merged.vbseChecklist, {
+    customerProfile: true,
+    stockHoldings: true,
+    marginStatus: true,
+    marginLoans: true,
+  });
+  assert.equal(merged.rows.length, 4); // 900111, 900222, 900333 (Closed), 900444 (Sleeping empty)
+
+  // Verify smart filtering in computeClientImportPlan
+  const planFiltered = computeClientImportPlan(merged.rows, [], {
+    skipOddLots: false,
+    removeMissingAccounts: false,
+    skipClosedOrRejected: true,
+    onlyActiveOrFunded: true,
+    nowIso: '2026-12-07T09:00:00.000Z',
+  });
+
+  assert.equal(planFiltered.skippedClosedCount, 1); // 007C900333 (Close, 0 assets)
+  assert.equal(planFiltered.skippedEmptyCount, 1); // 007C900444 (Sleeping, 0 assets)
+  assert.equal(planFiltered.toCreate.length, 2);
+
+  const c1 = planFiltered.toCreate.find((c) => c.accountNumber === '007C900111')!;
+  assert.ok(c1);
+  assert.equal(c1.fullName, 'Nguyễn Minh Anh');
+  assert.equal(c1.phone, '0912345678'); // restored leading 0
+  assert.equal(c1.email, ''); // stripped khongcoemail@vbse.vn
+  assert.equal(c1.gender, 'Nam');
+  assert.equal(c1.birthDate, '20/05/1986'); // ignored 9999/12/31 from rejected duplicate row
+  assert.equal(c1.openedDate, '01/11/2024');
+  assert.equal(c1.accountStatus, 'Đang hoạt động'); // Active ranked above rejected New row
+  assert.equal(c1.tier, 'VIP'); // VBSE_KIM_CUONG
+  assert.equal(c1.cashBalanceMillion, 64.18); // 64,184,467 VND -> 64.18 triệu
+  // Holdings: FPT summed 12,600 (.10) + 20,400 (.20) = 33,000; CW CACB2623 = 50,000; NBC (0) excluded
+  assert.equal(c1.holdings.length, 2);
+  assert.equal(c1.holdings.find((h) => h.ticker === 'FPT')?.quantity, 33000);
+  assert.equal(c1.holdings.find((h) => h.ticker === 'CACB2623')?.quantity, 50000);
+  assert.equal(c1.marginLoans?.length, 2);
+  assert.equal(c1.marginLoans?.[0].currentMarginRatio, 49.33); // 0.49334 * 100
+
+  const c2 = planFiltered.toCreate.find((c) => c.accountNumber === '007C900222')!;
+  assert.ok(c2);
+  assert.equal(c2.phone, '0988111222'); // extracted first valid VN mobile
+  assert.equal(c2.email, 'huong.demo@example.com');
+  assert.equal(c2.birthDate, ''); // 9999/12/31 stripped
+  assert.equal(c2.cashBalanceMillion, 1555); // 1,555,002,750 VND -> 1555 triệu
+  assert.equal(c2.supportStatus, 'NEEDS_SUPPORT'); // Call Margin Mức 2 + overdue -35 days
+  assert.ok(c2.accountStatus?.includes('Call Margin Mức 2'));
+  assert.equal(c2.holdings.find((h) => h.ticker === 'CII425021')?.quantity, 5833);
+  assert.equal(c2.holdings.find((h) => h.ticker === 'VIX')?.quantity, 1200);
+
+  const c2Margin = summarizeClientMarginLoans(c2, new Date('2026-12-07T09:00:00+07:00'));
+  assert.equal(c2Margin.lowestMarginRatio, -594.77);
+  assert.equal(c2Margin.hasOverdue, true);
+  assert.equal(c2Margin.minDaysRemaining, -35);
+
+  // Verify seamless upgrade of legacy .01 existing client without creating duplicate document
+  const legacyExisting: ClientPortfolio[] = [
+    {
+      ...c1,
+      id: 'client-007c900111-01',
+      accountNumber: '007C900111.01',
+      notes: 'Khách VIP lâu năm',
+      holdings: [{ ticker: 'FPT', quantity: 10000 }],
+      holdingTickers: ['FPT'],
+    },
+  ];
+  const upgradePlan = computeClientImportPlan(merged.rows, legacyExisting, {
+    skipOddLots: false,
+    removeMissingAccounts: true,
+    skipClosedOrRejected: true,
+    onlyActiveOrFunded: true,
+    nowIso: '2026-12-07T10:00:00.000Z',
+  });
+  assert.equal(upgradePlan.toDeleteIds.length, 0);
+  const upgraded = upgradePlan.toUpdate.find((u) => u.id === 'client-007c900111-01')!;
+  assert.ok(upgraded);
+  assert.equal(upgraded.accountNumber, '007C900111');
+  assert.equal(upgraded.notes, 'Khách VIP lâu năm');
+  assert.equal(upgraded.holdings.find((h) => h.ticker === 'FPT')?.quantity, 33000);
+});

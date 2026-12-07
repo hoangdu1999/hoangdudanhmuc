@@ -415,3 +415,43 @@ test('sanitizeClientPortfolioForFirestore clamps profile fields and bounds margi
   assert.equal(loans[0].renewalCount, 0);
   assert.equal(loans[1].currentMarginRatio, 51.26);
 });
+
+test('sanitizeClientPortfolioForFirestore preserves 8-9 char Covered Warrants / Bonds and negative Call Margin ratios', () => {
+  const sanitized = sanitizeClientPortfolioForFirestore({
+    id: 'client-007c999001',
+    fullName: 'Khách Thử Nghiệm CW',
+    accountNumber: '007C999001',
+    phone: '0901234567',
+    tier: 'MARGIN',
+    supportStatus: 'NEEDS_SUPPORT',
+    notes: '',
+    cashBalanceMillion: 1555,
+    holdings: [
+      { ticker: 'FPT', quantity: 10000 },
+      { ticker: 'CACB2623', quantity: 50000 },
+      { ticker: 'CII425021', quantity: 5833 },
+    ],
+    holdingTickers: [],
+    marginLoans: [
+      {
+        loanType: 'Giải ngân mua #90001',
+        disbursementDate: '10/11/2026',
+        maturityDate: '08/02/2027',
+        originalDebt: 1_700_000_000,
+        currentDebt: 424_000_000,
+        daysRemaining: 63,
+        currentDueInterest: 4_300_000,
+        estimatedDueInterest: 14_400_000,
+        currentMarginRatio: -594.77,
+        renewalCount: 0,
+      },
+    ],
+    lastImportedAt: '2026-12-07T09:00:00.000Z',
+    lastContactedAt: '',
+    createdAt: '2026-12-07T09:00:00.000Z',
+  });
+
+  assert.deepEqual(sanitized.holdingTickers, ['FPT', 'CACB2623', 'CII425021']);
+  const loans = sanitized.marginLoans as Array<Record<string, unknown>>;
+  assert.equal(loans[0].currentMarginRatio, -594.77);
+});

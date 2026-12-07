@@ -387,6 +387,11 @@ export interface ParsedClientImportRow {
   marginLoans?: ClientMarginLoan[];
   hasHoldingsColumn?: boolean;
   hasMarginLoanColumns?: boolean;
+  isClosedOrRejected?: boolean;
+  isDormant?: boolean;
+  forceNeedsSupport?: boolean;
+  marginRatioOverridePct?: number;
+  fallbackSummaryLoan?: ClientMarginLoan;
   sourceRowIndex: number;
 }
 
@@ -421,6 +426,8 @@ export interface ClientImportPlan {
   unchangedCount: number;
   toDeleteIds: string[];
   skippedOddLotHoldingsCount: number;
+  skippedClosedCount?: number;
+  skippedEmptyCount?: number;
 }
 
 export interface TickerHolderEntry {

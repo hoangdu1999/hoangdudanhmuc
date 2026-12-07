@@ -202,7 +202,7 @@ export const ClientFormModal: React.FC<ClientFormModalProps> = ({
             Number.isFinite(currInt) && currInt >= 0 ? Math.round(currInt) : 0,
           estimatedDueInterest:
             Number.isFinite(estInt) && estInt >= 0 ? Math.round(estInt) : 0,
-          ...(Number.isFinite(ratio) && ratio > 0
+          ...(Number.isFinite(ratio) && ratio !== 0
             ? { currentMarginRatio: Math.round(ratio * 100) / 100 }
             : {}),
           renewalCount:

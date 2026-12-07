@@ -779,7 +779,7 @@ export function sanitizeClientPortfolioForFirestore(
             ...(avgCost !== undefined ? { avgCost } : {}),
           };
         })
-        .filter((h) => /^[A-Z0-9]{2,6}$/.test(h.ticker) && h.quantity > 0)
+        .filter((h) => /^[A-Z0-9]{2,12}$/.test(h.ticker) && h.quantity > 0)
     : [];
 
   const holdingTickers = Array.from(
@@ -829,7 +829,7 @@ export function sanitizeClientPortfolioForFirestore(
         if (
           typeof loan.currentMarginRatio === 'number' &&
           Number.isFinite(loan.currentMarginRatio) &&
-          loan.currentMarginRatio > 0
+          loan.currentMarginRatio !== 0
         ) {
           cleanLoan.currentMarginRatio = round2(loan.currentMarginRatio);
         }
