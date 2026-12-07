@@ -5,6 +5,8 @@ import {
   round2,
 } from '../domain/rules';
 import {
+  extractAutoSummaryFromContent,
+  getDefaultCutoffForType,
   INSIGHT_TYPE_CONFIG,
 } from '../domain/insights';
 import {
@@ -445,15 +447,17 @@ export function sanitizeMarketInsightForFirestore(
   const safeId = sanitizeFirestoreId(insight.id, 'insight');
 
   const rawSnap = insight.indexSnapshot ?? ({} as MarketInsight['indexSnapshot']);
+  const parsedVn = Number(rawSnap.vnIndex);
+  const parsedVn30 = Number(rawSnap.vn30);
   const indexSnapshot: Record<string, unknown> = {
-    vnIndex: round2(Math.max(1, Number(rawSnap.vnIndex) || 1250)),
+    vnIndex: Number.isFinite(parsedVn) && parsedVn > 0 ? round2(parsedVn) : 0,
     vnIndexChange: round2(Number(rawSnap.vnIndexChange) || 0),
     vnIndexChangePct: round2(Number(rawSnap.vnIndexChangePct) || 0),
-    vn30: round2(Math.max(1, Number(rawSnap.vn30) || 1300)),
+    vn30: Number.isFinite(parsedVn30) && parsedVn30 > 0 ? round2(parsedVn30) : 0,
     vn30Change: round2(Number(rawSnap.vn30Change) || 0),
     vn30ChangePct: round2(Number(rawSnap.vn30ChangePct) || 0),
-    supportZones: clampString(rawSnap.supportZones, 160, '1.240 – 1.250'),
-    resistanceZones: clampString(rawSnap.resistanceZones, 160, '1.280 – 1.290'),
+    supportZones: clampString(rawSnap.supportZones, 160, ''),
+    resistanceZones: clampString(rawSnap.resistanceZones, 160, ''),
   };
 
   if (
@@ -530,23 +534,33 @@ export function sanitizeMarketInsightForFirestore(
       ).slice(0, 20)
     : [];
 
-  const tradingRaw = clampString(insight.tradingStrategy, 3000);
-  const tradingStrategy =
-    tradingRaw.length >= 8 ? tradingRaw : `${tradingRaw} Duy trì kỷ luật quản trị rủi ro.`.trim();
+  const tradingStrategy = clampString(insight.tradingStrategy, 5000);
 
   const titleRaw = clampString(insight.title, 240);
-  const title = titleRaw.length >= 6 ? titleRaw : `${meta.shortLabel} - ${titleRaw}`;
+  const title = titleRaw.length >= 4 ? titleRaw : `${meta.shortLabel} - ${titleRaw}`;
 
   const validTags = new Set(['TRUOC_PHIEN', 'TRONG_PHIEN', 'CUOI_PHIEN', 'CUOI_TUAN']);
   const dataSessionTag = validTags.has(insight.dataSessionTag)
     ? insight.dataSessionTag
     : meta.defaultSessionTag;
 
+  const posTrigger = clampString(insight.positiveScenario?.triggerCondition, 500);
+  const negTrigger = clampString(insight.negativeScenario?.triggerCondition, 500);
+
+  const mainNarrative = clampString(insight.vnIndexVn30Analysis, 20000);
+  const rawSummary = clampString(insight.summary, 2000);
+  const effectiveSummary =
+    rawSummary ||
+    clampString(
+      extractAutoSummaryFromContent(mainNarrative || tradingStrategy, 240),
+      2000
+    );
+
   return {
     id: safeId,
     type: safeType,
     title,
-    summary: clampString(insight.summary, 1200),
+    summary: effectiveSummary,
     publishStatus: insight.publishStatus === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
     sessionDate: clampString(insight.sessionDate, 20, new Date().toISOString().slice(0, 10)).slice(0, 10),
     scheduledWindow: clampString(insight.scheduledWindow || meta.recommendedWindow, 40, meta.recommendedWindow),
@@ -558,22 +572,36 @@ export function sanitizeMarketInsightForFirestore(
     createdAt: clampString(insight.createdAt, 40, new Date().toISOString()),
     indexSnapshot,
     macroGlobalVietnam: clampString(insight.macroGlobalVietnam, 3000),
-    vnIndexVn30Analysis: clampString(insight.vnIndexVn30Analysis, 3000),
+    vnIndexVn30Analysis: mainNarrative,
     liquidityBreadthAnalysis: clampString(insight.liquidityBreadthAnalysis, 3000),
     sectorFlowForeignAnalysis: clampString(insight.sectorFlowForeignAnalysis, 3000),
     supportResistanceNote: clampString(insight.supportResistanceNote, 2000),
-    positiveScenario: {
-      title: clampString(insight.positiveScenario?.title, 200, 'Kịch bản tích cực'),
-      triggerCondition: clampString(insight.positiveScenario?.triggerCondition, 500, 'Chỉ số vượt vùng kháng cự kèm thanh khoản xác nhận'),
-      targetZone: clampString(insight.positiveScenario?.targetZone, 160),
-      actionPlan: clampString(insight.positiveScenario?.actionPlan, 500),
-    },
-    negativeScenario: {
-      title: clampString(insight.negativeScenario?.title, 200, 'Kịch bản tiêu cực'),
-      triggerCondition: clampString(insight.negativeScenario?.triggerCondition, 500, 'Áp lực bán gia tăng khiến chỉ số đánh mất vùng hỗ trợ gần'),
-      targetZone: clampString(insight.negativeScenario?.targetZone, 160),
-      actionPlan: clampString(insight.negativeScenario?.actionPlan, 500),
-    },
+    positiveScenario: posTrigger
+      ? {
+          title: clampString(insight.positiveScenario?.title, 200, 'Kịch bản tích cực') || 'Kịch bản tích cực',
+          triggerCondition: posTrigger,
+          targetZone: clampString(insight.positiveScenario?.targetZone, 160),
+          actionPlan: clampString(insight.positiveScenario?.actionPlan, 500),
+        }
+      : {
+          title: '',
+          triggerCondition: '',
+          targetZone: '',
+          actionPlan: '',
+        },
+    negativeScenario: negTrigger
+      ? {
+          title: clampString(insight.negativeScenario?.title, 200, 'Kịch bản tiêu cực') || 'Kịch bản tiêu cực',
+          triggerCondition: negTrigger,
+          targetZone: clampString(insight.negativeScenario?.targetZone, 160),
+          actionPlan: clampString(insight.negativeScenario?.actionPlan, 500),
+        }
+      : {
+          title: '',
+          triggerCondition: '',
+          targetZone: '',
+          actionPlan: '',
+        },
     tradingStrategy,
     recommendationReviewNote: clampString(insight.recommendationReviewNote, 3000),
     upcomingEvents: clampString(insight.upcomingEvents, 2000),
@@ -593,17 +621,23 @@ export function buildNewMarketInsightRecord(
   const sessionDate = (body.sessionDate ?? nowIso.slice(0, 10)).slice(0, 10);
   const slug = safeType.toLowerCase().replace(/_/g, '-');
 
+  const mainBody = (body.vnIndexVn30Analysis ?? '').trim();
+  const stratBody = (body.tradingStrategy ?? '').trim();
+  const explicitSummary = (body.summary ?? '').trim();
+  const derivedSummary =
+    explicitSummary || extractAutoSummaryFromContent(mainBody || stratBody, 240);
+
   return {
     id: sanitizeFirestoreId(`insight-${slug}-${Date.now()}`, 'insight'),
     type: safeType,
     title: (body.title ?? '').trim(),
-    summary: (body.summary ?? '').trim(),
+    summary: derivedSummary,
     publishStatus: body.publishStatus === 'DRAFT' ? 'DRAFT' : 'PUBLISHED',
     sessionDate,
     scheduledWindow: (body.scheduledWindow ?? meta.recommendedWindow).trim() || meta.recommendedWindow,
-    dataCutoffTime: (body.dataCutoffTime ?? '').trim(),
+    dataCutoffTime: (body.dataCutoffTime ?? '').trim() || getDefaultCutoffForType(safeType, sessionDate),
     dataSessionTag: body.dataSessionTag ?? meta.defaultSessionTag,
-    dataSource: (body.dataSource ?? '').trim(),
+    dataSource: (body.dataSource ?? '').trim() || 'HSX / HNX / FiinTrade',
     author: (body.author ?? 'Hoàng Dự').trim() || 'Hoàng Dự',
     authorRole: (body.authorRole ?? 'Giám đốc Tư vấn Đầu tư').trim(),
     createdAt: nowIso,

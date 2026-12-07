@@ -21,8 +21,11 @@ import {
 import {
   computeScenarioAccuracySummary,
   DATA_SESSION_TAG_LABELS,
+  extractAutoSummaryFromContent,
   formatInsightSessionDate,
   getInsightTypeMeta,
+  hasInsightIndexSnapshot,
+  hasInsightScenarios,
   INSIGHT_TYPE_ORDER,
   resolveLinkedRecommendations,
   SCENARIO_STATUS_LABELS,
@@ -505,10 +508,19 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
           {filteredInsights.map((insight) => {
             const meta = getInsightTypeMeta(insight.type);
             const snap = insight.indexSnapshot;
+            const hasIndex = hasInsightIndexSnapshot(insight);
+            const hasScen = hasInsightScenarios(insight);
             const vnUp = snap.vnIndexChange >= 0;
             const vn30Up = snap.vn30Change >= 0;
             const linkedRecs = resolveLinkedRecommendations(insight, recommendations);
             const svStatus = insight.scenarioVerification?.status ?? 'UNVERIFIED';
+            const showVerificationBadge = hasScen || svStatus !== 'UNVERIFIED';
+            const previewText =
+              insight.summary.trim() ||
+              extractAutoSummaryFromContent(
+                insight.vnIndexVn30Analysis || insight.tradingStrategy,
+                260
+              );
             const isSelected = selectedIds.includes(insight.id);
             const isConfirmingDelete = confirmDeleteId === insight.id;
             const isDeletingThis = deletingId === insight.id;
@@ -583,81 +595,97 @@ export const MarketInsightsView: React.FC<MarketInsightsViewProps> = ({
                     >
                       {insight.title}
                     </button>
-                    <p className="mt-1.5 max-w-[78ch] text-sm leading-relaxed text-[#A1A1A6]">
-                      {insight.summary}
-                    </p>
+                    {previewText && (
+                      <p className="mt-1.5 line-clamp-3 max-w-[76ch] text-sm leading-relaxed text-[#A1A1A6]">
+                        {previewText}
+                      </p>
+                    )}
                     <div className="mt-1.5 text-[11px] font-medium text-[#8E8E93]">
                       {DATA_SESSION_TAG_LABELS[insight.dataSessionTag]}
                     </div>
                   </div>
 
-                  <div className="shrink-0">
-                    <span
-                      className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap ${getVerificationBadgeClass(
-                        svStatus
-                      )}`}
-                    >
-                      {svStatus === 'UNVERIFIED' ? (
-                        <ShieldAlert className="h-3.5 w-3.5" />
+                  {showVerificationBadge && (
+                    <div className="shrink-0">
+                      <span
+                        className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold whitespace-nowrap ${getVerificationBadgeClass(
+                          svStatus
+                        )}`}
+                      >
+                        {svStatus === 'UNVERIFIED' ? (
+                          <ShieldAlert className="h-3.5 w-3.5" />
+                        ) : (
+                          <CheckCircle2 className="h-3.5 w-3.5" />
+                        )}
+                        {SCENARIO_STATUS_LABELS[svStatus]}
+                      </span>
+                    </div>
+                  )}
+                </div>
+
+                {/* Optional 4-Tile Index Strip (only rendered when bulletin attaches index numbers) */}
+                {hasIndex && (
+                  <div className="apple-well mt-4 grid grid-cols-2 divide-y divide-white/[0.07] overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+                    <div className="px-4 py-3">
+                      <div className="text-xs font-medium text-[#8E8E93]">VN-Index</div>
+                      <div className="font-mono-num mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                        <span className="text-base font-bold text-white">
+                          {snap.vnIndex.toFixed(2)}
+                        </span>
+                        <span
+                          className={`inline-flex items-center gap-0.5 text-xs font-bold ${
+                            vnUp ? 'text-[#30D158]' : 'text-[#FF453A]'
+                          }`}
+                        >
+                          {vnUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
+                          {vnUp ? '+' : ''}
+                          {snap.vnIndexChangePct.toFixed(2)}%
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="px-4 py-3">
+                      <div className="text-xs font-medium text-[#8E8E93]">
+                        {snap.vn30 > 0 ? 'VN30' : 'Thanh khoản'}
+                      </div>
+                      {snap.vn30 > 0 ? (
+                        <div className="font-mono-num mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
+                          <span className="text-base font-bold text-white">
+                            {snap.vn30.toFixed(2)}
+                          </span>
+                          <span
+                            className={`text-xs font-bold ${
+                              vn30Up ? 'text-[#30D158]' : 'text-[#FF453A]'
+                            }`}
+                          >
+                            {vn30Up ? '+' : ''}
+                            {snap.vn30ChangePct.toFixed(2)}%
+                          </span>
+                        </div>
                       ) : (
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <div className="font-mono-num mt-0.5 text-sm font-bold text-white">
+                          {typeof snap.totalLiquidityBillionVnd === 'number'
+                            ? `${snap.totalLiquidityBillionVnd.toLocaleString('vi-VN')} tỷ`
+                            : '—'}
+                        </div>
                       )}
-                      {SCENARIO_STATUS_LABELS[svStatus]}
-                    </span>
-                  </div>
-                </div>
+                    </div>
 
-                {/* 4-Tile Index Strip */}
-                <div className="apple-well mt-4 grid grid-cols-2 divide-y divide-white/[0.07] overflow-hidden rounded-2xl sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-                  <div className="px-4 py-3">
-                    <div className="text-xs font-medium text-[#8E8E93]">VN-Index</div>
-                    <div className="font-mono-num mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                      <span className="text-base font-bold text-white">
-                        {snap.vnIndex.toFixed(2)}
-                      </span>
-                      <span
-                        className={`inline-flex items-center gap-0.5 text-xs font-bold ${
-                          vnUp ? 'text-[#30D158]' : 'text-[#FF453A]'
-                        }`}
-                      >
-                        {vnUp ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
-                        {vnUp ? '+' : ''}
-                        {snap.vnIndexChangePct.toFixed(2)}%
-                      </span>
+                    <div className="px-4 py-3">
+                      <div className="text-xs font-medium text-[#8E8E93]">Vùng hỗ trợ</div>
+                      <div className="font-mono-num mt-0.5 text-sm font-bold text-[#0A84FF]">
+                        {snap.supportZones.trim() || '—'}
+                      </div>
+                    </div>
+
+                    <div className="px-4 py-3">
+                      <div className="text-xs font-medium text-[#8E8E93]">Vùng kháng cự</div>
+                      <div className="font-mono-num mt-0.5 text-sm font-bold text-white">
+                        {snap.resistanceZones.trim() || '—'}
+                      </div>
                     </div>
                   </div>
-
-                  <div className="px-4 py-3">
-                    <div className="text-xs font-medium text-[#8E8E93]">VN30</div>
-                    <div className="font-mono-num mt-0.5 flex flex-wrap items-baseline gap-x-1.5">
-                      <span className="text-base font-bold text-white">
-                        {snap.vn30.toFixed(2)}
-                      </span>
-                      <span
-                        className={`text-xs font-bold ${
-                          vn30Up ? 'text-[#30D158]' : 'text-[#FF453A]'
-                        }`}
-                      >
-                        {vn30Up ? '+' : ''}
-                        {snap.vn30ChangePct.toFixed(2)}%
-                      </span>
-                    </div>
-                  </div>
-
-                  <div className="px-4 py-3">
-                    <div className="text-xs font-medium text-[#8E8E93]">Vùng hỗ trợ</div>
-                    <div className="font-mono-num mt-0.5 text-sm font-bold text-[#0A84FF]">
-                      {snap.supportZones}
-                    </div>
-                  </div>
-
-                  <div className="px-4 py-3">
-                    <div className="text-xs font-medium text-[#8E8E93]">Vùng kháng cự</div>
-                    <div className="font-mono-num mt-0.5 text-sm font-bold text-white">
-                      {snap.resistanceZones}
-                    </div>
-                  </div>
-                </div>
+                )}
 
                 {/* Footer: Linked Tickers & Actions */}
                 <div className="mt-4 flex flex-col gap-3 border-t border-white/[0.08] pt-3.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">

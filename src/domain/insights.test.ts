@@ -3,9 +3,15 @@ import assert from 'node:assert/strict';
 import {
   buildScenarioVerificationResult,
   computeScenarioAccuracySummary,
+  detectMentionedRecommendationIds,
+  extractAutoSummaryFromContent,
   generateFacebookZaloPost,
   generateVideoScript60to90s,
+  hasInsightIndexSnapshot,
+  hasInsightScenarios,
   isSectionEnabledForType,
+  isUnifiedArticleInsight,
+  parseQuickBulletinText,
   resolveLinkedRecommendations,
   validateMarketInsightInput,
 } from './insights';
@@ -256,4 +262,69 @@ test('resolveLinkedRecommendations and multi-format outputs include cutoff times
   assert.ok(video.script.includes('15:00 · 17/11/2026'));
   assert.ok(video.script.includes('OCB'));
   assert.ok(video.estimatedSeconds >= 45 && video.estimatedSeconds <= 110);
+});
+
+test('quick 2-field bulletin validates cleanly and renders social/video without 0.00 placeholders', () => {
+  const quickInsight = makeSampleInsight({
+    title: 'Bản tin nhanh 07/12: Dòng tiền giữ nhịp nhóm Ngân hàng',
+    summary: '',
+    indexSnapshot: {
+      vnIndex: 0,
+      vnIndexChange: 0,
+      vnIndexChangePct: 0,
+      vn30: 0,
+      vn30Change: 0,
+      vn30ChangePct: 0,
+      supportZones: '',
+      resistanceZones: '',
+    },
+    macroGlobalVietnam: '',
+    vnIndexVn30Analysis:
+      'Thị trường duy trì nhịp tích lũy tích cực với thanh khoản chọn lọc tại nhóm ngân hàng. Nhà đầu tư ưu tiên nắm giữ OCB và HPG, hạn chế mua đuổi giá cao.',
+    liquidityBreadthAnalysis: '',
+    sectorFlowForeignAnalysis: '',
+    supportResistanceNote: '',
+    positiveScenario: { title: '', triggerCondition: '', targetZone: '', actionPlan: '' },
+    negativeScenario: { title: '', triggerCondition: '', targetZone: '', actionPlan: '' },
+    tradingStrategy: '',
+    recommendationReviewNote: '',
+  });
+
+  assert.equal(validateMarketInsightInput(quickInsight).length, 0);
+  assert.equal(hasInsightIndexSnapshot(quickInsight), false);
+  assert.equal(hasInsightScenarios(quickInsight), false);
+  assert.equal(isUnifiedArticleInsight(quickInsight), true);
+
+  const autoSummary = extractAutoSummaryFromContent(quickInsight.vnIndexVn30Analysis);
+  assert.ok(autoSummary.includes('Thị trường duy trì nhịp tích lũy'));
+
+  const fbPost = generateFacebookZaloPost(quickInsight, sampleRecs);
+  assert.equal(fbPost.includes('0.00'), false);
+  assert.ok(fbPost.includes('Thị trường duy trì nhịp tích lũy'));
+  assert.ok(fbPost.includes('OCB'));
+
+  const video = generateVideoScript60to90s(quickInsight, sampleRecs);
+  assert.equal(video.script.includes('0.00'), false);
+  assert.ok(video.script.includes('OCB'));
+});
+
+test('parseQuickBulletinText and detectMentionedRecommendationIds extract headline, metrics, and tickers', () => {
+  const raw = `Nhận định cuối phiên 07/12: Ngân hàng dẫn sóng
+
+VN-Index đóng cửa tại 1.278,50 điểm (+10,05 điểm, +0,79%), VN30 đạt 1.345,20, thanh khoản đạt 19.200 tỷ đồng.
+Vùng hỗ trợ quanh 1.260 - 1.265, kháng cự gần 1.290 - 1.300.
+Cổ phiếu nổi bật hôm nay: OCB và HPG tiếp tục thu hút dòng tiền chủ động.`;
+
+  const parsed = parseQuickBulletinText(raw);
+  assert.equal(parsed.suggestedTitle, 'Nhận định cuối phiên 07/12: Ngân hàng dẫn sóng');
+  assert.equal(parsed.detectedVnIndex, 1278.5);
+  assert.equal(parsed.detectedVnIndexChange, 10.05);
+  assert.equal(parsed.detectedVnIndexChangePct, 0.79);
+  assert.equal(parsed.detectedVn30, 1345.2);
+  assert.equal(parsed.detectedLiquidityBillion, 19200);
+  assert.equal(parsed.detectedSupport, '1.260 - 1.265');
+  assert.equal(parsed.detectedResistance, '1.290 - 1.300');
+
+  const detectedIds = detectMentionedRecommendationIds(raw, sampleRecs);
+  assert.deepEqual(detectedIds, ['rec-ocb', 'rec-hpg']);
 });

@@ -307,6 +307,30 @@ test('buildUpdatedMarketInsightRecord preserves id/createdAt, clears emptied opt
   assert.deepEqual(sanitized.linkedRecommendationIds, ['rec-hpg-202611']);
 });
 
+test('buildNewMarketInsightRecord and sanitizeMarketInsightForFirestore support 2-field quick bulletin without fake index/scenarios', () => {
+  const quick = buildNewMarketInsightRecord(
+    {
+      type: 'CLOSING_BELL',
+      title: 'Bản tin nhanh 07/12: Giữ nhịp tích lũy',
+      vnIndexVn30Analysis:
+        'Dòng tiền phân hóa rõ nét, ưu tiên nắm giữ cổ phiếu ngân hàng có nền tích lũy chặt chẽ.',
+    },
+    '2026-12-07T08:15:00.000Z'
+  );
+
+  const sanitized = sanitizeMarketInsightForFirestore(quick);
+  assert.equal(Object.keys(sanitized).length, 27);
+  const snap = sanitized.indexSnapshot as Record<string, unknown>;
+  assert.equal(snap.vnIndex, 0);
+  assert.equal(snap.vn30, 0);
+  assert.equal(snap.supportZones, '');
+  assert.equal(snap.resistanceZones, '');
+  assert.ok((sanitized.summary as string).includes('Dòng tiền phân hóa'));
+  const pos = sanitized.positiveScenario as Record<string, unknown>;
+  assert.equal(pos.triggerCondition, '');
+  assert.equal(sanitized.tradingStrategy, '');
+});
+
 test('sanitizeClientPortfolioForFirestore enforces valid doc ID, bounded holdings, and exact schema keys', () => {
   const sanitized = sanitizeClientPortfolioForFirestore({
     id: '',

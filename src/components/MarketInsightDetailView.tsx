@@ -22,11 +22,15 @@ import {
 import { computePerformanceReport } from '../domain/analytics';
 import {
   DATA_SESSION_TAG_LABELS,
+  extractAutoSummaryFromContent,
   formatInsightSessionDate,
   generateFacebookZaloPost,
   generateVideoScript60to90s,
   getInsightTypeMeta,
+  hasInsightIndexSnapshot,
+  hasInsightScenarios,
   isSectionEnabledForType,
+  isUnifiedArticleInsight,
   resolveLinkedRecommendations,
   SCENARIO_STATUS_LABELS,
 } from '../domain/insights';
@@ -253,162 +257,291 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       302
     );
 
-    drawRoundedRect(ctx, 56, 368, W - 112, 235, 26);
-    ctx.fillStyle = '#1C1C1E';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
     const snap = insight.indexSnapshot;
-    const vnSign = snap.vnIndexChange >= 0 ? '+' : '';
-    const vn30Sign = snap.vn30Change >= 0 ? '+' : '';
+    const hasIndex = hasInsightIndexSnapshot(insight);
+    const hasScen = hasInsightScenarios(insight);
 
-    const statCols = [
-      {
-        label: 'VN-INDEX',
-        val: snap.vnIndex.toFixed(2),
-        sub: `${vnSign}${snap.vnIndexChange.toFixed(2)} (${vnSign}${snap.vnIndexChangePct.toFixed(2)}%)`,
-        color: snap.vnIndexChange >= 0 ? '#30D158' : '#FF453A',
-      },
-      {
-        label: 'VN30',
-        val: snap.vn30.toFixed(2),
-        sub: `${vn30Sign}${snap.vn30Change.toFixed(2)} (${vn30Sign}${snap.vn30ChangePct.toFixed(2)}%)`,
-        color: snap.vn30Change >= 0 ? '#30D158' : '#FF453A',
-      },
-      {
-        label: 'HỖ TRỢ / KHÁNG CỰ',
-        val: snap.supportZones,
-        sub: `Kháng cự: ${snap.resistanceZones}`,
-        color: '#0A84FF',
-      },
-    ];
+    if (hasIndex && hasScen) {
+      drawRoundedRect(ctx, 56, 368, W - 112, 235, 26);
+      ctx.fillStyle = '#1C1C1E';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
 
-    statCols.forEach((col, i) => {
-      const cx = 90 + i * 320;
+      const vnSign = snap.vnIndexChange >= 0 ? '+' : '';
+      const vn30Sign = snap.vn30Change >= 0 ? '+' : '';
+
+      const statCols = [
+        {
+          label: 'VN-INDEX',
+          val: snap.vnIndex.toFixed(2),
+          sub: `${vnSign}${snap.vnIndexChange.toFixed(2)} (${vnSign}${snap.vnIndexChangePct.toFixed(2)}%)`,
+          color: snap.vnIndexChange >= 0 ? '#30D158' : '#FF453A',
+        },
+        {
+          label: snap.vn30 > 0 ? 'VN30' : 'THANH KHOẢN',
+          val:
+            snap.vn30 > 0
+              ? snap.vn30.toFixed(2)
+              : typeof snap.totalLiquidityBillionVnd === 'number'
+                ? `${snap.totalLiquidityBillionVnd.toLocaleString('vi-VN')} tỷ`
+                : '—',
+          sub:
+            snap.vn30 > 0
+              ? `${vn30Sign}${snap.vn30Change.toFixed(2)} (${vn30Sign}${snap.vn30ChangePct.toFixed(2)}%)`
+              : 'Khớp lệnh toàn thị trường',
+          color: snap.vn30 > 0 ? (snap.vn30Change >= 0 ? '#30D158' : '#FF453A') : '#F5F5F7',
+        },
+        {
+          label: 'HỖ TRỢ / KHÁNG CỰ',
+          val: snap.supportZones.trim() || '—',
+          sub: `Kháng cự: ${snap.resistanceZones.trim() || '—'}`,
+          color: '#0A84FF',
+        },
+      ];
+
+      statCols.forEach((col, i) => {
+        const cx = 90 + i * 320;
+        ctx.fillStyle = '#A1A1A6';
+        ctx.font = '700 18px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(col.label, cx, 420);
+
+        ctx.fillStyle = col.color;
+        ctx.font =
+          i === 2
+            ? '800 32px "JetBrains Mono", monospace'
+            : '800 44px "JetBrains Mono", monospace';
+        ctx.fillText(col.val, cx, 480);
+
+        ctx.fillStyle = '#F5F5F7';
+        ctx.font = '600 19px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText(col.sub, cx, 526);
+      });
+
+      const extraLine = [
+        typeof snap.totalLiquidityBillionVnd === 'number'
+          ? `Thanh khoản: ${snap.totalLiquidityBillionVnd.toLocaleString('vi-VN')} tỷ`
+          : null,
+        typeof snap.foreignNetBillionVnd === 'number'
+          ? `Khối ngoại: ${snap.foreignNetBillionVnd >= 0 ? '+' : ''}${snap.foreignNetBillionVnd.toLocaleString('vi-VN')} tỷ`
+          : null,
+        typeof snap.advancersCount === 'number' &&
+        typeof snap.declinersCount === 'number'
+          ? `Độ rộng: ${snap.advancersCount} tăng / ${snap.declinersCount} giảm`
+          : null,
+      ]
+        .filter(Boolean)
+        .join('   ·   ');
+
+      if (extraLine) {
+        ctx.fillStyle = '#A1A1A6';
+        ctx.font = '600 19px "JetBrains Mono", monospace';
+        ctx.fillText(extraLine, 90, 578);
+      }
+
+      const scenarioW = (W - 136) / 2;
+      drawRoundedRect(ctx, 56, 630, scenarioW, 290, 26);
+      ctx.fillStyle = '#1C1C1E';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(48, 209, 88, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#30D158';
+      ctx.font = '800 20px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText('KỊCH BẢN TÍCH CỰC', 84, 678);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 22px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      wrapCanvasLines(ctx, insight.positiveScenario.title, scenarioW - 56, 2).forEach(
+        (line, idx) => ctx.fillText(line, 84, 718 + idx * 30)
+      );
+
       ctx.fillStyle = '#A1A1A6';
-      ctx.font = '700 18px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-      ctx.fillText(col.label, cx, 420);
+      ctx.font = '500 20px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      wrapCanvasLines(
+        ctx,
+        `Điều kiện: ${insight.positiveScenario.triggerCondition}`,
+        scenarioW - 56,
+        3
+      ).forEach((line, idx) => ctx.fillText(line, 84, 788 + idx * 28));
 
-      ctx.fillStyle = col.color;
-      ctx.font = i === 2 ? '800 32px "JetBrains Mono", monospace' : '800 44px "JetBrains Mono", monospace';
-      ctx.fillText(col.val, cx, 480);
+      ctx.fillStyle = '#30D158';
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.fillText(
+        `Mục tiêu: ${insight.positiveScenario.targetZone || 'Theo dõi dòng tiền'}`,
+        84,
+        892
+      );
+
+      const negX = 56 + scenarioW + 24;
+      drawRoundedRect(ctx, negX, 630, scenarioW, 290, 26);
+      ctx.fillStyle = '#1C1C1E';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255, 69, 58, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#FF453A';
+      ctx.font = '800 20px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText('KỊCH BẢN TIÊU CỰC', negX + 28, 678);
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = '700 22px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      wrapCanvasLines(ctx, insight.negativeScenario.title, scenarioW - 56, 2).forEach(
+        (line, idx) => ctx.fillText(line, negX + 28, 718 + idx * 30)
+      );
+
+      ctx.fillStyle = '#A1A1A6';
+      ctx.font = '500 20px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      wrapCanvasLines(
+        ctx,
+        `Điều kiện: ${insight.negativeScenario.triggerCondition}`,
+        scenarioW - 56,
+        3
+      ).forEach((line, idx) => ctx.fillText(line, negX + 28, 788 + idx * 28));
+
+      ctx.fillStyle = '#FF453A';
+      ctx.font = '700 20px "JetBrains Mono", monospace';
+      ctx.fillText(
+        `Vùng kiểm định: ${insight.negativeScenario.targetZone || 'Quản trị tỷ trọng'}`,
+        negX + 28,
+        892
+      );
+
+      drawRoundedRect(ctx, 56, 948, W - 112, 254, 26);
+      ctx.fillStyle = '#1C1C1E';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0A84FF';
+      ctx.font = '800 21px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText('CHIẾN LƯỢC GIAO DỊCH & CỔ PHIẾU LIÊN KẾT', 88, 996);
 
       ctx.fillStyle = '#F5F5F7';
-      ctx.font = '600 19px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-      ctx.fillText(col.sub, cx, 526);
-    });
+      ctx.font = '500 23px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      wrapCanvasLines(
+        ctx,
+        insight.tradingStrategy || insight.vnIndexVn30Analysis || insight.summary,
+        W - 176,
+        3
+      ).forEach((line, idx) => ctx.fillText(line, 88, 1042 + idx * 34));
 
-    const extraLine = [
-      typeof snap.totalLiquidityBillionVnd === 'number'
-        ? `Thanh khoản: ${snap.totalLiquidityBillionVnd.toLocaleString('vi-VN')} tỷ`
-        : null,
-      typeof snap.foreignNetBillionVnd === 'number'
-        ? `Khối ngoại: ${snap.foreignNetBillionVnd >= 0 ? '+' : ''}${snap.foreignNetBillionVnd.toLocaleString('vi-VN')} tỷ`
-        : null,
-      typeof snap.advancersCount === 'number' && typeof snap.declinersCount === 'number'
-        ? `Độ rộng: ${snap.advancersCount} tăng / ${snap.declinersCount} giảm`
-        : null,
-    ]
-      .filter(Boolean)
-      .join('   ·   ');
+      const tickerStrip =
+        linkedRecs.length > 0
+          ? linkedRecs
+              .slice(0, 4)
+              .map(
+                (r) =>
+                  `${r.ticker} (${r.action} · ${r.currentPrice.toFixed(2)} | MT ${r.targetPrice.toFixed(2)})`
+              )
+              .join('   ·   ')
+          : 'Theo dõi sát các vùng hỗ trợ/kháng cự trọng yếu';
+      ctx.fillStyle = '#30D158';
+      ctx.font = '700 19px "JetBrains Mono", monospace';
+      ctx.fillText(tickerStrip, 88, 1172);
+    } else {
+      // Quick Editorial Bulletin 4:5 Poster Layout (clean full-card key takeaways, zero 0.00 placeholders)
+      let contentY = 368;
+      if (hasIndex) {
+        drawRoundedRect(ctx, 56, 368, W - 112, 148, 26);
+        ctx.fillStyle = '#1C1C1E';
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+        ctx.lineWidth = 2;
+        ctx.stroke();
 
-    if (extraLine) {
-      ctx.fillStyle = '#A1A1A6';
-      ctx.font = '600 19px "JetBrains Mono", monospace';
-      ctx.fillText(extraLine, 90, 578);
+        const vnSign = snap.vnIndexChange >= 0 ? '+' : '';
+        ctx.fillStyle = '#A1A1A6';
+        ctx.font = '700 18px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+        ctx.fillText('VN-INDEX', 88, 416);
+
+        ctx.fillStyle = snap.vnIndexChange >= 0 ? '#30D158' : '#FF453A';
+        ctx.font = '800 40px "JetBrains Mono", monospace';
+        ctx.fillText(
+          `${snap.vnIndex.toFixed(2)} (${vnSign}${snap.vnIndexChangePct.toFixed(2)}%)`,
+          88,
+          472
+        );
+
+        if (snap.supportZones.trim() || snap.resistanceZones.trim()) {
+          ctx.fillStyle = '#F5F5F7';
+          ctx.font = '600 20px "JetBrains Mono", monospace';
+          ctx.fillText(
+            `HT: ${snap.supportZones.trim() || '—'}   ·   KC: ${snap.resistanceZones.trim() || '—'}`,
+            560,
+            466
+          );
+        }
+        contentY = 540;
+      }
+
+      const mainCardH = 1202 - contentY;
+      drawRoundedRect(ctx, 56, contentY, W - 112, mainCardH, 26);
+      ctx.fillStyle = '#1C1C1E';
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0A84FF';
+      ctx.font = '800 22px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      ctx.fillText('ĐIỂM NHẤN NHẬN ĐỊNH & CHIẾN LƯỢC', 88, contentY + 52);
+
+      const editorialSource = [
+        insight.vnIndexVn30Analysis.trim(),
+        insight.tradingStrategy.trim(),
+        insight.summary.trim(),
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+
+      const rawParagraphs = editorialSource
+        .split(/\n+/)
+        .map((p) => p.trim())
+        .filter(Boolean);
+
+      ctx.fillStyle = '#F5F5F7';
+      ctx.font = '500 24px "Inter", "Be Vietnam Pro", Arial, sans-serif';
+      let cursorY = contentY + 104;
+      const maxTextBottom = 1110;
+
+      for (const para of rawParagraphs) {
+        if (cursorY > maxTextBottom - 36) break;
+        const remainingLines = Math.max(
+          1,
+          Math.floor((maxTextBottom - cursorY) / 36)
+        );
+        const wrapped = wrapCanvasLines(
+          ctx,
+          para,
+          W - 176,
+          Math.min(5, remainingLines)
+        );
+        for (const line of wrapped) {
+          ctx.fillText(line, 88, cursorY);
+          cursorY += 36;
+        }
+        cursorY += 16;
+      }
+
+      const tickerStrip =
+        linkedRecs.length > 0
+          ? linkedRecs
+              .slice(0, 4)
+              .map(
+                (r) =>
+                  `${r.ticker} (${r.action} · ${r.currentPrice.toFixed(2)} | MT ${r.targetPrice.toFixed(2)})`
+              )
+              .join('   ·   ')
+          : 'Theo dõi danh mục chi tiết trực tiếp tại ghiendautu.com';
+      ctx.fillStyle = '#30D158';
+      ctx.font = '700 19px "JetBrains Mono", monospace';
+      ctx.fillText(tickerStrip, 88, 1168);
     }
-
-    const scenarioW = (W - 136) / 2;
-    drawRoundedRect(ctx, 56, 630, scenarioW, 290, 26);
-    ctx.fillStyle = '#1C1C1E';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(48, 209, 88, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#30D158';
-    ctx.font = '800 20px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-    ctx.fillText('KỊCH BẢN TÍCH CỰC', 84, 678);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 22px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-    wrapCanvasLines(ctx, insight.positiveScenario.title, scenarioW - 56, 2).forEach(
-      (line, idx) => ctx.fillText(line, 84, 718 + idx * 30)
-    );
-
-    ctx.fillStyle = '#A1A1A6';
-    ctx.font = '500 20px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-    wrapCanvasLines(
-      ctx,
-      `Điều kiện: ${insight.positiveScenario.triggerCondition}`,
-      scenarioW - 56,
-      3
-    ).forEach((line, idx) => ctx.fillText(line, 84, 788 + idx * 28));
-
-    ctx.fillStyle = '#30D158';
-    ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText(`Mục tiêu: ${insight.positiveScenario.targetZone}`, 84, 892);
-
-    const negX = 56 + scenarioW + 24;
-    drawRoundedRect(ctx, negX, 630, scenarioW, 290, 26);
-    ctx.fillStyle = '#1C1C1E';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255, 69, 58, 0.35)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#FF453A';
-    ctx.font = '800 20px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-    ctx.fillText('KỊCH BẢN TIÊU CỰC', negX + 28, 678);
-
-    ctx.fillStyle = '#FFFFFF';
-    ctx.font = '700 22px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-    wrapCanvasLines(ctx, insight.negativeScenario.title, scenarioW - 56, 2).forEach(
-      (line, idx) => ctx.fillText(line, negX + 28, 718 + idx * 30)
-    );
-
-    ctx.fillStyle = '#A1A1A6';
-    ctx.font = '500 20px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-    wrapCanvasLines(
-      ctx,
-      `Điều kiện: ${insight.negativeScenario.triggerCondition}`,
-      scenarioW - 56,
-      3
-    ).forEach((line, idx) => ctx.fillText(line, negX + 28, 788 + idx * 28));
-
-    ctx.fillStyle = '#FF453A';
-    ctx.font = '700 20px "JetBrains Mono", monospace';
-    ctx.fillText(`Vùng kiểm định: ${insight.negativeScenario.targetZone}`, negX + 28, 892);
-
-    drawRoundedRect(ctx, 56, 948, W - 112, 254, 26);
-    ctx.fillStyle = '#1C1C1E';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
-
-    ctx.fillStyle = '#0A84FF';
-    ctx.font = '800 21px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-    ctx.fillText('CHIẾN LƯỢC GIAO DỊCH & CỔ PHIẾU LIÊN KẾT', 88, 996);
-
-    ctx.fillStyle = '#F5F5F7';
-    ctx.font = '500 23px "Inter", "Be Vietnam Pro", Arial, sans-serif';
-    wrapCanvasLines(ctx, insight.tradingStrategy, W - 176, 3).forEach(
-      (line, idx) => ctx.fillText(line, 88, 1042 + idx * 34)
-    );
-
-    const tickerStrip =
-      linkedRecs.length > 0
-        ? linkedRecs
-            .slice(0, 4)
-            .map((r) => `${r.ticker} (${r.action} · ${r.currentPrice.toFixed(2)} | MT ${r.targetPrice.toFixed(2)})`)
-            .join('   ·   ')
-        : 'Theo dõi sát các vùng hỗ trợ/kháng cự trọng yếu';
-    ctx.fillStyle = '#30D158';
-    ctx.font = '700 19px "JetBrains Mono", monospace';
-    ctx.fillText(tickerStrip, 88, 1172);
 
     ctx.fillStyle = '#141416';
     ctx.fillRect(0, H - 110, W, 110);
@@ -503,9 +636,20 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
   };
 
   const snap = insight.indexSnapshot;
+  const hasIndex = hasInsightIndexSnapshot(insight);
+  const hasScen = hasInsightScenarios(insight);
+  const isUnified = isUnifiedArticleInsight(insight);
   const vnUp = snap.vnIndexChange >= 0;
   const vn30Up = snap.vn30Change >= 0;
   const svStatus = insight.scenarioVerification?.status ?? 'UNVERIFIED';
+  const showScenariosSection = hasScen || svStatus !== 'UNVERIFIED';
+  const autoDerivedSummary = extractAutoSummaryFromContent(
+    insight.vnIndexVn30Analysis,
+    240
+  );
+  const showHeaderSummary =
+    Boolean(insight.summary.trim()) &&
+    !(isUnified && insight.summary.trim() === autoDerivedSummary);
 
   const narrativeSections: Array<{
     key: Parameters<typeof isSectionEnabledForType>[1];
@@ -588,14 +732,16 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
 
           {isAdmin && (
             <>
-              <button
-                type="button"
-                onClick={() => setVerifyOpen((v) => !v)}
-                className="apple-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
-              >
-                <CheckCircle2 className="h-3.5 w-3.5 text-[#30D158]" />
-                Đối chiếu kịch bản
-              </button>
+              {showScenariosSection && (
+                <button
+                  type="button"
+                  onClick={() => setVerifyOpen((v) => !v)}
+                  className="apple-btn-secondary inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap"
+                >
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#30D158]" />
+                  Đối chiếu kịch bản
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => onEdit(insight)}
@@ -678,9 +824,11 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
         <h1 className="font-display text-xl leading-snug font-bold tracking-tight text-white sm:text-2xl">
           {insight.title}
         </h1>
-        <p className="max-w-[78ch] text-sm leading-relaxed text-[#A1A1A6] sm:text-[15px]">
-          {insight.summary}
-        </p>
+        {showHeaderSummary && (
+          <p className="max-w-[74ch] text-sm leading-relaxed text-[#A1A1A6] sm:text-[15px]">
+            {insight.summary}
+          </p>
+        )}
 
         {/* Source & Session Tag Disclosure */}
         <div
@@ -867,180 +1015,229 @@ export const MarketInsightDetailView: React.FC<MarketInsightDetailViewProps> = (
       {/* TAB 1: FULL WEBSITE ARTICLE */}
       {formatTab === 'article' && (
         <div className="space-y-5">
-          {/* Index Snapshot Bento Strip */}
-          <section className="apple-card grid grid-cols-2 divide-y divide-white/[0.08] overflow-hidden rounded-[22px] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
-            <div className="p-4 sm:p-5">
-              <div className="text-xs font-medium text-[#A1A1A6]">VN-Index</div>
-              <div className="font-mono-num mt-1 text-xl font-bold text-white sm:text-2xl">
-                {snap.vnIndex.toFixed(2)}
+          {/* Index Snapshot Bento Strip (only rendered when attached) */}
+          {hasIndex && (
+            <section className="apple-card grid grid-cols-2 divide-y divide-white/[0.08] overflow-hidden rounded-[22px] sm:grid-cols-4 sm:divide-x sm:divide-y-0">
+              <div className="p-4 sm:p-5">
+                <div className="text-xs font-medium text-[#A1A1A6]">VN-Index</div>
+                <div className="font-mono-num mt-1 text-xl font-bold text-white sm:text-2xl">
+                  {snap.vnIndex.toFixed(2)}
+                </div>
+                <div
+                  className={`font-mono-num mt-1 text-xs font-bold ${
+                    vnUp ? 'text-[#30D158]' : 'text-[#FF453A]'
+                  }`}
+                >
+                  {vnUp ? '+' : ''}
+                  {snap.vnIndexChange.toFixed(2)} ({vnUp ? '+' : ''}
+                  {snap.vnIndexChangePct.toFixed(2)}%)
+                </div>
               </div>
-              <div
-                className={`font-mono-num mt-1 text-xs font-bold ${
-                  vnUp ? 'text-[#30D158]' : 'text-[#FF453A]'
-                }`}
-              >
-                {vnUp ? '+' : ''}
-                {snap.vnIndexChange.toFixed(2)} ({vnUp ? '+' : ''}
-                {snap.vnIndexChangePct.toFixed(2)}%)
-              </div>
-            </div>
 
-            <div className="p-4 sm:p-5">
-              <div className="text-xs font-medium text-[#A1A1A6]">VN30</div>
-              <div className="font-mono-num mt-1 text-xl font-bold text-white sm:text-2xl">
-                {snap.vn30.toFixed(2)}
-              </div>
-              <div
-                className={`font-mono-num mt-1 text-xs font-bold ${
-                  vn30Up ? 'text-[#30D158]' : 'text-[#FF453A]'
-                }`}
-              >
-                {vn30Up ? '+' : ''}
-                {snap.vn30Change.toFixed(2)} ({vn30Up ? '+' : ''}
-                {snap.vn30ChangePct.toFixed(2)}%)
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5">
-              <div className="text-xs font-medium text-[#A1A1A6]">
-                Thanh khoản &amp; Khối ngoại
-              </div>
-              <div className="font-mono-num mt-1 text-lg font-bold text-white">
-                {typeof snap.totalLiquidityBillionVnd === 'number'
-                  ? `${snap.totalLiquidityBillionVnd.toLocaleString('vi-VN')} tỷ`
-                  : 'Chưa ghi nhận'}
-              </div>
-              <div className="font-mono-num mt-1 text-xs text-[#8E8E93]">
-                {typeof snap.foreignNetBillionVnd === 'number'
-                  ? `Khối ngoại: ${snap.foreignNetBillionVnd >= 0 ? '+' : ''}${snap.foreignNetBillionVnd.toLocaleString('vi-VN')} tỷ`
-                  : 'Độ rộng: Theo dõi đầu phiên'}
-              </div>
-            </div>
-
-            <div className="p-4 sm:p-5">
-              <div className="text-xs font-medium text-[#A1A1A6]">
-                Hỗ trợ / Kháng cự
-              </div>
-              <div className="font-mono-num mt-1 text-sm font-bold text-[#0A84FF] sm:text-base">
-                HT: {snap.supportZones}
-              </div>
-              <div className="font-mono-num mt-1 text-xs font-semibold text-white">
-                KC: {snap.resistanceZones}
-              </div>
-            </div>
-          </section>
-
-          {/* Scenarios Tracker Section (Clean Bento Wells, zero side stripes) */}
-          <section className="apple-card space-y-4 rounded-[22px] p-5 sm:p-6">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
-                  Kịch bản thị trường &amp; Đối chiếu thực tế
-                </h2>
-                {isAdmin && (
-                  <p className="mt-0.5 text-xs text-[#A1A1A6]">
-                    Hai kịch bản hành động theo điều kiện kích hoạt rõ ràng.
-                  </p>
-                )}
-              </div>
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
-                  svStatus === 'POSITIVE_HIT'
-                    ? 'bg-[#30D158]/16 text-[#30D158]'
-                    : svStatus === 'NEGATIVE_HIT'
-                      ? 'bg-[#FF453A]/16 text-[#FF453A]'
-                      : svStatus === 'NEUTRAL'
-                        ? 'bg-[#FF9F0A]/18 text-[#FF9F0A]'
-                        : 'bg-white/[0.08] text-[#A1A1A6]'
-                }`}
-              >
-                {svStatus === 'UNVERIFIED' ? (
-                  <ShieldAlert className="h-3.5 w-3.5" />
+              <div className="p-4 sm:p-5">
+                <div className="text-xs font-medium text-[#A1A1A6]">VN30</div>
+                {snap.vn30 > 0 ? (
+                  <>
+                    <div className="font-mono-num mt-1 text-xl font-bold text-white sm:text-2xl">
+                      {snap.vn30.toFixed(2)}
+                    </div>
+                    <div
+                      className={`font-mono-num mt-1 text-xs font-bold ${
+                        vn30Up ? 'text-[#30D158]' : 'text-[#FF453A]'
+                      }`}
+                    >
+                      {vn30Up ? '+' : ''}
+                      {snap.vn30Change.toFixed(2)} ({vn30Up ? '+' : ''}
+                      {snap.vn30ChangePct.toFixed(2)}%)
+                    </div>
+                  </>
                 ) : (
-                  <CheckCircle2 className="h-3.5 w-3.5" />
-                )}
-                {SCENARIO_STATUS_LABELS[svStatus]}
-              </span>
-            </div>
-
-            <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-              <div className="space-y-2 rounded-2xl border border-[#30D158]/25 bg-[#30D158]/[0.07] p-4 sm:p-5">
-                <div className="text-xs font-bold text-[#30D158]">
-                  Kịch bản tích cực
-                </div>
-                <div className="text-sm font-bold text-white">
-                  {insight.positiveScenario.title}
-                </div>
-                <div className="text-sm leading-relaxed text-[#F5F5F7]">
-                  <span className="font-semibold text-white">Điều kiện: </span>
-                  {insight.positiveScenario.triggerCondition}
-                </div>
-                <div className="font-mono-num text-xs font-bold text-[#30D158]">
-                  Vùng mục tiêu: {insight.positiveScenario.targetZone}
-                </div>
-                <div className="text-sm leading-relaxed text-[#A1A1A6]">
-                  <span className="font-semibold text-[#F5F5F7]">Hành động: </span>
-                  {insight.positiveScenario.actionPlan}
-                </div>
-              </div>
-
-              <div className="space-y-2 rounded-2xl border border-[#FF453A]/25 bg-[#FF453A]/[0.07] p-4 sm:p-5">
-                <div className="text-xs font-bold text-[#FF453A]">
-                  Kịch bản tiêu cực
-                </div>
-                <div className="text-sm font-bold text-white">
-                  {insight.negativeScenario.title}
-                </div>
-                <div className="text-sm leading-relaxed text-[#F5F5F7]">
-                  <span className="font-semibold text-white">Điều kiện: </span>
-                  {insight.negativeScenario.triggerCondition}
-                </div>
-                <div className="font-mono-num text-xs font-bold text-[#FF453A]">
-                  Vùng kiểm định: {insight.negativeScenario.targetZone}
-                </div>
-                <div className="text-sm leading-relaxed text-[#A1A1A6]">
-                  <span className="font-semibold text-[#F5F5F7]">Hành động: </span>
-                  {insight.negativeScenario.actionPlan}
-                </div>
-              </div>
-            </div>
-
-            {insight.scenarioVerification?.status !== 'UNVERIFIED' &&
-              insight.scenarioVerification?.actualSummary && (
-                <div className="apple-well space-y-1 rounded-2xl p-4 text-sm leading-relaxed text-[#F5F5F7]">
-                  <div className="font-bold text-white">
-                    Kết quả đối chiếu thực tế
-                    {typeof insight.scenarioVerification.actualCloseIndex === 'number'
-                      ? ` · VN-Index đóng cửa ${insight.scenarioVerification.actualCloseIndex.toFixed(2)}`
-                      : ''}
-                    {typeof insight.scenarioVerification.actualIndexChangePct === 'number'
-                      ? ` (${insight.scenarioVerification.actualIndexChangePct >= 0 ? '+' : ''}${insight.scenarioVerification.actualIndexChangePct.toFixed(2)}%)`
-                      : ''}
+                  <div className="font-mono-num mt-1 text-lg font-bold text-[#8E8E93]">
+                    —
                   </div>
-                  <p className="text-[#A1A1A6]">{insight.scenarioVerification.actualSummary}</p>
+                )}
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <div className="text-xs font-medium text-[#A1A1A6]">
+                  Thanh khoản &amp; Khối ngoại
+                </div>
+                <div className="font-mono-num mt-1 text-lg font-bold text-white">
+                  {typeof snap.totalLiquidityBillionVnd === 'number'
+                    ? `${snap.totalLiquidityBillionVnd.toLocaleString('vi-VN')} tỷ`
+                    : '—'}
+                </div>
+                <div className="font-mono-num mt-1 text-xs text-[#8E8E93]">
+                  {typeof snap.foreignNetBillionVnd === 'number'
+                    ? `Khối ngoại: ${snap.foreignNetBillionVnd >= 0 ? '+' : ''}${snap.foreignNetBillionVnd.toLocaleString('vi-VN')} tỷ`
+                    : 'Toàn thị trường'}
+                </div>
+              </div>
+
+              <div className="p-4 sm:p-5">
+                <div className="text-xs font-medium text-[#A1A1A6]">
+                  Hỗ trợ / Kháng cự
+                </div>
+                <div className="font-mono-num mt-1 text-sm font-bold text-[#0A84FF] sm:text-base">
+                  HT: {snap.supportZones.trim() || '—'}
+                </div>
+                <div className="font-mono-num mt-1 text-xs font-semibold text-white">
+                  KC: {snap.resistanceZones.trim() || '—'}
+                </div>
+              </div>
+            </section>
+          )}
+
+          {/* Scenarios Tracker Section (only rendered when scenarios exist or verified) */}
+          {showScenariosSection && (
+            <section className="apple-card space-y-4 rounded-[22px] p-5 sm:p-6">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="font-display text-base font-bold tracking-tight text-white sm:text-lg">
+                    Kịch bản thị trường &amp; Đối chiếu thực tế
+                  </h2>
+                  {isAdmin && (
+                    <p className="mt-0.5 text-xs text-[#A1A1A6]">
+                      Hai kịch bản hành động theo điều kiện kích hoạt rõ ràng.
+                    </p>
+                  )}
+                </div>
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold ${
+                    svStatus === 'POSITIVE_HIT'
+                      ? 'bg-[#30D158]/16 text-[#30D158]'
+                      : svStatus === 'NEGATIVE_HIT'
+                        ? 'bg-[#FF453A]/16 text-[#FF453A]'
+                        : svStatus === 'NEUTRAL'
+                          ? 'bg-[#FF9F0A]/18 text-[#FF9F0A]'
+                          : 'bg-white/[0.08] text-[#A1A1A6]'
+                  }`}
+                >
+                  {svStatus === 'UNVERIFIED' ? (
+                    <ShieldAlert className="h-3.5 w-3.5" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                  )}
+                  {SCENARIO_STATUS_LABELS[svStatus]}
+                </span>
+              </div>
+
+              {hasScen && (
+                <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                  <div className="space-y-2 rounded-2xl border border-[#30D158]/25 bg-[#30D158]/[0.07] p-4 sm:p-5">
+                    <div className="text-xs font-bold text-[#30D158]">
+                      Kịch bản tích cực
+                    </div>
+                    <div className="text-sm font-bold text-white">
+                      {insight.positiveScenario.title}
+                    </div>
+                    <div className="text-sm leading-relaxed text-[#F5F5F7]">
+                      <span className="font-semibold text-white">Điều kiện: </span>
+                      {insight.positiveScenario.triggerCondition}
+                    </div>
+                    {insight.positiveScenario.targetZone && (
+                      <div className="font-mono-num text-xs font-bold text-[#30D158]">
+                        Vùng mục tiêu: {insight.positiveScenario.targetZone}
+                      </div>
+                    )}
+                    {insight.positiveScenario.actionPlan && (
+                      <div className="text-sm leading-relaxed text-[#A1A1A6]">
+                        <span className="font-semibold text-[#F5F5F7]">Hành động: </span>
+                        {insight.positiveScenario.actionPlan}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-2 rounded-2xl border border-[#FF453A]/25 bg-[#FF453A]/[0.07] p-4 sm:p-5">
+                    <div className="text-xs font-bold text-[#FF453A]">
+                      Kịch bản tiêu cực
+                    </div>
+                    <div className="text-sm font-bold text-white">
+                      {insight.negativeScenario.title}
+                    </div>
+                    <div className="text-sm leading-relaxed text-[#F5F5F7]">
+                      <span className="font-semibold text-white">Điều kiện: </span>
+                      {insight.negativeScenario.triggerCondition}
+                    </div>
+                    {insight.negativeScenario.targetZone && (
+                      <div className="font-mono-num text-xs font-bold text-[#FF453A]">
+                        Vùng kiểm định: {insight.negativeScenario.targetZone}
+                      </div>
+                    )}
+                    {insight.negativeScenario.actionPlan && (
+                      <div className="text-sm leading-relaxed text-[#A1A1A6]">
+                        <span className="font-semibold text-[#F5F5F7]">Hành động: </span>
+                        {insight.negativeScenario.actionPlan}
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
-          </section>
 
-          {/* Dynamic Narrative Sections */}
-          <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {narrativeSections
-              .filter(
-                (sec) =>
-                  isSectionEnabledForType(insight.type, sec.key) &&
-                  sec.content.trim().length > 0
-              )
-              .map((sec) => (
-                <div key={sec.key} className="apple-card space-y-2 rounded-[22px] p-5">
+              {insight.scenarioVerification?.status !== 'UNVERIFIED' &&
+                insight.scenarioVerification?.actualSummary && (
+                  <div className="apple-well space-y-1 rounded-2xl p-4 text-sm leading-relaxed text-[#F5F5F7]">
+                    <div className="font-bold text-white">
+                      Kết quả đối chiếu thực tế
+                      {typeof insight.scenarioVerification.actualCloseIndex === 'number'
+                        ? ` · VN-Index đóng cửa ${insight.scenarioVerification.actualCloseIndex.toFixed(2)}`
+                        : ''}
+                      {typeof insight.scenarioVerification.actualIndexChangePct === 'number'
+                        ? ` (${insight.scenarioVerification.actualIndexChangePct >= 0 ? '+' : ''}${insight.scenarioVerification.actualIndexChangePct.toFixed(2)}%)`
+                        : ''}
+                    </div>
+                    <p className="text-[#A1A1A6]">{insight.scenarioVerification.actualSummary}</p>
+                  </div>
+                )}
+            </section>
+          )}
+
+          {/* Main Article Body: Unified Editorial View vs Legacy Multi-Section Grid */}
+          {isUnified ? (
+            <section className="apple-card space-y-5 rounded-[22px] p-5 sm:p-7">
+              <div className="max-w-[74ch] space-y-3.5 text-[15px] leading-relaxed text-[#F5F5F7] sm:text-base sm:leading-7">
+                {insight.vnIndexVn30Analysis
+                  .split(/\n{2,}/)
+                  .map((block) => block.trim())
+                  .filter(Boolean)
+                  .map((block, idx) => (
+                    <p key={idx} className="whitespace-pre-line">
+                      {block}
+                    </p>
+                  ))}
+              </div>
+
+              {insight.tradingStrategy.trim().length > 0 && (
+                <div className="apple-well max-w-[74ch] space-y-1.5 rounded-2xl p-4 sm:p-5">
                   <h3 className="font-display text-sm font-bold text-[#0A84FF]">
-                    {sec.title}
+                    Chiến lược giao dịch hành động
                   </h3>
                   <p className="whitespace-pre-line text-sm leading-relaxed text-[#F5F5F7] sm:text-[15px]">
-                    {sec.content}
+                    {insight.tradingStrategy}
                   </p>
                 </div>
-              ))}
-          </section>
+              )}
+            </section>
+          ) : (
+            <section className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              {narrativeSections
+                .filter(
+                  (sec) =>
+                    isSectionEnabledForType(insight.type, sec.key) &&
+                    sec.content.trim().length > 0
+                )
+                .map((sec) => (
+                  <div key={sec.key} className="apple-card space-y-2 rounded-[22px] p-5">
+                    <h3 className="font-display text-sm font-bold text-[#0A84FF]">
+                      {sec.title}
+                    </h3>
+                    <p className="whitespace-pre-line text-sm leading-relaxed text-[#F5F5F7] sm:text-[15px]">
+                      {sec.content}
+                    </p>
+                  </div>
+                ))}
+            </section>
+          )}
 
           {/* Weekly Recommendation Performance Auto-Summary */}
           {isSectionEnabledForType(insight.type, 'recommendationPerformance') && (

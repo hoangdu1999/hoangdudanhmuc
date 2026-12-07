@@ -1,5 +1,17 @@
 rules_version = '2';
 
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+// - recommendations/{recommendationId}: Stock recommendations (PUBLISHED public-read, Admin write; 23 required + 5 optional fields, immutable id/createdAt, updatedAt == request.time)
+// - alerts/{alertId}: Triggered alert logs (Admin read/create/delete, no update; 13 fields)
+// - settings/notifications: Notification SMTP & Telegram config (Admin read/create/update; 15 fields)
+// - admins/{adminId}: Admin directory (Verified owner or Admin get, Admin write; 4 fields)
+// - meta/{metaId}: Seed bootstrap markers ('bootstrap', 'insightsBootstrap', 'batch20250509'; public get, Admin write; 3 fields)
+// - marketInsights/{insightId}: Market bulletins & Quick Bulletins (PUBLISHED public-read, Admin write; exact 28 keys, optional 0/empty indexSnapshot, scenarios & tradingStrategy, vnIndexVn30Analysis <= 20000 chars, immutable id/createdAt, updatedAt == request.time)
+// - clientPortfolios/{clientId}: Brokerage client PII & holdings (Strictly Admin only; 14 required + 7 optional fields, immutable id/createdAt, updatedAt == request.time)
+// ===============================================================
+
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -180,8 +192,8 @@ service cloud.firestore {
       return s is map &&
         s.keys().hasOnly(['title', 'triggerCondition', 'targetZone', 'actionPlan']) &&
         s.keys().size() == 4 &&
-        s.title is string && s.title.size() >= 1 && s.title.size() <= 200 &&
-        s.triggerCondition is string && s.triggerCondition.size() >= 1 && s.triggerCondition.size() <= 500 &&
+        s.title is string && s.title.size() <= 200 &&
+        s.triggerCondition is string && s.triggerCondition.size() <= 500 &&
         s.targetZone is string && s.targetZone.size() <= 160 &&
         s.actionPlan is string && s.actionPlan.size() <= 500;
     }
@@ -210,10 +222,10 @@ service cloud.firestore {
           'totalLiquidityBillionVnd', 'advancersCount', 'declinersCount',
           'unchangedCount', 'foreignNetBillionVnd', 'supportZones', 'resistanceZones'
         ]) &&
-        snap.vnIndex is number && snap.vnIndex > 0 &&
+        snap.vnIndex is number && snap.vnIndex >= 0 &&
         snap.vnIndexChange is number &&
         snap.vnIndexChangePct is number &&
-        snap.vn30 is number && snap.vn30 > 0 &&
+        snap.vn30 is number && snap.vn30 >= 0 &&
         snap.vn30Change is number &&
         snap.vn30ChangePct is number &&
         (!('totalLiquidityBillionVnd' in snap) || (snap.totalLiquidityBillionVnd is number && snap.totalLiquidityBillionVnd >= 0)) &&
@@ -221,8 +233,8 @@ service cloud.firestore {
         (!('declinersCount' in snap) || (snap.declinersCount is number && snap.declinersCount >= 0)) &&
         (!('unchangedCount' in snap) || (snap.unchangedCount is number && snap.unchangedCount >= 0)) &&
         (!('foreignNetBillionVnd' in snap) || (snap.foreignNetBillionVnd is number)) &&
-        snap.supportZones is string && snap.supportZones.size() >= 1 && snap.supportZones.size() <= 160 &&
-        snap.resistanceZones is string && snap.resistanceZones.size() >= 1 && snap.resistanceZones.size() <= 160;
+        snap.supportZones is string && snap.supportZones.size() <= 160 &&
+        snap.resistanceZones is string && snap.resistanceZones.size() <= 160;
     }
 
     function isValidMarketInsight(data, docId) {
@@ -239,8 +251,8 @@ service cloud.firestore {
         data.keys().size() == 28 &&
         data.id is string && data.id == docId &&
         data.type in ['MORNING_BRIEF', 'MIDDAY_PULSE', 'CLOSING_BELL', 'WEEKLY_OUTLOOK'] &&
-        data.title is string && data.title.size() >= 6 && data.title.size() <= 240 &&
-        data.summary is string && data.summary.size() <= 1200 &&
+        data.title is string && data.title.size() >= 4 && data.title.size() <= 240 &&
+        data.summary is string && data.summary.size() <= 2000 &&
         data.publishStatus in ['PUBLISHED', 'DRAFT'] &&
         data.sessionDate is string && data.sessionDate.size() >= 10 && data.sessionDate.size() <= 20 &&
         data.scheduledWindow is string && data.scheduledWindow.size() <= 40 &&
@@ -252,13 +264,13 @@ service cloud.firestore {
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
         isValidIndexSnapshot(data.indexSnapshot) &&
         data.macroGlobalVietnam is string && data.macroGlobalVietnam.size() <= 3000 &&
-        data.vnIndexVn30Analysis is string && data.vnIndexVn30Analysis.size() <= 3000 &&
+        data.vnIndexVn30Analysis is string && data.vnIndexVn30Analysis.size() <= 20000 &&
         data.liquidityBreadthAnalysis is string && data.liquidityBreadthAnalysis.size() <= 3000 &&
         data.sectorFlowForeignAnalysis is string && data.sectorFlowForeignAnalysis.size() <= 3000 &&
         data.supportResistanceNote is string && data.supportResistanceNote.size() <= 2000 &&
         isValidMarketScenario(data.positiveScenario) &&
         isValidMarketScenario(data.negativeScenario) &&
-        data.tradingStrategy is string && data.tradingStrategy.size() >= 8 && data.tradingStrategy.size() <= 3000 &&
+        data.tradingStrategy is string && data.tradingStrategy.size() <= 5000 &&
         data.recommendationReviewNote is string && data.recommendationReviewNote.size() <= 3000 &&
         data.upcomingEvents is string && data.upcomingEvents.size() <= 2000 &&
         data.weeklyPerformanceNote is string && data.weeklyPerformanceNote.size() <= 2000 &&
