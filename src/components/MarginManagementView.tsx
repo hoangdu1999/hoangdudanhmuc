@@ -7,9 +7,12 @@ import {
   CalendarClock,
   Check,
   Copy,
+  ExternalLink,
   Layers,
   LayoutGrid,
+  Link2,
   ListChecks,
+  MessageSquare,
   Plus,
   RefreshCw,
   Settings,
@@ -56,12 +59,24 @@ import {
   solveMultiStockSellPlan,
 } from '../domain/marginEngine';
 import {
+  buildZaloUrl,
+  CLIENT_SUPPORT_LABELS,
+  CLIENT_TIER_LABELS,
   extractBaseAccountNumber,
+  formatPhoneVi,
   getClientInitials,
   getVietnamDayKey,
   toIsoDateString,
 } from '../domain/clientPortfolio';
-import { ClientImportPlan, ClientPortfolio } from '../domain/types';
+import {
+  AUTO_LINKED_GROUP_TAG,
+  buildLiveMarginZaloMessage,
+} from '../domain/marginAutoLink';
+import {
+  ClientImportPlan,
+  ClientPortfolio,
+  ClientSupportStatus,
+} from '../domain/types';
 import { ClientImportModal } from './ClientImportModal';
 
 export type MarginMainTab =
@@ -93,6 +108,14 @@ interface MarginManagementViewProps {
     catalog: MarginCatalogItem[]
   ) => Promise<void>;
   onImportPlan: (plan: ClientImportPlan) => Promise<void>;
+  onQuickSupportUpdate?: (
+    clientId: string,
+    payload: {
+      supportStatus: ClientSupportStatus;
+      lastContactedAt: string;
+      notes: string;
+    }
+  ) => Promise<void>;
   onOpenClientDossier?: (baseAccountNumber: string) => void;
   onNotify: (msg: string) => void;
 }
@@ -418,6 +441,7 @@ export const MarginManagementView: React.FC<MarginManagementViewProps> = ({
   onDeleteAccount,
   onSaveConfig,
   onImportPlan,
+  onQuickSupportUpdate,
   onOpenClientDossier,
   onNotify,
 }) => {
@@ -437,6 +461,192 @@ export const MarginManagementView: React.FC<MarginManagementViewProps> = ({
   const [syncBadge, setSyncBadge] = useState<string>('Đã đồng bộ Firestore');
   const [armedDeleteAcc, setArmedDeleteAcc] = useState(false);
   const [backupJsonDraft, setBackupJsonDraft] = useState('');
+  const [copiedMarginMsgId, setCopiedMarginMsgId] = useState<string | null>(null);
+  const [markingContactId, setMarkingContactId] = useState<string | null>(null);
+
+  const clientByBaseAccount = useMemo(() => {
+    const map = new Map<string, ClientPortfolio>();
+    for (const c of clients) {
+      const base = extractBaseAccountNumber(c.accountNumber);
+      if (base) {
+        map.set(base, c);
+      }
+    }
+    return map;
+  }, [clients]);
+
+  const linkedSubAccountsCount = useMemo(() => {
+    let count = 0;
+    for (const acc of localAccounts) {
+      const base = extractBaseAccountNumber(acc.sub) || acc.baseAccount;
+      if (base && clientByBaseAccount.has(base)) {
+        count++;
+      }
+    }
+    return count;
+  }, [localAccounts, clientByBaseAccount]);
+
+  const handleCopyLiveMarginZalo = async (
+    acc: MarginSubAccount,
+    calc: ComputedMarginAccount
+  ) => {
+    const base = extractBaseAccountNumber(acc.sub) || acc.baseAccount;
+    const linked = base ? clientByBaseAccount.get(base) : null;
+    const text = buildLiveMarginZaloMessage(acc, calc, linked);
+    try {
+      await navigator.clipboard.writeText(text);
+    } catch {
+      const el = document.createElement('textarea');
+      el.value = text;
+      el.setAttribute('readonly', '');
+      el.style.position = 'fixed';
+      el.style.opacity = '0';
+      document.body.appendChild(el);
+      el.select();
+      document.execCommand('copy');
+      document.body.removeChild(el);
+    }
+    setCopiedMarginMsgId(acc.id);
+    window.setTimeout(() => {
+      setCopiedMarginMsgId((prev) => (prev === acc.id ? null : prev));
+    }, 2200);
+    onNotify(`Đã sao chép tin nhắn Ký quỹ cho ${linked?.fullName || acc.name || acc.sub}.`);
+  };
+
+  const handleMarkLinkedClientContacted = async (client: ClientPortfolio) => {
+    if (!onQuickSupportUpdate) return;
+    setMarkingContactId(client.id);
+    try {
+      await onQuickSupportUpdate(client.id, {
+        supportStatus: 'CONTACTED',
+        lastContactedAt: new Date().toISOString(),
+        notes: client.notes,
+      });
+      onNotify(`Đã đánh dấu "Đã liên hệ" cho khách hàng ${client.fullName}.`);
+    } finally {
+      setMarkingContactId(null);
+    }
+  };
+
+  const renderLinkedClientStrip = (
+    acc: MarginSubAccount,
+    calc: ComputedMarginAccount
+  ) => {
+    const base = extractBaseAccountNumber(acc.sub) || acc.baseAccount;
+    const linked = base ? clientByBaseAccount.get(base) : undefined;
+    const phoneRaw = linked?.phone || acc.phone || '';
+    const zaloUrl = buildZaloUrl(phoneRaw);
+    const isDedicatedDot10 = Boolean(
+      acc.pfAsOf || (acc.group && acc.group !== AUTO_LINKED_GROUP_TAG)
+    );
+
+    return (
+      <div className="rounded-2xl border border-[#30D158]/25 bg-[#30D158]/[0.07] px-3.5 py-2.5 text-xs">
+        <div className="flex flex-col justify-between gap-2.5 lg:flex-row lg:items-center">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#30D158]/20 px-2.5 py-0.5 text-[11px] font-bold text-[#30D158]">
+              <Link2 className="h-3 w-3" />
+              {linked
+                ? `Đã liên kết KH · ${linked.accountNumber}`
+                : 'Tiểu khoản độc lập'}
+            </span>
+            {linked && (
+              <>
+                <span className="rounded-full bg-white/[0.08] px-2 py-0.5 text-[11px] font-semibold text-white">
+                  {CLIENT_TIER_LABELS[linked.tier]}
+                </span>
+                <span
+                  className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                    linked.supportStatus === 'NEEDS_SUPPORT'
+                      ? 'bg-[#FF453A]/20 text-[#FF6961]'
+                      : linked.supportStatus === 'CONTACTED'
+                        ? 'bg-[#30D158]/20 text-[#30D158]'
+                        : 'bg-[#0A84FF]/20 text-[#64D2FF]'
+                  }`}
+                >
+                  {CLIENT_SUPPORT_LABELS[linked.supportStatus]}
+                </span>
+              </>
+            )}
+            <span className="rounded-full bg-white/[0.06] px-2 py-0.5 text-[10.5px] text-[#A1A1A6]">
+              {isDedicatedDot10
+                ? 'Danh mục chuẩn tiểu khoản .10 (VBSE)'
+                : 'Tự động đồng bộ từ Hồ sơ KH'}
+            </span>
+            {phoneRaw && (
+              <span className="font-mono-num text-[11px] text-[#D1D1D6]">
+                · SĐT: {formatPhoneVi(phoneRaw)}
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void handleCopyLiveMarginZalo(acc, calc)}
+              className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/[0.1] px-3 py-1 text-[11px] font-semibold text-white transition-colors hover:bg-white/[0.18]"
+            >
+              {copiedMarginMsgId === acc.id ? (
+                <Check className="h-3 w-3 text-[#30D158]" />
+              ) : (
+                <Copy className="h-3 w-3 text-[#64D2FF]" />
+              )}
+              {copiedMarginMsgId === acc.id
+                ? 'Đã chép tin Ký quỹ'
+                : calc.stt.k === 'call' || calc.stt.k === 'force'
+                  ? 'Copy Cảnh báo KQ'
+                  : 'Copy tin Ký quỹ'}
+            </button>
+
+            {zaloUrl && (
+              <a
+                href={zaloUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#0A84FF]/22 px-3 py-1 text-[11px] font-semibold text-[#64D2FF] transition-colors hover:bg-[#0A84FF]/35"
+              >
+                <MessageSquare className="h-3 w-3" />
+                Chat Zalo
+                <ExternalLink className="h-2.5 w-2.5 opacity-75" />
+              </a>
+            )}
+
+            {linked &&
+              onQuickSupportUpdate &&
+              linked.supportStatus !== 'CONTACTED' && (
+                <button
+                  type="button"
+                  disabled={markingContactId === linked.id}
+                  onClick={() => void handleMarkLinkedClientContacted(linked)}
+                  className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-[#30D158]/20 px-3 py-1 text-[11px] font-semibold text-[#30D158] transition-colors hover:bg-[#30D158]/32 disabled:opacity-50"
+                >
+                  <Check className="h-3 w-3" />
+                  Đã liên hệ
+                </button>
+              )}
+
+            {linked && onOpenClientDossier && (
+              <button
+                type="button"
+                onClick={() => onOpenClientDossier(linked.accountNumber)}
+                className="inline-flex min-h-[30px] items-center gap-1 rounded-full bg-white/[0.08] px-3 py-1 text-[11px] font-semibold text-[#F5F5F7] transition-colors hover:bg-white/[0.15]"
+              >
+                Hồ sơ KH
+                <ArrowUpRight className="h-3 w-3" />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {linked?.notes && linked.notes.trim() && (
+          <div className="mt-1.5 border-t border-white/[0.07] pt-1.5 text-[11px] text-[#D1D1D6]">
+            <span className="font-semibold text-[#8E8E93]">Ghi chú chăm sóc: </span>
+            {linked.notes}
+          </div>
+        )}
+      </div>
+    );
+  };
 
   const pendingAccTimersRef = useRef<Map<string, number>>(new Map());
   const pendingCfgTimerRef = useRef<number | null>(null);
@@ -898,9 +1108,17 @@ export const MarginManagementView: React.FC<MarginManagementViewProps> = ({
         <section className="apple-card rounded-[22px] p-5 sm:p-6 space-y-5">
           <div className="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
             <div>
-              <div className="text-xs font-semibold uppercase tracking-wider text-[#8E8E93]">
-                Bảng điều khiển ký quỹ · {getVietnameseDow(todayIso)},{' '}
-                {formatIsoDateVi(todayIso)}
+              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#8E8E93]">
+                <span>
+                  Bảng điều khiển ký quỹ · {getVietnameseDow(todayIso)},{' '}
+                  {formatIsoDateVi(todayIso)}
+                </span>
+                {linkedSubAccountsCount > 0 && (
+                  <span className="inline-flex items-center gap-1 rounded-full bg-[#30D158]/16 px-2.5 py-0.5 text-[10.5px] font-bold normal-case tracking-normal text-[#30D158]">
+                    <Link2 className="h-3 w-3" />
+                    Tự động liên kết {linkedSubAccountsCount} KH đang ký quỹ
+                  </span>
+                )}
               </div>
               <h2 className="font-display mt-1 text-xl font-bold tracking-tight text-white sm:text-2xl">
                 {cnt.force > 0
@@ -1438,10 +1656,53 @@ export const MarginManagementView: React.FC<MarginManagementViewProps> = ({
                         {a.sub}
                       </td>
                       <td className="px-3.5 py-2.5 whitespace-nowrap">
-                        <div className="font-semibold text-white">{a.name}</div>
-                        {a.broker && (
-                          <div className="text-[10px] text-[#8E8E93]">{a.broker}</div>
-                        )}
+                        {(() => {
+                          const base =
+                            extractBaseAccountNumber(a.sub) || a.baseAccount;
+                          const linked = base
+                            ? clientByBaseAccount.get(base)
+                            : undefined;
+                          return (
+                            <div>
+                              <div className="flex items-center gap-1.5">
+                                <span className="font-semibold text-white">
+                                  {a.name}
+                                </span>
+                                {linked && (
+                                  <span
+                                    title={`Đã tự động liên kết Hồ sơ KH ${linked.accountNumber}`}
+                                    className="inline-flex items-center gap-0.5 rounded-full bg-[#30D158]/18 px-1.5 py-0.2 text-[9.5px] font-bold text-[#30D158]"
+                                  >
+                                    <Link2 className="h-2.5 w-2.5" />
+                                    {CLIENT_TIER_LABELS[linked.tier]}
+                                  </span>
+                                )}
+                              </div>
+                              <div className="mt-0.5 flex items-center gap-1.5 text-[10px] text-[#8E8E93]">
+                                {linked ? (
+                                  <span
+                                    className={
+                                      linked.supportStatus === 'NEEDS_SUPPORT'
+                                        ? 'font-semibold text-[#FF6961]'
+                                        : linked.supportStatus === 'CONTACTED'
+                                          ? 'text-[#30D158]'
+                                          : 'text-[#A1A1A6]'
+                                    }
+                                  >
+                                    {CLIENT_SUPPORT_LABELS[linked.supportStatus]}
+                                  </span>
+                                ) : a.broker ? (
+                                  <span>NVCS: {a.broker}</span>
+                                ) : null}
+                                {(linked?.phone || a.phone) && (
+                                  <span className="font-mono-num">
+                                    · {formatPhoneVi(linked?.phone || a.phone || '')}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          );
+                        })()}
                       </td>
                       <td className="font-mono-num px-3.5 py-2.5 whitespace-nowrap">
                         {top ? (
@@ -1906,6 +2167,8 @@ export const MarginManagementView: React.FC<MarginManagementViewProps> = ({
               </button>
             </div>
           </div>
+
+          {renderLinkedClientStrip(a, r)}
 
           {/* Ratio Meter + 7 Key Metrics */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
@@ -4089,6 +4352,8 @@ export const MarginManagementView: React.FC<MarginManagementViewProps> = ({
           </select>
         </section>
 
+        {renderLinkedClientStrip(a, r0)}
+
         <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
           {/* 1 */}
           <div className="apple-card rounded-[22px] p-5 space-y-3">
@@ -4968,6 +5233,12 @@ export const MarginManagementView: React.FC<MarginManagementViewProps> = ({
         </nav>
 
         <div className="flex items-center gap-2 text-[11px] text-[#8E8E93]">
+          {linkedSubAccountsCount > 0 && (
+            <span className="hidden sm:inline-flex items-center gap-1 rounded-full bg-[#30D158]/14 px-2.5 py-0.5 font-semibold text-[#30D158]">
+              <Link2 className="h-3 w-3" />
+              Liên kết {linkedSubAccountsCount} KH Ký quỹ
+            </span>
+          )}
           <span className="h-2 w-2 rounded-full bg-[#30D158]" />
           <span>{syncBadge}</span>
         </div>

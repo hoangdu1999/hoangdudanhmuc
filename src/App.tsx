@@ -53,6 +53,13 @@ import {
   MarginGlobalSettings,
   MarginSubAccount,
 } from './domain/marginEngine';
+import {
+  AUTO_LINKED_GROUP_TAG,
+  buildAutoLinkedMarginSubAccountFromClient,
+  enrichClientsWithLiveMarginEngine,
+  isClientMarginActiveForAutoLink,
+  reconcileAutoLinkedMarginAccounts,
+} from './domain/marginAutoLink';
 import { formatVietnamAppleDateHeader } from './domain/appleWidgets';
 import { useRealtimeDayTick } from './hooks/useRealtimeDayTick';
 import { fetchClientTickerQuotes, loadCachedClientQuotes } from './api';
@@ -150,6 +157,9 @@ export default function App() {
   );
   const [marginCatalog, setMarginCatalog] = useState<MarginCatalogItem[]>([]);
   const [marginTargetQuery, setMarginTargetQuery] = useState<string | null>(null);
+  const [clientsSnapshotReady, setClientsSnapshotReady] = useState(false);
+  const [marginSnapshotReady, setMarginSnapshotReady] = useState(false);
+  const [dismissedAutoLinkBases, setDismissedAutoLinkBases] = useState<string[]>([]);
   const [clientQuotesMap, setClientQuotesMap] = useState<Record<string, number>>(
     () => {
       if (typeof window === 'undefined') return {};
@@ -206,6 +216,7 @@ export default function App() {
   const isPoppingRouteRef = useRef(false);
   const hasHydratedRouteRef = useRef(false);
   const hasAutoSyncedQuotesRef = useRef(false);
+  const persistedAutoLinkSigRef = useRef<Set<string>>(new Set());
 
   const summary = useMemo(
     () => computeDashboardSummary(recommendations),
@@ -266,6 +277,7 @@ export default function App() {
       const unsubClients = subscribeAdminClientPortfolios({
         onClients: (items) => {
           setClientPortfolios(items);
+          setClientsSnapshotReady(true);
         },
         onError: (err) => {
           setFatalError(err);
@@ -274,6 +286,7 @@ export default function App() {
       const unsubMargin = subscribeAdminMarginWorkspace({
         onAccounts: (items) => {
           setMarginAccounts(items);
+          setMarginSnapshotReady(true);
         },
         onConfig: ({ settings, catalog }) => {
           setMarginSettings(settings);
@@ -294,6 +307,8 @@ export default function App() {
     setAlerts([]);
     setClientPortfolios([]);
     setMarginAccounts([]);
+    setClientsSnapshotReady(false);
+    setMarginSnapshotReady(false);
     const unsubPublicRecs = subscribePublicRecommendations(
       (items) => {
         setRecommendations(items);
@@ -676,6 +691,7 @@ export default function App() {
   ]);
 
   const handleImportClients = async (plan: ClientImportPlan) => {
+    setDismissedAutoLinkBases([]);
     const res = await applyClientImportPlanInFirestore(plan, {
       settings: marginSettings,
       catalog: marginCatalog,
@@ -700,6 +716,47 @@ export default function App() {
     isExisting: boolean
   ) => {
     await saveClientPortfolioInFirestore(client, isExisting);
+    const base = extractBaseAccountNumber(client.accountNumber);
+    if (base && isClientMarginActiveForAutoLink(client)) {
+      setDismissedAutoLinkBases((prev) => prev.filter((x) => x !== base));
+      const todayIso = getVietnamDayKey(new Date());
+      const existingSub = marginAccounts.find(
+        (a) => (extractBaseAccountNumber(a.sub) || a.baseAccount) === base
+      );
+      if (!existingSub) {
+        const autoSub = buildAutoLinkedMarginSubAccountFromClient(
+          client,
+          marginSettings,
+          clientQuotesMap,
+          todayIso
+        );
+        await saveMarginSubAccountInFirestore(autoSub);
+      } else if (existingSub.group === AUTO_LINKED_GROUP_TAG && !existingSub.pfAsOf) {
+        const refreshed = buildAutoLinkedMarginSubAccountFromClient(
+          client,
+          marginSettings,
+          clientQuotesMap,
+          todayIso
+        );
+        await saveMarginSubAccountInFirestore({
+          ...existingSub,
+          name: client.fullName,
+          phone: client.phone || existingSub.phone,
+          email: client.email || existingSub.email,
+          accStatus: client.accountStatus || existingSub.accStatus,
+          C: refreshed.C,
+          holdings: refreshed.holdings,
+          loans: refreshed.loans,
+        });
+      } else {
+        await saveMarginSubAccountInFirestore({
+          ...existingSub,
+          name: client.fullName || existingSub.name,
+          phone: client.phone || existingSub.phone,
+          email: client.email || existingSub.email,
+        });
+      }
+    }
     showToast(
       isExisting
         ? `Đã cập nhật hồ sơ khách hàng ${client.fullName}.`
@@ -737,12 +794,127 @@ export default function App() {
     : null;
 
   const realtimeNow = useRealtimeDayTick();
+  const todayIsoKey = useMemo(() => getVietnamDayKey(realtimeNow), [realtimeNow]);
+
+  const dismissedBaseSet = useMemo(
+    () => new Set(dismissedAutoLinkBases),
+    [dismissedAutoLinkBases]
+  );
+
+  // Automatic 2-Way Margin Link:
+  // 1) ClientPortfolio (Margin active) -> MarginSubAccount (.10)
+  const autoLinkedMarginState = useMemo(
+    () =>
+      reconcileAutoLinkedMarginAccounts({
+        clients: clientPortfolios,
+        existingMarginAccounts: marginAccounts,
+        settings: marginSettings,
+        quoteVndByTicker: clientQuotesMap,
+        todayIso: todayIsoKey,
+        excludedBaseAccounts: dismissedBaseSet,
+      }),
+    [
+      clientPortfolios,
+      marginAccounts,
+      marginSettings,
+      clientQuotesMap,
+      todayIsoKey,
+      dismissedBaseSet,
+    ]
+  );
+
+  const effectiveMarginAccounts = autoLinkedMarginState.mergedAccounts;
+
+  // Automatically persist any newly linked Margin clients to Firestore once both snapshots are ready
+  useEffect(() => {
+    if (!effectiveAdminUi || !clientsSnapshotReady || !marginSnapshotReady) return;
+    const pending = autoLinkedMarginState.accountsToPersist.filter((acc) => {
+      const sig = `${acc.id}|${acc.name}|${acc.phone ?? ''}|${acc.loans.length}|${acc.holdings.length}`;
+      return !persistedAutoLinkSigRef.current.has(sig);
+    });
+    if (pending.length === 0) return;
+
+    for (const acc of pending) {
+      const sig = `${acc.id}|${acc.name}|${acc.phone ?? ''}|${acc.loans.length}|${acc.holdings.length}`;
+      persistedAutoLinkSigRef.current.add(sig);
+    }
+    void bulkSaveMarginSubAccountsInFirestore(pending).catch(() => {
+      // Non-blocking background persistence; UI already renders effectiveMarginAccounts live
+    });
+  }, [
+    effectiveAdminUi,
+    clientsSnapshotReady,
+    marginSnapshotReady,
+    autoLinkedMarginState.accountsToPersist,
+  ]);
+
+  // 2) Reverse Link: MarginSubAccount (.10) live calculations -> ClientPortfolio
+  const effectiveClientPortfolios = useMemo(
+    () =>
+      enrichClientsWithLiveMarginEngine({
+        clients: clientPortfolios,
+        marginAccounts: effectiveMarginAccounts,
+        settings: marginSettings,
+        catalog: marginCatalog,
+        quoteVndByTicker: clientQuotesMap,
+        todayIso: todayIsoKey,
+      }),
+    [
+      clientPortfolios,
+      effectiveMarginAccounts,
+      marginSettings,
+      marginCatalog,
+      clientQuotesMap,
+      todayIsoKey,
+    ]
+  );
+
+  const handleDeleteMarginSubAccount = async (id: string) => {
+    const target = effectiveMarginAccounts.find((a) => a.id === id);
+    const base = target
+      ? extractBaseAccountNumber(target.sub) || target.baseAccount
+      : '';
+    if (base) {
+      setDismissedAutoLinkBases((prev) =>
+        prev.includes(base) ? prev : [...prev, base]
+      );
+    }
+    await deleteMarginSubAccountInFirestore(id);
+  };
+
+  const handleOpenMarginFromClient = async (accountNumber: string) => {
+    const base = extractBaseAccountNumber(accountNumber);
+    if (base) {
+      setDismissedAutoLinkBases((prev) => prev.filter((x) => x !== base));
+      const exists = effectiveMarginAccounts.some(
+        (a) => (extractBaseAccountNumber(a.sub) || a.baseAccount) === base
+      );
+      if (!exists) {
+        const matchedClient = effectiveClientPortfolios.find(
+          (c) => extractBaseAccountNumber(c.accountNumber) === base
+        );
+        if (matchedClient) {
+          const created = buildAutoLinkedMarginSubAccountFromClient(
+            matchedClient,
+            marginSettings,
+            clientQuotesMap,
+            todayIsoKey
+          );
+          void saveMarginSubAccountInFirestore(created);
+        }
+      }
+    }
+    setMarginTargetQuery(accountNumber);
+    setSelectedRecId(null);
+    setSelectedInsightId(null);
+    setActiveTab('margin');
+  };
 
   const marginNavCounts = useMemo(() => {
     let marginClients = 0;
     let dueSoonMarginClients = 0;
     let callMarginClients = 0;
-    for (const c of clientPortfolios) {
+    for (const c of effectiveClientPortfolios) {
       const m = summarizeClientMarginLoans(c, realtimeNow);
       if (m.loanCount > 0) {
         marginClients++;
@@ -755,8 +927,7 @@ export default function App() {
       }
     }
     let callOrForceSubAccounts = 0;
-    const todayIso = getVietnamDayKey(realtimeNow);
-    for (const acc of marginAccounts) {
+    for (const acc of effectiveMarginAccounts) {
       const hydrated = hydrateAccountWithLiveQuotes(
         acc,
         clientQuotesMap,
@@ -766,7 +937,7 @@ export default function App() {
         hydrated,
         marginSettings,
         marginCatalog,
-        todayIso
+        todayIsoKey
       );
       if (calc.stt.k === 'call' || calc.stt.k === 'force') {
         callOrForceSubAccounts++;
@@ -777,7 +948,9 @@ export default function App() {
       callOrForceSubAccounts
     );
     const totalMarginEntities =
-      marginAccounts.length > 0 ? marginAccounts.length : marginClients;
+      effectiveMarginAccounts.length > 0
+        ? effectiveMarginAccounts.length
+        : marginClients;
     return {
       marginClients,
       dueSoonMarginClients,
@@ -786,12 +959,13 @@ export default function App() {
       totalMarginEntities,
     };
   }, [
-    clientPortfolios,
+    effectiveClientPortfolios,
     realtimeNow,
-    marginAccounts,
+    effectiveMarginAccounts,
     clientQuotesMap,
     marginCatalog,
     marginSettings,
+    todayIsoKey,
   ]);
 
   interface NavItemConfig {
@@ -1606,19 +1780,16 @@ export default function App() {
             />
           ) : activeTab === 'clients' && effectiveAdminUi ? (
             <ClientPortfolioView
-              clients={clientPortfolios}
+              clients={effectiveClientPortfolios}
               recommendations={recommendations}
               quoteVndByTicker={clientQuotesMap}
               quotesSyncedAt={clientQuotesSyncedAt}
               syncingQuotes={syncingClientQuotes}
               onSyncClientQuotes={() => handleSyncClientQuotes(false)}
-              existingMarginAccounts={marginAccounts}
+              existingMarginAccounts={effectiveMarginAccounts}
               marginSettings={marginSettings}
               onOpenMarginAccount={(baseAccountNumber) => {
-                setMarginTargetQuery(baseAccountNumber);
-                setSelectedRecId(null);
-                setSelectedInsightId(null);
-                setActiveTab('margin');
+                void handleOpenMarginFromClient(baseAccountNumber);
               }}
               initialFilter={clientsNavState.filter}
               initialTickerFilter={clientsNavState.ticker}
@@ -1634,22 +1805,23 @@ export default function App() {
             />
           ) : activeTab === 'margin' && effectiveAdminUi ? (
             <MarginManagementView
-              accounts={marginAccounts}
+              accounts={effectiveMarginAccounts}
               settings={marginSettings}
               catalog={marginCatalog}
-              clients={clientPortfolios}
+              clients={effectiveClientPortfolios}
               quoteVndByTicker={clientQuotesMap}
               syncingQuotes={syncingClientQuotes}
               initialSubAccountQuery={marginTargetQuery}
               onSyncQuotes={() => handleSyncClientQuotes(false)}
               onSaveAccount={saveMarginSubAccountInFirestore}
               onBulkSaveAccounts={bulkSaveMarginSubAccountsInFirestore}
-              onDeleteAccount={deleteMarginSubAccountInFirestore}
+              onDeleteAccount={handleDeleteMarginSubAccount}
               onSaveConfig={saveMarginConfigInFirestore}
               onImportPlan={handleImportClients}
+              onQuickSupportUpdate={handleQuickClientSupport}
               onOpenClientDossier={(baseAccountNumber) => {
                 const base = extractBaseAccountNumber(baseAccountNumber);
-                const matched = clientPortfolios.find(
+                const matched = effectiveClientPortfolios.find(
                   (c) => extractBaseAccountNumber(c.accountNumber) === base
                 );
                 setClientsNavState({
@@ -1680,7 +1852,7 @@ export default function App() {
           ) : (
             <DashboardView
               recommendations={visibleRecommendations}
-              clients={effectiveAdminUi ? clientPortfolios : []}
+              clients={effectiveAdminUi ? effectiveClientPortfolios : []}
               summary={summary}
               syncing={syncing}
               isAdmin={effectiveAdminUi}
