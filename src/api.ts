@@ -352,3 +352,113 @@ export function formatStatusLabel(status: Recommendation['status']): string {
       return 'Đã cắt lỗ';
   }
 }
+
+export interface ClientQuoteEntry {
+  priceVnd: number;
+  source: string;
+}
+
+const CLIENT_QUOTES_CACHE_KEY = 'hoangdu_client_quotes_v1';
+
+export function loadCachedClientQuotes(): {
+  quotes: Record<string, ClientQuoteEntry>;
+  syncedAt: string | null;
+} {
+  try {
+    const raw = window.localStorage.getItem(CLIENT_QUOTES_CACHE_KEY);
+    if (!raw) return { quotes: {}, syncedAt: null };
+    const parsed = JSON.parse(raw) as {
+      quotes?: Record<string, ClientQuoteEntry>;
+      syncedAt?: string;
+    };
+    return {
+      quotes: parsed?.quotes && typeof parsed.quotes === 'object' ? parsed.quotes : {},
+      syncedAt: typeof parsed?.syncedAt === 'string' ? parsed.syncedAt : null,
+    };
+  } catch {
+    return { quotes: {}, syncedAt: null };
+  }
+}
+
+export async function fetchClientTickerQuotes(tickers: string[]): Promise<{
+  quotes: Record<string, ClientQuoteEntry>;
+  syncedAt: string;
+}> {
+  const unique = Array.from(
+    new Set(
+      tickers
+        .filter((t): t is string => typeof t === 'string')
+        .map((t) => t.trim().toUpperCase())
+        .filter(
+          (t) =>
+            /^[A-Z0-9]{2,12}$/.test(t) &&
+            // Skip unlisted 9+ char corporate bonds (keep ETFs like E1VFVN30 / FUEVFVND and 8-char CWs)
+            !(!/^(E1VF[A-Z0-9]{2,8}|FUE[A-Z0-9]{3,9})$/.test(t) && (/^[A-Z]{2,5}\d{5,9}$/.test(t) || t.length >= 9))
+        )
+    )
+  );
+
+  const cached = loadCachedClientQuotes();
+  if (unique.length === 0) {
+    return {
+      quotes: cached.quotes,
+      syncedAt: cached.syncedAt ?? new Date().toISOString(),
+    };
+  }
+
+  const headers = authHeaders({ 'Content-Type': 'application/json' });
+  try {
+    const { auth } = await import('./firebase/client');
+    const idToken = await auth.currentUser?.getIdToken();
+    if (idToken) {
+      headers.Authorization = `Bearer ${idToken}`;
+    }
+  } catch {
+    // Fallback to existing auth headers
+  }
+
+  const chunkSize = 20;
+  const chunks: string[][] = [];
+  for (let i = 0; i < unique.length; i += chunkSize) {
+    chunks.push(unique.slice(i, i + chunkSize));
+  }
+
+  const mergedQuotes: Record<string, ClientQuoteEntry> = { ...cached.quotes };
+  let latestSyncedAt = new Date().toISOString();
+
+  // Process 2 chunks concurrently to stay responsive while respecting upstream rate limits
+  for (let i = 0; i < chunks.length; i += 2) {
+    const pair = chunks.slice(i, i + 2);
+    const pairResults = await Promise.all(
+      pair.map(async (chunk) => {
+        const res = await fetch('/api/market/client-quotes', {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ tickers: chunk }),
+        });
+        return handleJson<{
+          quotes: Record<string, ClientQuoteEntry>;
+          syncedAt: string;
+        }>(res);
+      })
+    );
+    for (const r of pairResults) {
+      Object.assign(mergedQuotes, r.quotes);
+      if (r.syncedAt) latestSyncedAt = r.syncedAt;
+    }
+  }
+
+  try {
+    window.localStorage.setItem(
+      CLIENT_QUOTES_CACHE_KEY,
+      JSON.stringify({ quotes: mergedQuotes, syncedAt: latestSyncedAt })
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+
+  return {
+    quotes: mergedQuotes,
+    syncedAt: latestSyncedAt,
+  };
+}

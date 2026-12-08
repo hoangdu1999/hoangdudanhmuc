@@ -9,11 +9,13 @@ import { ClientPortfolioInspector } from './ClientPortfolioInspector';
 interface ClientDetailDrawerProps {
   client: ClientPortfolio | null;
   recByTicker: Map<string, Recommendation>;
+  quoteVndByTicker?: Record<string, number>;
   defaultHideOddLots: boolean;
   onClose: () => void;
   onEdit: (client: ClientPortfolio) => void;
   onDelete?: (clientId: string) => Promise<void>;
   onSelectRecommendation: (rec: Recommendation) => void;
+  onOpenMarginAccount?: (baseAccountNumber: string) => void;
   onQuickSupportUpdate: (
     clientId: string,
     payload: {
@@ -28,11 +30,13 @@ interface ClientDetailDrawerProps {
 export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
   client,
   recByTicker,
+  quoteVndByTicker,
   defaultHideOddLots,
   onClose,
   onEdit,
   onDelete,
   onSelectRecommendation,
+  onOpenMarginAccount,
   onQuickSupportUpdate,
   onNotify,
 }) => {
@@ -72,12 +76,14 @@ export const ClientDetailDrawer: React.FC<ClientDetailDrawerProps> = ({
         <ClientPortfolioInspector
           client={client}
           recByTicker={recByTicker}
+          quoteVndByTicker={quoteVndByTicker}
           defaultHideOddLots={defaultHideOddLots}
           showCloseButton
           onClose={onClose}
           onEdit={onEdit}
           onDelete={onDelete}
           onSelectRecommendation={onSelectRecommendation}
+          onOpenMarginAccount={onOpenMarginAccount}
           onQuickSupportUpdate={onQuickSupportUpdate}
           onNotify={onNotify}
         />

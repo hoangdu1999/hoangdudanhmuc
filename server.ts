@@ -22,7 +22,7 @@ import {
 } from './src/domain/types';
 import { loadStore, saveStore } from './server/store';
 import { INITIAL_MARKET_INSIGHTS } from './server/insightsSeed';
-import { fetchStockQuote } from './server/marketData';
+import { fetchStockQuote, fetchVerifiedMarketQuoteVnd } from './server/marketData';
 import { dispatchRecommendationAlert } from './server/notifications';
 import {
   AiTaskMode,
@@ -775,6 +775,39 @@ async function startServer(): Promise<void> {
     }
 
     res.json({ quotes });
+  });
+
+  app.post('/api/market/client-quotes', requireAdmin, async (req: Request, res: Response) => {
+    const { tickers } = (req.body ?? {}) as { tickers?: string[] };
+    if (!Array.isArray(tickers)) {
+      res.status(400).json({ error: 'Danh sách mã chứng khoán không hợp lệ.' });
+      return;
+    }
+
+    const uniqueTickers = Array.from(
+      new Set(
+        tickers
+          .filter((t): t is string => typeof t === 'string')
+          .map((t) => t.trim().toUpperCase())
+          .filter((t) => /^[A-Z0-9]{2,12}$/.test(t))
+      )
+    ).slice(0, 25);
+
+    const results = await Promise.all(
+      uniqueTickers.map((ticker) => fetchVerifiedMarketQuoteVnd(ticker))
+    );
+
+    const quotes: Record<string, { priceVnd: number; source: string }> = {};
+    for (const r of results) {
+      if (r && r.priceVnd > 0) {
+        quotes[r.ticker] = { priceVnd: r.priceVnd, source: r.source };
+      }
+    }
+
+    res.json({
+      quotes,
+      syncedAt: new Date().toISOString(),
+    });
   });
 
   // Admin: Dispatch Email & Telegram notification from server (returns AlertLog to store in Firestore)

@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertCircle,
+  AlertTriangle,
+  ArrowUpRight,
   Check,
   CheckCheck,
   Edit3,
@@ -11,6 +13,7 @@ import {
   MessageSquare,
   Phone,
   Save,
+  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
@@ -23,25 +26,35 @@ import {
 import {
   buildZaloUrl,
   calculateHoldingUnrealizedPct,
+  classifySecurityTicker,
   CLIENT_SUPPORT_LABELS,
   CLIENT_TIER_LABELS,
   computeHoldingVolumeSharePct,
   computeLoanRepaymentPct,
+  estimateClientStockNavVnd,
   formatCashMillion,
   formatLoanTypeLabel,
   formatMaturityCountdownLabel,
   formatPercentVi,
   formatPhoneVi,
+  formatVndCompact,
   formatVndFull,
   formatVndReadable,
+  generateCallMarginWarningMessage,
   generateClientCareMessage,
+  generateSingleLoanMaturityMessage,
   generateTickerAlertMessage,
   getClientInitials,
   getClientMatchedRecommendations,
+  getEffectiveClientMarginRatioPct,
   getEffectiveLoanDaysRemaining,
+  getMarginRatioTone,
   getMaturityUrgency,
+  hasRecentPortfolioDelta,
+  isClientCallMarginOrLowRatio,
   normalizePhoneVi,
   ODD_LOT_THRESHOLD,
+  SECURITY_INSTRUMENT_SHORT_LABELS,
   summarizeClientMarginLoans,
 } from '../domain/clientPortfolio';
 import { useRealtimeDayTick } from '../hooks/useRealtimeDayTick';
@@ -49,6 +62,7 @@ import { useRealtimeDayTick } from '../hooks/useRealtimeDayTick';
 export interface ClientPortfolioInspectorProps {
   client: ClientPortfolio;
   recByTicker: Map<string, Recommendation>;
+  quoteVndByTicker?: Record<string, number>;
   defaultHideOddLots: boolean;
   showCloseButton?: boolean;
   onClose?: () => void;
@@ -56,6 +70,7 @@ export interface ClientPortfolioInspectorProps {
   onEdit: (client: ClientPortfolio) => void;
   onDelete?: (clientId: string) => Promise<void>;
   onSelectRecommendation: (rec: Recommendation) => void;
+  onOpenMarginAccount?: (baseAccountNumber: string) => void;
   onQuickSupportUpdate: (
     clientId: string,
     payload: {
@@ -95,6 +110,7 @@ function getDarkAvatarTone(tier: ClientTier): string {
 export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> = ({
   client,
   recByTicker,
+  quoteVndByTicker = {},
   defaultHideOddLots,
   showCloseButton = false,
   onClose,
@@ -102,6 +118,7 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
   onEdit,
   onDelete,
   onSelectRecommendation,
+  onOpenMarginAccount,
   onQuickSupportUpdate,
   onNotify,
 }) => {
@@ -162,6 +179,28 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
     () => summarizeClientMarginLoans(client, realtimeNow),
     [client, realtimeNow]
   );
+
+  const navEstimate = useMemo(
+    () =>
+      estimateClientStockNavVnd(
+        client.holdings,
+        quoteVndByTicker,
+        recByTicker,
+        hideOddLots
+      ),
+    [client.holdings, quoteVndByTicker, recByTicker, hideOddLots]
+  );
+
+  const effectiveRatioPct = useMemo(
+    () => getEffectiveClientMarginRatioPct(client, realtimeNow),
+    [client, realtimeNow]
+  );
+  const ratioTone = getMarginRatioTone(effectiveRatioPct);
+  const isCallOrLow = useMemo(
+    () => isClientCallMarginOrLowRatio(client, realtimeNow),
+    [client, realtimeNow]
+  );
+  const showDeltaBanner = hasRecentPortfolioDelta(client);
 
   const normalizedPhone = useMemo(() => normalizePhoneVi(client.phone), [client.phone]);
   const formattedPhone = useMemo(() => formatPhoneVi(client.phone), [client.phone]);
@@ -321,6 +360,24 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
         </div>
 
         <div className="flex shrink-0 items-center gap-1.5">
+          {onOpenMarginAccount &&
+            (marginSummary.loanCount > 0 ||
+              client.tier === 'MARGIN' ||
+              Boolean(client.marginRisk)) && (
+              <button
+                type="button"
+                onClick={() => {
+                  if (showCloseButton && onClose) onClose();
+                  onOpenMarginAccount(client.accountNumber);
+                }}
+                title="Mở tiểu khoản .10 trong phân hệ Quản lý Ký quỹ"
+                className="inline-flex min-h-[34px] items-center gap-1 rounded-full border border-[#30D158]/35 bg-[#30D158]/14 px-3 py-1.5 text-xs font-semibold text-[#30D158] transition-colors hover:bg-[#30D158]/24 whitespace-nowrap"
+              >
+                Ký quỹ .10
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </button>
+            )}
+
           {!showCloseButton && onExpand && (
             <button
               type="button"
@@ -366,10 +423,14 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
         className="fin-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain"
       >
         <div className="space-y-6 px-5 py-5 pb-10 sm:px-6 sm:py-6 sm:pb-12">
-          {/* 4-Column Stat Strip */}
+          {/* Stat Strip (with Realtime Stock NAV Valuation) */}
           <div
             className={`apple-well grid divide-y divide-white/[0.08] overflow-hidden rounded-2xl sm:divide-x sm:divide-y-0 ${
-              marginSummary.loanCount > 0 ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+              marginSummary.loanCount > 0 && navEstimate.totalStockNavVnd > 0
+                ? 'grid-cols-2 sm:grid-cols-5'
+                : marginSummary.loanCount > 0 || navEstimate.totalStockNavVnd > 0
+                  ? 'grid-cols-2 sm:grid-cols-4'
+                  : 'grid-cols-3'
             }`}
           >
             <div className="px-4 py-3.5">
@@ -391,6 +452,18 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
                 <span className="text-xs font-medium text-[#8E8E93]">cp</span>
               </div>
             </div>
+
+            {navEstimate.totalStockNavVnd > 0 && (
+              <div className="min-w-0 px-4 py-3.5">
+                <div className="text-xs font-medium text-[#A1A1A6]">NAV CK ước tính</div>
+                <div className="font-mono-num mt-1 whitespace-nowrap text-lg font-bold text-[#30D158] sm:text-xl">
+                  {formatVndCompact(navEstimate.totalStockNavVnd)}
+                </div>
+                <div className="font-mono-num mt-0.5 text-[10px] text-[#8E8E93]">
+                  {navEstimate.pricedHoldingsCount}/{navEstimate.totalHoldingsCount} mã có giá
+                </div>
+              </div>
+            )}
 
             <div className="px-4 py-3.5">
               <div className="text-xs font-medium text-[#A1A1A6]">Trùng KN</div>
@@ -421,6 +494,144 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
             )}
           </div>
 
+          {/* Upgrade #1: Call Margin & Low Ratio Action Box */}
+          {isCallOrLow && (
+            <div
+              className={`rounded-2xl border p-4 space-y-2.5 ${
+                ratioTone === 'danger'
+                  ? 'border-[#FF453A]/45 bg-[#FF453A]/14'
+                  : 'border-[#FF9F0A]/45 bg-[#FF9F0A]/12'
+              }`}
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="inline-flex items-center gap-2 text-xs font-bold text-white">
+                  <AlertTriangle
+                    className={`h-4 w-4 shrink-0 ${
+                      ratioTone === 'danger' ? 'text-[#FF453A]' : 'text-[#FF9F0A]'
+                    }`}
+                  />
+                  <span>
+                    {ratioTone === 'danger'
+                      ? 'Cảnh báo Giải chấp / Call Margin khẩn cấp'
+                      : 'Cảnh báo Tỷ lệ Ký quỹ thấp (dưới 40%)'}
+                    {client.marginRisk?.warningLevel
+                      ? ` · ${client.marginRisk.warningLevel}`
+                      : ''}
+                  </span>
+                </div>
+                {effectiveRatioPct !== null && (
+                  <span
+                    className={`font-mono-num rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                      ratioTone === 'danger'
+                        ? 'bg-[#FF453A] text-white'
+                        : 'bg-[#FF9F0A] text-black'
+                    }`}
+                  >
+                    TL hiện tại: {formatPercentVi(effectiveRatioPct)}
+                  </span>
+                )}
+              </div>
+
+              {((client.marginRisk?.addCashRequired ?? 0) > 0 ||
+                (client.marginRisk?.sellStockRequired ?? 0) > 0) && (
+                <div className="grid grid-cols-1 gap-2 rounded-xl bg-black/30 px-3.5 py-2.5 text-xs sm:grid-cols-2">
+                  {(client.marginRisk?.addCashRequired ?? 0) > 0 && (
+                    <div>
+                      <span className="text-[#A1A1A6]">Cần nộp bổ sung: </span>
+                      <strong className="font-mono-num text-[#FF6961]">
+                        {formatVndFull(client.marginRisk!.addCashRequired)}
+                      </strong>
+                    </div>
+                  )}
+                  {(client.marginRisk?.sellStockRequired ?? 0) > 0 && (
+                    <div>
+                      <span className="text-[#A1A1A6]">Hoặc bán CK hạ nợ: </span>
+                      <strong className="font-mono-num text-[#FFD60A]">
+                        {formatVndFull(client.marginRisk!.sellStockRequired)}
+                      </strong>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    void copyText(
+                      generateCallMarginWarningMessage(client),
+                      `call-margin-${client.id}`,
+                      `Đã chép tin cảnh báo Call Margin cho ${client.fullName}.`
+                    )
+                  }
+                  className="inline-flex min-h-[32px] items-center gap-1.5 rounded-full bg-[#FF3B30] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#FF453A]"
+                >
+                  {copiedKey === `call-margin-${client.id}` ? (
+                    <Check className="h-3.5 w-3.5" />
+                  ) : (
+                    <MessageSquare className="h-3.5 w-3.5" />
+                  )}
+                  {copiedKey === `call-margin-${client.id}`
+                    ? 'Đã chép tin nhắc'
+                    : 'Chép tin báo Call Margin'}
+                </button>
+                {onOpenMarginAccount && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      if (showCloseButton && onClose) onClose();
+                      onOpenMarginAccount(client.accountNumber);
+                    }}
+                    className="apple-btn-secondary inline-flex min-h-[32px] items-center gap-1 rounded-full px-3.5 py-1 text-xs font-semibold"
+                  >
+                    Tính kịch bản hạ tỷ trọng
+                    <ArrowUpRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Upgrade #5: Latest Import Session Delta Banner */}
+          {showDeltaBanner && client.lastImportDelta && (
+            <div className="rounded-2xl border border-[#0A84FF]/30 bg-[#0A84FF]/10 px-4 py-3 text-xs space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 font-bold text-[#409CFF]">
+                  <Sparkles className="h-3.5 w-3.5" />
+                  {client.lastImportDelta.isNewClient
+                    ? 'Tài khoản mới ghi nhận trong phiên Import gần nhất'
+                    : 'Biến động danh mục ở lần Import gần nhất'}
+                </span>
+                <span className="font-mono-num text-[11px] text-[#8E8E93]">
+                  {formatDateTime(client.lastImportDelta.recordedAt)}
+                </span>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {client.lastImportDelta.addedTickers.length > 0 && (
+                  <span className="font-mono-num rounded-full border border-[#30D158]/35 bg-[#30D158]/16 px-2.5 py-0.5 text-[11px] font-semibold text-[#30D158]">
+                    +Mua mới: {client.lastImportDelta.addedTickers.slice(0, 8).join(', ')}
+                  </span>
+                )}
+                {client.lastImportDelta.removedTickers.length > 0 && (
+                  <span className="font-mono-num rounded-full border border-[#FF453A]/35 bg-[#FF453A]/16 px-2.5 py-0.5 text-[11px] font-semibold text-[#FF6961]">
+                    -Bán hết: {client.lastImportDelta.removedTickers.slice(0, 8).join(', ')}
+                  </span>
+                )}
+                {client.lastImportDelta.changedTickers.length > 0 && (
+                  <span className="font-mono-num rounded-full border border-[#409CFF]/35 bg-[#0A84FF]/16 px-2.5 py-0.5 text-[11px] font-semibold text-[#409CFF]">
+                    ~Đổi KL: {client.lastImportDelta.changedTickers.slice(0, 8).join(', ')}
+                  </span>
+                )}
+                {Math.abs(client.lastImportDelta.marginDebtDelta) >= 100_000 && !client.lastImportDelta.isNewClient && (
+                  <span className="font-mono-num rounded-full border border-white/[0.15] bg-white/[0.08] px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                    {client.lastImportDelta.marginDebtDelta > 0 ? '↑ Vay thêm ' : '↓ Trả nợ '}
+                    {formatVndCompact(Math.abs(client.lastImportDelta.marginDebtDelta))}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
           {/* Margin Ledger */}
           {(client.marginLoans?.length ?? 0) > 0 && (
             <section className="space-y-3">
@@ -448,10 +659,20 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
                   </dd>
                 </div>
                 <div className="flex items-center justify-between gap-3 px-4 py-3">
-                  <dt className="text-[#A1A1A6]">Tỷ lệ ký quỹ thấp nhất</dt>
-                  <dd className="font-mono-num whitespace-nowrap font-semibold text-white">
-                    {marginSummary.lowestMarginRatio !== null
-                      ? formatPercentVi(marginSummary.lowestMarginRatio)
+                  <dt className="text-[#A1A1A6]">Tỷ lệ ký quỹ hiện tại</dt>
+                  <dd
+                    className={`font-mono-num whitespace-nowrap font-bold ${
+                      ratioTone === 'danger'
+                        ? 'text-[#FF453A]'
+                        : ratioTone === 'warning'
+                          ? 'text-[#FF9F0A]'
+                          : ratioTone === 'safe'
+                            ? 'text-[#30D158]'
+                            : 'text-white'
+                    }`}
+                  >
+                    {effectiveRatioPct !== null
+                      ? formatPercentVi(effectiveRatioPct)
                       : '—'}
                   </dd>
                 </div>
@@ -584,15 +805,56 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
                         </div>
                       </div>
 
-                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[#A1A1A6]">
-                        {typeof loan.currentMarginRatio === 'number' && (
-                          <span className="font-mono-num font-semibold text-[#0A84FF]">
-                            Tỷ lệ {formatPercentVi(loan.currentMarginRatio)}
+                      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#A1A1A6]">
+                        <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                          {typeof loan.currentMarginRatio === 'number' && (
+                            <span
+                              className={`font-mono-num font-semibold ${
+                                getMarginRatioTone(loan.currentMarginRatio) === 'danger'
+                                  ? 'text-[#FF453A]'
+                                  : getMarginRatioTone(loan.currentMarginRatio) === 'warning'
+                                    ? 'text-[#FF9F0A]'
+                                    : 'text-[#30D158]'
+                              }`}
+                            >
+                              Tỷ lệ {formatPercentVi(loan.currentMarginRatio)}
+                            </span>
+                          )}
+                          <span
+                            className={`font-mono-num ${
+                              loan.renewalCount >= 2
+                                ? 'rounded-full bg-[#FF9F0A]/20 px-2 py-0.5 font-bold text-[#FF9F0A]'
+                                : ''
+                            }`}
+                          >
+                            Gia hạn {loan.renewalCount} lần
                           </span>
-                        )}
-                        <span className="font-mono-num">
-                          Gia hạn {loan.renewalCount} lần
-                        </span>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            void copyText(
+                              generateSingleLoanMaturityMessage(
+                                client,
+                                loan,
+                                effectiveDays
+                              ),
+                              `loan-${client.id}-${idx}`,
+                              `Đã chép tin nhắc đáo hạn món vay #${idx + 1}.`
+                            )
+                          }
+                          className="apple-btn-secondary inline-flex min-h-[28px] items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap"
+                        >
+                          {copiedKey === `loan-${client.id}-${idx}` ? (
+                            <Check className="h-3 w-3 text-[#30D158]" />
+                          ) : (
+                            <MessageSquare className="h-3 w-3" />
+                          )}
+                          {copiedKey === `loan-${client.id}-${idx}`
+                            ? 'Đã chép'
+                            : 'Nhắc món này'}
+                        </button>
                       </div>
                     </div>
                   );
@@ -641,13 +903,27 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
                 {holdingsData.visible.map((h) => {
                   const rec = recByTicker.get(h.ticker);
                   const isOdd = h.quantity < ODD_LOT_THRESHOLD;
-                  const sharePct = computeHoldingVolumeSharePct(
-                    h.quantity,
-                    holdingsData.totalShares
-                  );
-                  const pnlPct = rec
-                    ? calculateHoldingUnrealizedPct(h.avgCost, rec.currentPrice)
-                    : null;
+                  const instKind = classifySecurityTicker(h.ticker);
+                  const tickerVal = navEstimate.byTickerVnd[h.ticker];
+                  const sharePct = tickerVal
+                    ? tickerVal.weightPct
+                    : computeHoldingVolumeSharePct(h.quantity, holdingsData.totalShares);
+                  const liveThousandPrice = tickerVal
+                    ? tickerVal.priceVnd / 1000
+                    : rec?.currentPrice;
+                  const normalizedAvgThousand =
+                    typeof h.avgCost === 'number' && h.avgCost > 0
+                      ? h.avgCost >= 1000
+                        ? h.avgCost / 1000
+                        : h.avgCost
+                      : undefined;
+                  const pnlPct =
+                    normalizedAvgThousand && liveThousandPrice
+                      ? calculateHoldingUnrealizedPct(
+                          normalizedAvgThousand,
+                          liveThousandPrice
+                        )
+                      : null;
                   const tickerCopyKey = `inspector-${client.id}-${h.ticker}`;
                   const isCopied = copiedKey === tickerCopyKey;
 
@@ -667,10 +943,23 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
                       className="flex flex-col gap-3 px-4 py-3.5 transition-colors hover:bg-white/[0.04] sm:flex-row sm:items-center sm:justify-between"
                     >
                       <div className="min-w-0 flex-1 space-y-1.5">
-                        <div className="flex flex-wrap items-baseline gap-x-2.5 gap-y-0.5">
+                        <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5">
                           <span className="font-mono-num text-base font-bold tracking-tight text-white">
                             {h.ticker}
                           </span>
+                          {instKind !== 'STOCK' && (
+                            <span
+                              className={`rounded-md px-1.5 py-0.5 text-[10px] font-bold ${
+                                instKind === 'CW'
+                                  ? 'bg-[#BF5AF2]/20 text-[#DA8FFF]'
+                                  : instKind === 'BOND'
+                                    ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                                    : 'bg-[#64D2FF]/20 text-[#64D2FF]'
+                              }`}
+                            >
+                              {SECURITY_INSTRUMENT_SHORT_LABELS[instKind]}
+                            </span>
+                          )}
                           <span
                             className={`font-mono-num text-sm font-bold ${
                               isOdd ? 'text-[#8E8E93]' : 'text-[#0A84FF]'
@@ -678,8 +967,18 @@ export const ClientPortfolioInspector: React.FC<ClientPortfolioInspectorProps> =
                           >
                             {h.quantity.toLocaleString('vi-VN')} cp
                           </span>
+                          {tickerVal && (
+                            <span className="font-mono-num text-xs font-semibold text-[#30D158]">
+                              ≈ {formatVndCompact(tickerVal.valueVnd)} (
+                              {tickerVal.priceVnd.toLocaleString('vi-VN')} ₫)
+                            </span>
+                          )}
                           <span className="text-xs text-[#A1A1A6]">
-                            {isOdd ? 'Lô lẻ' : `${formatPercentVi(sharePct)} KL`}
+                            {isOdd
+                              ? 'Lô lẻ'
+                              : tickerVal
+                                ? `${formatPercentVi(sharePct)} NAV`
+                                : `${formatPercentVi(sharePct)} KL`}
                             {h.avgCost
                               ? ` · Giá vốn ${h.avgCost.toLocaleString('vi-VN', {
                                   minimumFractionDigits: 2,

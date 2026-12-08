@@ -5,11 +5,13 @@ rules_version = '2';
 // ===============================================================
 // - recommendations/{recommendationId}: Stock recommendations (PUBLISHED public-read, Admin write; 23 required + 5 optional fields, immutable id/createdAt, updatedAt == request.time)
 // - alerts/{alertId}: Triggered alert logs (Admin read/create/delete, no update; 13 fields)
-// - settings/notifications: Notification SMTP & Telegram config (Admin read/create/update; 15 fields)
+// - settings/notifications: Notification SMTP & Telegram config (Admin read/create/update, no list/delete; 15 fields, updatedAt == request.time)
+// - settings/marginConfig: Margin Management parameters & marginable securities catalog (Admin read/create/update, no list/delete; 3 fields: settings map <= 40 keys, catalog list <= 1000 items, updatedAt == request.time)
 // - admins/{adminId}: Admin directory (Verified owner or Admin get, Admin write; 4 fields)
 // - meta/{metaId}: Seed bootstrap markers ('bootstrap', 'insightsBootstrap', 'batch20250509'; public get, Admin write; 3 fields)
 // - marketInsights/{insightId}: Market bulletins & Quick Bulletins (PUBLISHED public-read, Admin write; exact 28 keys, optional 0/empty indexSnapshot, scenarios & tradingStrategy, vnIndexVn30Analysis <= 20000 chars, immutable id/createdAt, updatedAt == request.time)
-// - clientPortfolios/{clientId}: Brokerage client PII & holdings (Strictly Admin only; 14 required + 7 optional fields, immutable id/createdAt, updatedAt == request.time)
+// - clientPortfolios/{clientId}: Brokerage client PII & holdings (Strictly Admin only; 14 required + 9 optional fields, immutable id/createdAt, updatedAt == request.time)
+// - marginAccounts/{subAccountId}: Margin Management sub-account PII, balances, ratios, holdings & loans (Strictly Admin only; 20 required + 24 optional fields, immutable id, updatedAt == request.time)
 // ===============================================================
 
 service cloud.firestore {
@@ -171,6 +173,17 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidMarginConfigSettings(data) {
+      return data.keys().hasAll(['settings', 'catalog', 'updatedAt']) &&
+        data.keys().hasOnly(['settings', 'catalog', 'updatedAt']) &&
+        data.settings is map &&
+        data.settings.keys().size() <= 40 &&
+        data.catalog is list &&
+        data.catalog.size() <= 1000 &&
+        (data.catalog.size() == 0 || data.catalog[0] is map) &&
+        data.updatedAt == request.time;
+    }
+
     function isValidAdminUser(data, docId) {
       return data.keys().hasAll(['uid', 'email', 'role', 'updatedAt']) &&
         data.keys().hasOnly(['uid', 'email', 'role', 'updatedAt']) &&
@@ -280,6 +293,41 @@ service cloud.firestore {
         data.updatedAt == request.time;
     }
 
+    function isValidClientMarginRisk(risk) {
+      return risk is map &&
+        risk.keys().hasAll(['isCallMargin', 'addCashRequired', 'sellStockRequired']) &&
+        risk.keys().hasOnly([
+          'ratioPct', 'warningLevel', 'isCallMargin', 'addCashRequired',
+          'sellStockRequired', 'totalMarginAssets', 'netMarginEquity'
+        ]) &&
+        risk.isCallMargin is bool &&
+        risk.addCashRequired is number && risk.addCashRequired >= 0 &&
+        risk.sellStockRequired is number && risk.sellStockRequired >= 0 &&
+        (!('ratioPct' in risk) || risk.ratioPct is number) &&
+        (!('warningLevel' in risk) || (risk.warningLevel is string && risk.warningLevel.size() <= 32)) &&
+        (!('totalMarginAssets' in risk) || (risk.totalMarginAssets is number && risk.totalMarginAssets >= 0)) &&
+        (!('netMarginEquity' in risk) || risk.netMarginEquity is number);
+    }
+
+    function isValidClientImportDelta(delta) {
+      return delta is map &&
+        delta.keys().hasAll([
+          'recordedAt', 'addedTickers', 'removedTickers',
+          'changedTickers', 'marginDebtDelta', 'cashDeltaMillion'
+        ]) &&
+        delta.keys().hasOnly([
+          'recordedAt', 'isNewClient', 'addedTickers', 'removedTickers',
+          'changedTickers', 'marginDebtDelta', 'cashDeltaMillion'
+        ]) &&
+        delta.recordedAt is string && delta.recordedAt.size() <= 40 &&
+        (!('isNewClient' in delta) || delta.isNewClient is bool) &&
+        delta.addedTickers is list && delta.addedTickers.size() <= 30 &&
+        delta.removedTickers is list && delta.removedTickers.size() <= 30 &&
+        delta.changedTickers is list && delta.changedTickers.size() <= 30 &&
+        delta.marginDebtDelta is number &&
+        delta.cashDeltaMillion is number;
+    }
+
     function isValidClientPortfolio(data, docId) {
       return data.keys().hasAll([
           'id', 'fullName', 'accountNumber', 'phone', 'tier', 'supportStatus',
@@ -290,7 +338,7 @@ service cloud.firestore {
           'id', 'fullName', 'accountNumber', 'phone', 'gender', 'birthDate',
           'email', 'address', 'openedDate', 'accountStatus',
           'tier', 'supportStatus', 'notes', 'cashBalanceMillion',
-          'holdings', 'holdingTickers', 'marginLoans',
+          'holdings', 'holdingTickers', 'marginLoans', 'marginRisk', 'lastImportDelta',
           'lastImportedAt', 'lastContactedAt', 'createdAt', 'updatedAt'
         ]) &&
         data.id is string && data.id == docId && data.id.size() >= 2 && data.id.size() <= 128 &&
@@ -316,9 +364,44 @@ service cloud.firestore {
           data.marginLoans.size() <= 50 &&
           (data.marginLoans.size() == 0 || data.marginLoans[0] is map)
         )) &&
+        (!('marginRisk' in data) || isValidClientMarginRisk(data.marginRisk)) &&
+        (!('lastImportDelta' in data) || isValidClientImportDelta(data.lastImportDelta)) &&
         data.lastImportedAt is string && data.lastImportedAt.size() <= 40 &&
         data.lastContactedAt is string && data.lastContactedAt.size() <= 40 &&
         data.createdAt is string && data.createdAt.size() >= 10 && data.createdAt.size() <= 40 &&
+        data.updatedAt == request.time;
+    }
+
+    function isValidMarginSubAccount(data, docId) {
+      return data.keys().hasAll([
+          'id', 'sub', 'name', 'baseAccount',
+          'C', 'C1', 'C4', 'C6', 'Dx', 'T205', 'pend',
+          'Rw', 'Rf', 'Rre', 'Rc', 'X', 'Rrut',
+          'holdings', 'loans', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'id', 'sub', 'name', 'baseAccount',
+          'broker', 'intro', 'phone', 'email', 'contract', 'branch', 'pgd',
+          'accStatus', 'hdStatus', 'group', 'feeGroup', 'opened',
+          'C', 'C1', 'C4', 'C6', 'BL', 'Dx', 'T205', 'I0m', 'pend',
+          'Lmax', 'L1', 'L5', 'L6',
+          'Rw', 'Rf', 'Rre', 'Rc', 'X', 'Rrut', 'warnFrom',
+          'holdings', 'loans', 'buy',
+          'custAsOf', 'pfAsOf', 'debtAsOf', 'createdAt', 'updatedAt'
+        ]) &&
+        data.id is string && data.id == docId && data.id.size() >= 2 && data.id.size() <= 128 &&
+        data.sub is string && data.sub.size() >= 1 && data.sub.size() <= 64 &&
+        data.baseAccount is string && data.baseAccount.size() <= 64 &&
+        data.name is string && data.name.size() <= 160 &&
+        data.C is number && data.C1 is number && data.C4 is number && data.C6 is number &&
+        data.Dx is number && data.T205 is number && data.pend is number &&
+        data.Rw is number && data.Rf is number && data.Rre is number &&
+        data.Rc is number && data.X is number && data.Rrut is number &&
+        data.holdings is list && data.holdings.size() <= 150 &&
+        (data.holdings.size() == 0 || data.holdings[0] is map) &&
+        data.loans is list && data.loans.size() <= 100 &&
+        (data.loans.size() == 0 || data.loans[0] is map) &&
+        (!('buy' in data) || (data.buy is map && data.buy.keys().size() <= 50)) &&
         data.updatedAt == request.time;
     }
 
@@ -371,17 +454,26 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(alertId);
     }
 
-    // 3. Notification Settings (contains SMTP & Telegram secrets): Admin only
+    // 3. System Settings (Notification SMTP/Telegram secrets & Margin Management config): Admin only
     match /settings/{settingId} {
-      allow get: if isAdmin() && isValidId(settingId) && settingId == 'notifications';
+      allow get: if isAdmin() && isValidId(settingId) && settingId in ['notifications', 'marginConfig'];
       allow list: if false;
-      allow create: if isAdmin() && isValidId(settingId) && settingId == 'notifications' && isValidNotificationSettings(incoming());
-      allow update: if isAdmin() && isValidId(settingId) && settingId == 'notifications' && isValidNotificationSettings(incoming()) &&
-        incoming().diff(existing()).affectedKeys().hasOnly([
-          'emailEnabled', 'emailRecipients', 'smtpHost', 'smtpPort', 'smtpSecure',
-          'smtpUser', 'smtpPass', 'fromEmail', 'telegramEnabled', 'telegramBotToken',
-          'telegramChatId', 'notifyOnTargetHit', 'notifyOnStopLoss', 'notifyOnBuyZone', 'updatedAt'
-        ]);
+      allow create: if isAdmin() && isValidId(settingId) && (
+        (settingId == 'notifications' && isValidNotificationSettings(incoming())) ||
+        (settingId == 'marginConfig' && isValidMarginConfigSettings(incoming()))
+      );
+      allow update: if isAdmin() && isValidId(settingId) && (
+        (settingId == 'notifications' &&
+          isValidNotificationSettings(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'emailEnabled', 'emailRecipients', 'smtpHost', 'smtpPort', 'smtpSecure',
+            'smtpUser', 'smtpPass', 'fromEmail', 'telegramEnabled', 'telegramBotToken',
+            'telegramChatId', 'notifyOnTargetHit', 'notifyOnStopLoss', 'notifyOnBuyZone', 'updatedAt'
+          ])) ||
+        (settingId == 'marginConfig' &&
+          isValidMarginConfigSettings(incoming()) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['settings', 'catalog', 'updatedAt']))
+      );
       allow delete: if false;
     }
 
@@ -462,11 +554,27 @@ service cloud.firestore {
             'fullName', 'accountNumber', 'phone', 'gender', 'birthDate',
             'email', 'address', 'openedDate', 'accountStatus',
             'tier', 'supportStatus', 'notes', 'cashBalanceMillion',
-            'holdings', 'holdingTickers', 'marginLoans',
+            'holdings', 'holdingTickers', 'marginLoans', 'marginRisk', 'lastImportDelta',
             'lastImportedAt', 'lastContactedAt', 'updatedAt'
           ])
         );
       allow delete: if isAdmin() && isValidId(clientId);
+    }
+
+    // 8. Margin Management Sub-Accounts (PII, balances, ratios, holdings & loans): Strictly Admin only
+    match /marginAccounts/{subAccountId} {
+      allow get: if isAdmin() && isValidId(subAccountId);
+      allow list: if isBootstrappedAdmin();
+      allow create: if isSignedIn() &&
+        isValidId(subAccountId) &&
+        isValidMarginSubAccount(incoming(), subAccountId) &&
+        isAdmin();
+      allow update: if isSignedIn() &&
+        isValidId(subAccountId) &&
+        isValidMarginSubAccount(incoming(), subAccountId) &&
+        isAdmin() &&
+        incoming().id == existing().id;
+      allow delete: if isAdmin() && isValidId(subAccountId);
     }
   }
 }

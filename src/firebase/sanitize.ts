@@ -11,8 +11,19 @@ import {
 } from '../domain/insights';
 import {
   buildClientDocumentId,
+  extractBaseAccountNumber,
   normalizeAccountNumber,
 } from '../domain/clientPortfolio';
+import {
+  buildMarginSubAccountId,
+  DEFAULT_MARGIN_SETTINGS,
+  MarginBuyTarget,
+  MarginCatalogItem,
+  MarginGlobalSettings,
+  MarginHoldingEntry,
+  MarginLoanEntry,
+  MarginSubAccount,
+} from '../domain/marginEngine';
 import {
   AlertLog,
   ClientHolding,
@@ -844,7 +855,7 @@ export function sanitizeClientPortfolioForFirestore(
 
   const nowIso = new Date().toISOString();
 
-  return {
+  const docData: Record<string, unknown> = {
     id: safeId,
     fullName: safeFullName,
     accountNumber: safeAccount,
@@ -865,6 +876,276 @@ export function sanitizeClientPortfolioForFirestore(
     lastImportedAt: clampString(client.lastImportedAt, 40, nowIso),
     lastContactedAt: clampString(client.lastContactedAt ?? '', 40),
     createdAt: clampString(client.createdAt, 40, nowIso),
+  };
+
+  if (client.marginRisk && typeof client.marginRisk === 'object') {
+    const r = client.marginRisk;
+    const cleanRisk: Record<string, unknown> = {
+      isCallMargin: Boolean(r.isCallMargin),
+      addCashRequired: Math.max(0, Math.round(Number(r.addCashRequired) || 0)),
+      sellStockRequired: Math.max(0, Math.round(Number(r.sellStockRequired) || 0)),
+    };
+    if (typeof r.ratioPct === 'number' && Number.isFinite(r.ratioPct)) {
+      cleanRisk.ratioPct = round2(r.ratioPct);
+    }
+    if (typeof r.warningLevel === 'string' && r.warningLevel.trim()) {
+      cleanRisk.warningLevel = clampString(r.warningLevel, 32);
+    }
+    if (
+      typeof r.totalMarginAssets === 'number' &&
+      Number.isFinite(r.totalMarginAssets) &&
+      r.totalMarginAssets >= 0
+    ) {
+      cleanRisk.totalMarginAssets = Math.round(r.totalMarginAssets);
+    }
+    if (typeof r.netMarginEquity === 'number' && Number.isFinite(r.netMarginEquity)) {
+      cleanRisk.netMarginEquity = Math.round(r.netMarginEquity);
+    }
+    docData.marginRisk = cleanRisk;
+  }
+
+  if (client.lastImportDelta && typeof client.lastImportDelta === 'object') {
+    const d = client.lastImportDelta;
+    const toTickerList = (arr: unknown): string[] =>
+      Array.isArray(arr)
+        ? arr
+            .filter((x): x is string => typeof x === 'string' && x.trim().length > 0)
+            .map((x) => clampString(x.toUpperCase(), 16))
+            .slice(0, 30)
+        : [];
+    const cleanDelta: Record<string, unknown> = {
+      recordedAt: clampString(d.recordedAt, 40, nowIso),
+      addedTickers: toTickerList(d.addedTickers),
+      removedTickers: toTickerList(d.removedTickers),
+      changedTickers: toTickerList(d.changedTickers),
+      marginDebtDelta: Math.round(Number(d.marginDebtDelta) || 0),
+      cashDeltaMillion: round2(Number(d.cashDeltaMillion) || 0),
+    };
+    if (typeof d.isNewClient === 'boolean') {
+      cleanDelta.isNewClient = d.isNewClient;
+    }
+    docData.lastImportDelta = cleanDelta;
+  }
+
+  return docData;
+}
+
+function finiteNum(v: unknown, fallback = 0): number {
+  const n = Number(v);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function finiteOrNull(v: unknown): number | null {
+  if (v === null || v === undefined || v === '') return null;
+  const n = Number(v);
+  return Number.isFinite(n) ? n : null;
+}
+
+function sanitizeMarginHoldingItem(h: MarginHoldingEntry): Record<string, unknown> {
+  const item: Record<string, unknown> = {
+    code: clampString(String(h.code ?? '').toUpperCase(), 16),
+    inDM: h.inDM !== false,
+    S: Math.max(0, Math.round(finiteNum(h.S, 0))),
+    S1: Math.max(0, Math.round(finiteNum(h.S1, 0))),
+    S2: Math.max(0, Math.round(finiteNum(h.S2, 0))),
+    S3: Math.max(0, Math.round(finiteNum(h.S3, 0))),
+    C3: Math.max(0, Math.round(finiteNum(h.C3, 0))),
+    S4: Math.max(0, Math.round(finiteNum(h.S4, 0))),
+    G: finiteOrNull(h.G),
+    MP: finiteOrNull(h.MP),
+    R: finiteOrNull(h.R),
+    Rm: finiteOrNull(h.Rm),
+    Rn: finiteOrNull(h.Rn),
+    Re: finiteOrNull(h.Re),
+    Rr: finiteOrNull(h.Rr),
+    Qmax: finiteOrNull(h.Qmax),
+    Q3: finiteOrNull(h.Q3),
+    Q4: finiteOrNull(h.Q4),
+    L7: finiteOrNull(h.L7),
+    Q7adj: Math.max(0, Math.round(finiteNum(h.Q7adj, 0))),
+    roomUsed: finiteOrNull(h.roomUsed),
+    cost: finiteOrNull(h.cost),
+  };
+  if (typeof h.own === 'boolean') item.own = h.own;
+  if (typeof h.Gfix === 'boolean') item.Gfix = h.Gfix;
+  return item;
+}
+
+function sanitizeMarginLoanItem(l: MarginLoanEntry): Record<string, unknown> {
+  const item: Record<string, unknown> = {
+    date: clampString(l.date, 20, new Date().toISOString().slice(0, 10)),
+    orig: finiteOrNull(l.orig),
+    cur: Math.max(0, Math.round(finiteNum(l.cur, 0))),
+    due: typeof l.due === 'string' && l.due.trim() ? clampString(l.due, 20) : null,
+    int0: finiteOrNull(l.int0),
+    asOf: typeof l.asOf === 'string' && l.asOf.trim() ? clampString(l.asOf, 20) : null,
+    ext: Math.max(0, Math.round(finiteNum(l.ext, 0))),
+  };
+  if (typeof l.loanNo === 'string' && l.loanNo.trim()) {
+    item.loanNo = clampString(l.loanNo, 32);
+  }
+  return item;
+}
+
+function sanitizeMarginBuyTarget(buy: MarginBuyTarget | undefined): Record<string, unknown> {
+  const b = buy ?? { code: '' };
+  const out: Record<string, unknown> = {
+    code: clampString(String(b.code ?? '').toUpperCase(), 16),
+    inDM: b.inDM !== false,
+    held: Boolean(b.held),
+    R: finiteOrNull(b.R),
+    MP: finiteOrNull(b.MP),
+    ceil: finiteOrNull(b.ceil),
+    price: finiteOrNull(b.price),
+    room: finiteOrNull(b.room),
+    L7: finiteOrNull(b.L7),
+  };
+  if (typeof b.own === 'boolean') out.own = b.own;
+  return out;
+}
+
+export function sanitizeMarginSubAccountForFirestore(
+  acc: MarginSubAccount
+): Record<string, unknown> {
+  const rawSub = clampString(String(acc.sub ?? '').toUpperCase(), 64);
+  const safeId = sanitizeFirestoreId(
+    acc.id || (rawSub ? buildMarginSubAccountId(rawSub) : ''),
+    'msub'
+  );
+  const safeSub = rawSub || safeId.slice(0, 64);
+  const safeBase = clampString(
+    acc.baseAccount || extractBaseAccountNumber(safeSub),
+    64,
+    safeSub
+  );
+  const safeName = clampString(acc.name, 160, safeBase);
+
+  const safeHoldings = Array.isArray(acc.holdings)
+    ? acc.holdings.slice(0, 150).map(sanitizeMarginHoldingItem)
+    : [];
+  const safeLoans = Array.isArray(acc.loans)
+    ? acc.loans.slice(0, 100).map(sanitizeMarginLoanItem)
+    : [];
+
+  const docData: Record<string, unknown> = {
+    id: safeId,
+    sub: safeSub,
+    name: safeName,
+    baseAccount: safeBase,
+    C: Math.round(finiteNum(acc.C, 0)),
+    C1: Math.round(finiteNum(acc.C1, 0)),
+    C4: Math.round(finiteNum(acc.C4, 0)),
+    C6: Math.round(finiteNum(acc.C6, 0)),
+    BL: finiteOrNull(acc.BL),
+    Dx: Math.round(finiteNum(acc.Dx, 0)),
+    T205: Math.round(finiteNum(acc.T205, 0)),
+    I0m: finiteOrNull(acc.I0m),
+    pend: Math.round(finiteNum(acc.pend, 0)),
+    Lmax: finiteOrNull(acc.Lmax),
+    L1: finiteOrNull(acc.L1),
+    L5: finiteOrNull(acc.L5),
+    L6: finiteOrNull(acc.L6),
+    Rw: finiteNum(acc.Rw, DEFAULT_MARGIN_SETTINGS.defRw),
+    Rf: finiteNum(acc.Rf, DEFAULT_MARGIN_SETTINGS.defRf),
+    Rre: finiteNum(acc.Rre, DEFAULT_MARGIN_SETTINGS.defRre),
+    Rc: finiteNum(acc.Rc, 0),
+    X: finiteNum(acc.X, 0),
+    Rrut: finiteNum(acc.Rrut, 0.5),
+    holdings: safeHoldings,
+    loans: safeLoans,
+    buy: sanitizeMarginBuyTarget(acc.buy),
+  };
+
+  const optStrings: Array<[keyof MarginSubAccount, number]> = [
+    ['broker', 120],
+    ['intro', 120],
+    ['phone', 40],
+    ['email', 160],
+    ['contract', 64],
+    ['branch', 120],
+    ['pgd', 120],
+    ['accStatus', 60],
+    ['hdStatus', 60],
+    ['group', 64],
+    ['feeGroup', 64],
+    ['opened', 32],
+    ['warnFrom', 20],
+    ['custAsOf', 20],
+    ['pfAsOf', 20],
+    ['debtAsOf', 20],
+    ['createdAt', 40],
+  ];
+
+  for (const [key, maxLen] of optStrings) {
+    const val = acc[key];
+    if (typeof val === 'string' && val.trim()) {
+      docData[key] = clampString(val, maxLen);
+    }
+  }
+
+  return docData;
+}
+
+export function sanitizeMarginConfigForFirestore(
+  settings: MarginGlobalSettings,
+  catalog: MarginCatalogItem[]
+): Record<string, unknown> {
+  const s = { ...DEFAULT_MARGIN_SETTINGS, ...(settings ?? {}) };
+  const cleanSettings: Record<string, unknown> = {
+    rate: finiteNum(s.rate, DEFAULT_MARGIN_SETTINGS.rate),
+    term: Math.max(1, Math.round(finiteNum(s.term, DEFAULT_MARGIN_SETTINGS.term))),
+    roll: Math.max(0, Math.round(finiteNum(s.roll, DEFAULT_MARGIN_SETTINGS.roll))),
+    warn: Math.max(0, Math.round(finiteNum(s.warn, DEFAULT_MARGIN_SETTINGS.warn))),
+    feeBuy: finiteNum(s.feeBuy, DEFAULT_MARGIN_SETTINGS.feeBuy),
+    feeSell: finiteNum(s.feeSell, DEFAULT_MARGIN_SETTINGS.feeSell),
+    tax: finiteNum(s.tax, DEFAULT_MARGIN_SETTINGS.tax),
+    advRate: finiteNum(s.advRate, DEFAULT_MARGIN_SETTINGS.advRate),
+    advDays: Math.max(0, Math.round(finiteNum(s.advDays, DEFAULT_MARGIN_SETTINGS.advDays))),
+    lot: Math.max(1, Math.round(finiteNum(s.lot, DEFAULT_MARGIN_SETTINGS.lot))),
+    holidays: clampString(s.holidays ?? '', 2000),
+    flagOut: Boolean(s.flagOut),
+    flagOutPP: Boolean(s.flagOutPP),
+    allowCheck: Boolean(s.allowCheck),
+    defRw: finiteNum(s.defRw, DEFAULT_MARGIN_SETTINGS.defRw),
+    defRf: finiteNum(s.defRf, DEFAULT_MARGIN_SETTINGS.defRf),
+    defRre: finiteNum(s.defRre, DEFAULT_MARGIN_SETTINGS.defRre),
+    roomNet: Boolean(s.roomNet),
+    rateOD: finiteOrNull(s.rateOD),
+    defR: finiteNum(s.defR, DEFAULT_MARGIN_SETTINGS.defR),
+    defRm: finiteNum(s.defRm, DEFAULT_MARGIN_SETTINGS.defRm),
+    bdHOSE: finiteNum(s.bdHOSE, DEFAULT_MARGIN_SETTINGS.bdHOSE),
+    bdHNX: finiteNum(s.bdHNX, DEFAULT_MARGIN_SETTINGS.bdHNX),
+    bdUPCOM: finiteNum(s.bdUPCOM, DEFAULT_MARGIN_SETTINGS.bdUPCOM),
+    maxDays: finiteOrNull(s.maxDays),
+  };
+
+  const cleanCatalog = Array.isArray(catalog)
+    ? catalog
+        .filter((item) => item && typeof item.code === 'string')
+        .slice(0, 1000)
+        .map((item) => {
+          const row: Record<string, unknown> = {
+            code: clampString(item.code.toUpperCase(), 16),
+            inDM: item.inDM !== false,
+            R: finiteOrNull(item.R),
+            Rm: finiteOrNull(item.Rm),
+            Rn: finiteOrNull(item.Rn),
+            Re: finiteOrNull(item.Re),
+            G: finiteOrNull(item.G),
+            MP: finiteOrNull(item.MP),
+            room: finiteOrNull(item.room),
+            L7: finiteOrNull(item.L7),
+          };
+          if (typeof item.ex === 'string' && item.ex.trim()) {
+            row.ex = clampString(item.ex.toUpperCase(), 12);
+          }
+          return row;
+        })
+    : [];
+
+  return {
+    settings: cleanSettings,
+    catalog: cleanCatalog,
   };
 }
 

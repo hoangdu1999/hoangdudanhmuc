@@ -1,18 +1,23 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import * as XLSX from 'xlsx';
 import {
   Activity,
   AlertCircle,
   AlertTriangle,
+  ArrowUpRight,
+  CalendarClock,
   Check,
   CheckCheck,
   ChevronRight,
   Copy,
   Download,
+  ExternalLink,
   Layers,
   MessageSquare,
   Plus,
+  RefreshCw,
   Search,
+  Sparkles,
   Trash2,
   TrendingUp,
   Upload,
@@ -26,27 +31,45 @@ import {
   ClientSupportStatus,
   ClientTier,
   Recommendation,
+  SecurityInstrumentKind,
 } from '../domain/types';
 import {
+  MarginGlobalSettings,
+  MarginSubAccount,
+} from '../domain/marginEngine';
+import {
+  buildAllMarginLoanLedgerItems,
   buildRecommendationByTickerMap,
   buildTickerHoldersGroups,
+  buildZaloUrl,
+  classifyClientLifecycleSegment,
+  classifySecurityTicker,
   CLIENT_SUPPORT_LABELS,
   CLIENT_TIER_LABELS,
   computeHoldingVolumeSharePct,
+  estimateClientStockNavVnd,
+  formatCashMillion,
   formatHoldingsString,
   formatMaturityCountdownLabel,
   formatPercentVi,
   formatPhoneVi,
+  formatVndCompact,
   formatVndFull,
-  buildZaloUrl,
   formatVndReadable,
+  generateCallMarginWarningMessage,
   generateClientCareMessage,
+  generateSingleLoanMaturityMessage,
   generateTickerAlertMessage,
   getClientInitials,
   getClientMatchedRecommendations,
+  getEffectiveClientMarginRatioPct,
   getEffectiveLoanDaysRemaining,
+  getMarginRatioTone,
   getMaturityUrgency,
+  hasRecentPortfolioDelta,
+  isClientCallMarginOrLowRatio,
   ODD_LOT_THRESHOLD,
+  SECURITY_INSTRUMENT_SHORT_LABELS,
   summarizeClientMarginLoans,
 } from '../domain/clientPortfolio';
 import {
@@ -63,6 +86,13 @@ import { ClientPortfolioInspector } from './ClientPortfolioInspector';
 interface ClientPortfolioViewProps {
   clients: ClientPortfolio[];
   recommendations: Recommendation[];
+  quoteVndByTicker?: Record<string, number>;
+  quotesSyncedAt?: string | null;
+  syncingQuotes?: boolean;
+  onSyncClientQuotes?: () => Promise<void>;
+  existingMarginAccounts?: MarginSubAccount[];
+  marginSettings?: MarginGlobalSettings;
+  onOpenMarginAccount?: (baseAccountNumber: string) => void;
   initialFilter?: ClientFilter;
   initialTickerFilter?: string | null;
   initialClientId?: string | null;
@@ -84,9 +114,29 @@ interface ClientPortfolioViewProps {
   onNotify: (msg: string) => void;
 }
 
-type ViewTab = 'clients' | 'by-ticker';
-export type ClientFilter = 'all' | 'matched' | 'urgent' | 'margin' | 'margin_due' | 'vip';
-type ClientSort = 'priority' | 'margin_desc' | 'holdings_desc' | 'volume_desc' | 'name_asc';
+export type ViewTab = 'clients' | 'by-ticker' | 'loan-ledger';
+export type ClientFilter =
+  | 'all'
+  | 'matched'
+  | 'urgent'
+  | 'call_margin'
+  | 'margin'
+  | 'margin_due'
+  | 'has_cash'
+  | 'recent_delta'
+  | 'new_open'
+  | 'dormant_stocks'
+  | 'vip';
+type ClientSort =
+  | 'priority'
+  | 'nav_desc'
+  | 'cash_desc'
+  | 'margin_desc'
+  | 'holdings_desc'
+  | 'volume_desc'
+  | 'name_asc';
+type LoanLedgerFilter = 'all' | 'overdue' | 'due_7d' | 'due_30d' | 'high_renewal';
+type InstrumentFilter = 'ALL' | SecurityInstrumentKind;
 
 function formatShortDate(iso: string): string {
   if (!iso) return 'Chưa LH';
@@ -113,6 +163,13 @@ function getDarkTierAvatarClass(tier: ClientTier): string {
 export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
   clients,
   recommendations,
+  quoteVndByTicker = {},
+  quotesSyncedAt = null,
+  syncingQuotes = false,
+  onSyncClientQuotes,
+  existingMarginAccounts = [],
+  marginSettings,
+  onOpenMarginAccount,
   initialFilter = 'all',
   initialTickerFilter = null,
   initialClientId = null,
@@ -137,6 +194,10 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
   );
   const [hideOddLots, setHideOddLots] = useState(false);
   const [onlyRecommendedTickers, setOnlyRecommendedTickers] = useState(false);
+  const [instrumentFilter, setInstrumentFilter] = useState<InstrumentFilter>('ALL');
+  const [loanLedgerFilter, setLoanLedgerFilter] = useState<LoanLedgerFilter>('all');
+  const [visibleLimit, setVisibleLimit] = useState(60);
+  const rosterSentinelRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setViewTab(initialViewTab);
@@ -204,6 +265,12 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
         totalShares: number;
         matched: ReturnType<typeof getClientMatchedRecommendations>;
         marginSummary: ReturnType<typeof summarizeClientMarginLoans>;
+        navEstimate: ReturnType<typeof estimateClientStockNavVnd>;
+        effectiveRatioPct: number | null;
+        ratioTone: ReturnType<typeof getMarginRatioTone>;
+        isCallOrLow: boolean;
+        lifecycle: ReturnType<typeof classifyClientLifecycleSegment>;
+        hasDelta: boolean;
         isUrgent: boolean;
       }
     >();
@@ -214,6 +281,17 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
       const totalShares = visibleHoldings.reduce((s, h) => s + h.quantity, 0);
       const matched = getClientMatchedRecommendations(c, recByTicker, hideOddLots);
       const marginSummary = summarizeClientMarginLoans(c, realtimeNow);
+      const navEstimate = estimateClientStockNavVnd(
+        c.holdings,
+        quoteVndByTicker,
+        recByTicker,
+        hideOddLots
+      );
+      const effectiveRatioPct = getEffectiveClientMarginRatioPct(c, realtimeNow);
+      const ratioTone = getMarginRatioTone(effectiveRatioPct);
+      const isCallOrLow = isClientCallMarginOrLowRatio(c, realtimeNow);
+      const lifecycle = classifyClientLifecycleSegment(c, hideOddLots);
+      const hasDelta = hasRecentPortfolioDelta(c);
       const hasAlertRec = matched.some(
         (m) =>
           m.recommendation.status === 'STOP_LOSS' ||
@@ -221,28 +299,53 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
       );
       const isUrgent =
         c.supportStatus === 'NEEDS_SUPPORT' ||
+        isCallOrLow ||
         hasAlertRec ||
         marginSummary.hasOverdue ||
         marginSummary.hasMaturingSoon;
-      map.set(c.id, { visibleHoldings, totalShares, matched, marginSummary, isUrgent });
+      map.set(c.id, {
+        visibleHoldings,
+        totalShares,
+        matched,
+        marginSummary,
+        navEstimate,
+        effectiveRatioPct,
+        ratioTone,
+        isCallOrLow,
+        lifecycle,
+        hasDelta,
+        isUrgent,
+      });
     }
     return map;
-  }, [clients, recByTicker, hideOddLots, realtimeNow]);
+  }, [clients, recByTicker, quoteVndByTicker, hideOddLots, realtimeNow]);
 
   const kpis = useMemo(() => {
     let matchedClients = 0;
     let urgentClients = 0;
+    let callMarginClients = 0;
+    let totalAddCashRequired = 0;
     let marginClients = 0;
     let dueSoonMarginClients = 0;
     let totalMarginDebt = 0;
     let totalMarginOriginalDebt = 0;
     let totalMarginCurrentInterest = 0;
     let totalMarginEstimatedInterest = 0;
+    let fundedCashClients = 0;
+    let totalIdleCashMillion = 0;
+    let totalStockNavVnd = 0;
+    let recentDeltaClients = 0;
+    let newOpenClients = 0;
+    let dormantWithStocksClients = 0;
     let vipCount = 0;
     for (const c of clients) {
       const meta = clientMetaMap.get(c.id);
       if (meta && meta.matched.length > 0) matchedClients++;
       if (meta?.isUrgent) urgentClients++;
+      if (meta?.isCallOrLow) {
+        callMarginClients++;
+        totalAddCashRequired += c.marginRisk?.addCashRequired ?? 0;
+      }
       if (meta && meta.marginSummary.loanCount > 0) {
         marginClients++;
         totalMarginDebt += meta.marginSummary.totalCurrentDebt;
@@ -253,6 +356,16 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
           dueSoonMarginClients++;
         }
       }
+      if (c.cashBalanceMillion > 0) {
+        fundedCashClients++;
+        totalIdleCashMillion += c.cashBalanceMillion;
+      }
+      if (meta) {
+        totalStockNavVnd += meta.navEstimate.totalStockNavVnd;
+        if (meta.hasDelta) recentDeltaClients++;
+        if (meta.lifecycle === 'NEW') newOpenClients++;
+        if (meta.lifecycle === 'DORMANT_WITH_STOCKS') dormantWithStocksClients++;
+      }
       if (c.tier === 'VIP' || c.tier === 'MARGIN') vipCount++;
     }
     return {
@@ -260,15 +373,65 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
       uniqueTickers: tickerGroups.length,
       matchedClients,
       urgentClients,
+      callMarginClients,
+      totalAddCashRequired,
       marginClients,
       dueSoonMarginClients,
       totalMarginDebt,
       totalMarginOriginalDebt,
       totalMarginCurrentInterest,
       totalMarginEstimatedInterest,
+      fundedCashClients,
+      totalIdleCashMillion,
+      totalStockNavVnd,
+      recentDeltaClients,
+      newOpenClients,
+      dormantWithStocksClients,
       vipCount,
     };
   }, [clients, clientMetaMap, tickerGroups.length]);
+
+  const allLoanLedgerItems = useMemo(
+    () => buildAllMarginLoanLedgerItems(clients, realtimeNow),
+    [clients, realtimeNow]
+  );
+
+  const loanLedgerCounts = useMemo(() => {
+    let overdue = 0;
+    let due7d = 0;
+    let due30d = 0;
+    let highRenewal = 0;
+    for (const item of allLoanLedgerItems) {
+      if (item.urgency === 'overdue') overdue++;
+      if (item.urgency === 'due_7d') due7d++;
+      if (item.urgency === 'due_30d') due30d++;
+      if (item.isHighRenewal) highRenewal++;
+    }
+    return {
+      all: allLoanLedgerItems.length,
+      overdue,
+      due7d,
+      due30d,
+      highRenewal,
+    };
+  }, [allLoanLedgerItems]);
+
+  const filteredLoanLedger = useMemo(() => {
+    const q = (searchQuery || globalSearchQuery).trim().toLowerCase();
+    return allLoanLedgerItems.filter((item) => {
+      if (loanLedgerFilter === 'overdue' && item.urgency !== 'overdue') return false;
+      if (loanLedgerFilter === 'due_7d' && item.urgency !== 'due_7d') return false;
+      if (loanLedgerFilter === 'due_30d' && item.urgency !== 'due_30d') return false;
+      if (loanLedgerFilter === 'high_renewal' && !item.isHighRenewal) return false;
+      if (!q) return true;
+      return (
+        item.client.fullName.toLowerCase().includes(q) ||
+        item.client.accountNumber.toLowerCase().includes(q) ||
+        item.client.phone.toLowerCase().includes(q) ||
+        item.loan.loanType.toLowerCase().includes(q)
+      );
+    });
+  }, [allLoanLedgerItems, loanLedgerFilter, searchQuery, globalSearchQuery]);
 
   const filteredClients = useMemo(() => {
     const q = (searchQuery || globalSearchQuery).trim().toLowerCase();
@@ -289,6 +452,9 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
       if (clientFilter === 'urgent' && !meta?.isUrgent) {
         return false;
       }
+      if (clientFilter === 'call_margin' && !meta?.isCallOrLow) {
+        return false;
+      }
       if (clientFilter === 'margin' && (meta?.marginSummary.loanCount ?? 0) === 0) {
         return false;
       }
@@ -296,6 +462,18 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
         clientFilter === 'margin_due' &&
         !(meta?.marginSummary.hasOverdue || meta?.marginSummary.hasMaturingSoon)
       ) {
+        return false;
+      }
+      if (clientFilter === 'has_cash' && c.cashBalanceMillion <= 0) {
+        return false;
+      }
+      if (clientFilter === 'recent_delta' && !meta?.hasDelta) {
+        return false;
+      }
+      if (clientFilter === 'new_open' && meta?.lifecycle !== 'NEW') {
+        return false;
+      }
+      if (clientFilter === 'dormant_stocks' && meta?.lifecycle !== 'DORMANT_WITH_STOCKS') {
         return false;
       }
       if (clientFilter === 'vip' && c.tier !== 'VIP' && c.tier !== 'MARGIN') {
@@ -329,7 +507,15 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
     return [...list].sort((a, b) => {
       const ma = clientMetaMap.get(a.id);
       const mb = clientMetaMap.get(b.id);
-      if (sortBy === 'margin_desc') {
+      if (sortBy === 'nav_desc') {
+        const diff =
+          (mb?.navEstimate.totalStockNavVnd ?? 0) -
+          (ma?.navEstimate.totalStockNavVnd ?? 0);
+        if (diff !== 0) return diff;
+      } else if (sortBy === 'cash_desc') {
+        const diff = b.cashBalanceMillion - a.cashBalanceMillion;
+        if (diff !== 0) return diff;
+      } else if (sortBy === 'margin_desc') {
         const diff =
           (mb?.marginSummary.totalCurrentDebt ?? 0) -
           (ma?.marginSummary.totalCurrentDebt ?? 0);
@@ -343,10 +529,16 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
       } else if (sortBy === 'name_asc') {
         return a.fullName.localeCompare(b.fullName, 'vi');
       } else {
+        const callDiff = Number(Boolean(mb?.isCallOrLow)) - Number(Boolean(ma?.isCallOrLow));
+        if (callDiff !== 0) return callDiff;
         const urgentDiff = Number(Boolean(mb?.isUrgent)) - Number(Boolean(ma?.isUrgent));
         if (urgentDiff !== 0) return urgentDiff;
         const matchDiff = (mb?.matched.length ?? 0) - (ma?.matched.length ?? 0);
         if (matchDiff !== 0) return matchDiff;
+        const navDiff =
+          (mb?.navEstimate.totalStockNavVnd ?? 0) -
+          (ma?.navEstimate.totalStockNavVnd ?? 0);
+        if (navDiff !== 0) return navDiff;
         const marginDiff =
           (mb?.marginSummary.totalCurrentDebt ?? 0) -
           (ma?.marginSummary.totalCurrentDebt ?? 0);
@@ -394,9 +586,36 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
     [clients, drawerClientId]
   );
 
+  useEffect(() => {
+    setVisibleLimit(60);
+  }, [clientFilter, activeTickerFilter, searchQuery, globalSearchQuery, sortBy, hideOddLots]);
+
+  const visibleRosterClients = useMemo(
+    () => filteredClients.slice(0, visibleLimit),
+    [filteredClients, visibleLimit]
+  );
+
+  useEffect(() => {
+    if (viewTab !== 'clients' || visibleLimit >= filteredClients.length) return;
+    const node = rosterSentinelRef.current;
+    if (!node || typeof IntersectionObserver === 'undefined') return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          setVisibleLimit((prev) => Math.min(filteredClients.length, prev + 60));
+        }
+      },
+      { rootMargin: '260px' }
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [viewTab, visibleLimit, filteredClients.length]);
+
   const filteredTickerGroups = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return tickerGroups.filter((g) => {
+      const kind = g.instrumentKind ?? classifySecurityTicker(g.ticker);
+      if (instrumentFilter !== 'ALL' && kind !== instrumentFilter) return false;
       if (onlyRecommendedTickers && !g.matchedRecommendation) return false;
       if (activeTickerFilter && g.ticker !== activeTickerFilter) return false;
       if (!q) return true;
@@ -407,7 +626,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
           h.client.accountNumber.toLowerCase().includes(q)
       );
     });
-  }, [tickerGroups, onlyRecommendedTickers, activeTickerFilter, searchQuery]);
+  }, [tickerGroups, instrumentFilter, onlyRecommendedTickers, activeTickerFilter, searchQuery]);
 
   const copyToClipboard = async (text: string, key: string, toastText: string) => {
     try {
@@ -594,6 +813,24 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
     return best;
   }, [clients, clientMetaMap]);
 
+  const mostUrgentCallMarginClient = useMemo(() => {
+    let best: {
+      client: ClientPortfolio;
+      ratio: number;
+      addCash: number;
+    } | null = null;
+    for (const c of clients) {
+      const meta = clientMetaMap.get(c.id);
+      if (!meta?.isCallOrLow) continue;
+      const ratio = meta.effectiveRatioPct ?? 39.9;
+      const addCash = c.marginRisk?.addCashRequired ?? 0;
+      if (!best || ratio < best.ratio || (ratio === best.ratio && addCash > best.addCash)) {
+        best = { client: c, ratio, addCash };
+      }
+    }
+    return best;
+  }, [clients, clientMetaMap]);
+
   const interestProgressPct =
     kpis.totalMarginEstimatedInterest > 0
       ? Math.min(
@@ -612,11 +849,23 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
       {/* Executive Action Strip */}
       <section className="apple-card flex flex-col justify-between gap-4 rounded-[22px] px-5 py-4 sm:px-6 sm:py-5 lg:flex-row lg:items-center">
         <div className="min-w-0">
-          <h2 className="font-display text-lg font-bold tracking-tight text-[#F5F5F7]">
-            Quản trị tài khoản &amp; Hợp đồng vay Margin
-          </h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h2 className="font-display text-lg font-bold tracking-tight text-[#F5F5F7]">
+              Quản trị tài khoản &amp; Hợp đồng vay Margin
+            </h2>
+            {kpis.totalStockNavVnd > 0 && (
+              <span className="font-mono-num inline-flex items-center gap-1 rounded-full border border-[#30D158]/30 bg-[#30D158]/12 px-2.5 py-0.5 text-xs font-bold text-[#30D158]">
+                Tổng NAV CK: {formatVndCompact(kpis.totalStockNavVnd)}
+              </span>
+            )}
+            {kpis.totalIdleCashMillion > 0 && (
+              <span className="font-mono-num inline-flex items-center gap-1 rounded-full border border-[#0A84FF]/30 bg-[#0A84FF]/12 px-2.5 py-0.5 text-xs font-semibold text-[#409CFF]">
+                Tiền mặt: {formatCashMillion(kpis.totalIdleCashMillion)}
+              </span>
+            )}
+          </div>
           <p className="mt-1 text-sm text-[#A1A1A6]">
-            Theo dõi nắm giữ theo từng tài khoản, đối chiếu khuyến nghị Hoàng Dự VBSE và nhắc đáo hạn Margin qua Zalo.
+            Theo dõi danh mục gộp theo tài khoản gốc <code className="font-mono-num text-[#409CFF]">007Cxxxxxx</code>, cảnh báo Call Margin, lịch đáo hạn món vay và định giá NAV realtime.
           </p>
         </div>
 
@@ -627,8 +876,28 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
             className="apple-btn-primary inline-flex min-h-[40px] items-center gap-2 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap"
           >
             <Upload className="h-4 w-4" />
-            Import Excel / Dán nhanh
+            Import VBSE (1–5 file)
           </button>
+          {onSyncClientQuotes && clients.length > 0 && (
+            <button
+              type="button"
+              disabled={syncingQuotes}
+              onClick={() => void onSyncClientQuotes()}
+              title={
+                quotesSyncedAt
+                  ? `Cập nhật lần cuối: ${new Date(quotesSyncedAt).toLocaleTimeString('vi-VN')}`
+                  : 'Lấy báo giá thị trường realtime cho toàn bộ mã cổ phiếu khách nắm'
+              }
+              className="apple-btn-tinted inline-flex min-h-[40px] items-center gap-1.5 rounded-full px-4 py-2 text-xs font-semibold whitespace-nowrap disabled:opacity-60"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncingQuotes ? 'animate-spin' : ''}`} />
+              {syncingQuotes
+                ? 'Đang lấy giá TT...'
+                : Object.keys(quoteVndByTicker).length > 0
+                  ? `Cập nhật giá TT (${Object.keys(quoteVndByTicker).length} mã)`
+                  : 'Định giá NAV TT'}
+            </button>
+          )}
           <button
             type="button"
             onClick={() => {
@@ -653,9 +922,9 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
         </div>
       </section>
 
-      {/* Portfolio-Wide Margin KPI Cards (when Margin loans exist) */}
-      {kpis.marginClients > 0 && (
-        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Portfolio-Wide Margin KPI Cards (when Margin loans or Call Margin alerts exist) */}
+      {(kpis.marginClients > 0 || kpis.callMarginClients > 0) && (
+        <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
           <button
             type="button"
             onClick={() => {
@@ -675,14 +944,108 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
               </span>
             </div>
             <div>
-              <div className="font-mono-num whitespace-nowrap text-[30px] leading-tight font-bold tracking-tight">
+              <div className="font-mono-num whitespace-nowrap text-[28px] leading-tight font-bold tracking-tight">
                 {formatAppleVndCompact(kpis.totalMarginDebt)}
               </div>
               <div className="font-mono-num mt-1 text-xs font-medium text-white/80">
-                {kpis.marginClients} / {kpis.totalClients} tài khoản đang vay
+                {kpis.marginClients} / {kpis.totalClients} TK vay · {allLoanLedgerItems.length} món
               </div>
             </div>
           </button>
+
+          {/* Upgrade #1: Call Margin & Low Ratio Alert Card */}
+          <div
+            data-testid="call-margin-alert-card"
+            className={`${
+              kpis.callMarginClients > 0 ? 'apple-widget-red' : 'apple-card'
+            } flex min-h-[152px] flex-col justify-between rounded-[22px] p-5 ${
+              clientFilter === 'call_margin' ? 'ring-2 ring-[#FF453A]' : ''
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setViewTab('clients');
+                  setClientFilter((prev) =>
+                    prev === 'call_margin' ? 'all' : 'call_margin'
+                  );
+                }}
+                className={`inline-flex items-center gap-1.5 text-xs font-semibold hover:underline ${
+                  kpis.callMarginClients > 0 ? 'text-[#FF453A]' : 'text-[#A1A1A6]'
+                }`}
+              >
+                <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                Call Margin / TL thấp
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setViewTab('clients');
+                  setClientFilter((prev) =>
+                    prev === 'call_margin' ? 'all' : 'call_margin'
+                  );
+                }}
+                className={`font-mono-num rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                  kpis.callMarginClients > 0
+                    ? 'bg-[#FF3B30] text-white hover:bg-[#FF453A]'
+                    : 'bg-white/[0.08] text-[#A1A1A6]'
+                }`}
+              >
+                {kpis.callMarginClients} TK
+              </button>
+            </div>
+
+            {mostUrgentCallMarginClient ? (
+              <div className="space-y-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setViewTab('clients');
+                    setClientFilter('call_margin');
+                    setActiveDesktopClientId(mostUrgentCallMarginClient.client.id);
+                  }}
+                  className="block w-full text-left"
+                >
+                  <div className="truncate text-sm font-bold text-[#F5F5F7]">
+                    {mostUrgentCallMarginClient.client.fullName}
+                  </div>
+                  <div className="font-mono-num text-xs font-semibold text-[#FF453A]">
+                    TL {formatPercentVi(mostUrgentCallMarginClient.ratio)}
+                    {mostUrgentCallMarginClient.addCash > 0
+                      ? ` · Nộp +${formatVndCompact(mostUrgentCallMarginClient.addCash)}`
+                      : ''}
+                  </div>
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      void copyToClipboard(
+                        generateCallMarginWarningMessage(
+                          mostUrgentCallMarginClient.client
+                        ),
+                        `top-call-${mostUrgentCallMarginClient.client.id}`,
+                        `Đã chép tin nhắc Call Margin cho ${mostUrgentCallMarginClient.client.fullName}.`
+                      )
+                    }
+                    className="inline-flex min-h-[28px] items-center rounded-full bg-[#FF3B30] px-3 py-0.5 text-[11px] font-semibold text-white hover:bg-[#FF453A] whitespace-nowrap"
+                  >
+                    Chép nhắc Zalo
+                  </button>
+                  {kpis.totalAddCashRequired > 0 && (
+                    <span className="font-mono-num truncate text-[11px] text-[#A1A1A6]">
+                      Tổng thiếu {formatVndCompact(kpis.totalAddCashRequired)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="text-xs font-medium text-[#8E8E93]">
+                100% TK Margin trên ngưỡng an toàn 40%
+              </div>
+            )}
+          </div>
 
           <div className="apple-card flex min-h-[152px] flex-col justify-between rounded-[22px] p-5">
             <div className="flex items-center justify-between gap-2">
@@ -1075,7 +1438,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
           {/* Unified Controls Bar */}
           <section className="apple-card rounded-[22px] p-4 sm:p-5 space-y-3.5">
             <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-              <div className="apple-segmented inline-flex self-start rounded-xl">
+              <div className="apple-segmented inline-flex flex-wrap self-start rounded-xl">
                 <button
                   type="button"
                   onClick={() => setViewTab('clients')}
@@ -1086,7 +1449,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   }`}
                 >
                   <Users className="h-3.5 w-3.5" />
-                  Danh sách khách hàng ({filteredClients.length})
+                  Khách hàng ({filteredClients.length})
                 </button>
                 <button
                   type="button"
@@ -1098,7 +1461,19 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   }`}
                 >
                   <Layers className="h-3.5 w-3.5" />
-                  Tra cứu ngược theo mã ({filteredTickerGroups.length})
+                  Tra cứu theo mã ({filteredTickerGroups.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewTab('loan-ledger')}
+                  className={`inline-flex min-h-[36px] items-center gap-2 rounded-[9px] px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                    viewTab === 'loan-ledger'
+                      ? 'apple-segment-active'
+                      : 'text-[#A1A1A6] hover:text-[#F5F5F7]'
+                  }`}
+                >
+                  <CalendarClock className="h-3.5 w-3.5" />
+                  Sổ món vay &amp; Đáo hạn ({allLoanLedgerItems.length})
                 </button>
               </div>
 
@@ -1112,7 +1487,9 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                     placeholder={
                       viewTab === 'clients'
                         ? 'Tìm tên, số TK, SĐT, email hoặc mã CK...'
-                        : 'Nhập mã cổ phiếu (VD: STB, VBH)...'
+                        : viewTab === 'by-ticker'
+                          ? 'Nhập mã CK / CW / TP / ETF (VD: STB, CHPG...)...'
+                          : 'Tìm khách hàng, số TK hoặc mã món vay #...'
                     }
                     className="apple-input min-h-[38px] w-full rounded-xl py-1.5 pr-8 pl-9 text-xs"
                   />
@@ -1136,6 +1513,8 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                     className="apple-input min-h-[38px] rounded-xl px-3 py-1.5 text-xs font-semibold"
                   >
                     <option value="priority">Sắp xếp: Ưu tiên hỗ trợ</option>
+                    <option value="nav_desc">Sắp xếp: NAV cổ phiếu lớn nhất</option>
+                    <option value="cash_desc">Sắp xếp: Tiền mặt / Sức mua lớn nhất</option>
                     <option value="margin_desc">Sắp xếp: Dư nợ Margin lớn nhất</option>
                     <option value="holdings_desc">Sắp xếp: Nhiều mã nhất</option>
                     <option value="volume_desc">Sắp xếp: Khối lượng lớn nhất</option>
@@ -1143,20 +1522,22 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   </select>
                 )}
 
-                <button
-                  type="button"
-                  onClick={() => setHideOddLots((v) => !v)}
-                  aria-pressed={hideOddLots}
-                  className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
-                    hideOddLots
-                      ? 'apple-btn-primary'
-                      : 'apple-btn-secondary'
-                  }`}
-                >
-                  {hideOddLots
-                    ? 'Đang ẩn lô lẻ (<100 cp)'
-                    : `Ẩn lô lẻ (${oddLotTotalEntries})`}
-                </button>
+                {viewTab !== 'loan-ledger' && (
+                  <button
+                    type="button"
+                    onClick={() => setHideOddLots((v) => !v)}
+                    aria-pressed={hideOddLots}
+                    className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-semibold whitespace-nowrap transition-colors ${
+                      hideOddLots
+                        ? 'apple-btn-primary'
+                        : 'apple-btn-secondary'
+                    }`}
+                  >
+                    {hideOddLots
+                      ? 'Đang ẩn lô lẻ (<100 cp)'
+                      : `Ẩn lô lẻ (${oddLotTotalEntries})`}
+                  </button>
+                )}
               </div>
             </div>
 
@@ -1165,34 +1546,86 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 <div className="flex flex-wrap items-center gap-1.5">
                   {(
                     [
-                      { key: 'all', label: 'Tất cả' },
-                      { key: 'matched', label: `Trùng khuyến nghị (${kpis.matchedClients})` },
-                      { key: 'urgent', label: `Cần hỗ trợ (${kpis.urgentClients})` },
-                      { key: 'margin', label: `Có vay Margin (${kpis.marginClients})` },
+                      { key: 'all' as const, label: 'Tất cả', show: true },
                       {
-                        key: 'margin_due',
-                        label: `Margin sắp đáo hạn (${kpis.dueSoonMarginClients})`,
+                        key: 'call_margin' as const,
+                        label: `Call Margin / TL thấp (${kpis.callMarginClients})`,
+                        show: kpis.marginClients > 0 || kpis.callMarginClients > 0,
                       },
-                      { key: 'vip', label: `VIP / Margin (${kpis.vipCount})` },
-                    ] as const
-                  ).map((f) => (
-                    <button
-                      key={f.key}
-                      type="button"
-                      onClick={() => setClientFilter(f.key)}
-                      className={`min-h-[32px] rounded-full px-3.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
-                        clientFilter === f.key
-                          ? f.key === 'margin_due'
-                            ? 'bg-[#FF3B30] text-white'
-                            : 'bg-[#007AFF] text-white'
-                          : f.key === 'margin_due' && kpis.dueSoonMarginClients > 0
-                            ? 'border border-[#FF453A]/35 bg-[#FF453A]/14 text-[#FF453A] hover:bg-[#FF453A]/22'
-                            : 'bg-white/[0.08] text-[#A1A1A6] hover:bg-white/[0.14] hover:text-[#F5F5F7]'
-                      }`}
-                    >
-                      {f.label}
-                    </button>
-                  ))}
+                      {
+                        key: 'margin_due' as const,
+                        label: `Sắp đáo hạn (${kpis.dueSoonMarginClients})`,
+                        show: kpis.marginClients > 0,
+                      },
+                      {
+                        key: 'urgent' as const,
+                        label: `Cần hỗ trợ (${kpis.urgentClients})`,
+                        show: true,
+                      },
+                      {
+                        key: 'matched' as const,
+                        label: `Trùng KN (${kpis.matchedClients})`,
+                        show: true,
+                      },
+                      {
+                        key: 'has_cash' as const,
+                        label: `Sẵn tiền mặt (${kpis.fundedCashClients})`,
+                        show: kpis.fundedCashClients > 0,
+                      },
+                      {
+                        key: 'recent_delta' as const,
+                        label: `Vừa biến động (${kpis.recentDeltaClients})`,
+                        show: kpis.recentDeltaClients > 0,
+                      },
+                      {
+                        key: 'margin' as const,
+                        label: `Đang vay Margin (${kpis.marginClients})`,
+                        show: kpis.marginClients > 0,
+                      },
+                      {
+                        key: 'vip' as const,
+                        label: `VIP / Margin (${kpis.vipCount})`,
+                        show: kpis.vipCount > 0,
+                      },
+                      {
+                        key: 'new_open' as const,
+                        label: `Mở mới (${kpis.newOpenClients})`,
+                        show: kpis.newOpenClients > 0,
+                      },
+                      {
+                        key: 'dormant_stocks' as const,
+                        label: `Ngủ đông còn CP (${kpis.dormantWithStocksClients})`,
+                        show: kpis.dormantWithStocksClients > 0,
+                      },
+                    ]
+                  )
+                    .filter((f) => f.show)
+                    .map((f) => {
+                      const isDangerKey =
+                        f.key === 'margin_due' || f.key === 'call_margin';
+                      const dangerActiveCount =
+                        f.key === 'call_margin'
+                          ? kpis.callMarginClients
+                          : kpis.dueSoonMarginClients;
+                      return (
+                        <button
+                          key={f.key}
+                          type="button"
+                          onClick={() => setClientFilter(f.key)}
+                          className={`min-h-[32px] rounded-full px-3.5 py-1 text-xs font-semibold whitespace-nowrap transition-colors ${
+                            clientFilter === f.key
+                              ? isDangerKey
+                                ? 'bg-[#FF3B30] text-white'
+                                : 'bg-[#007AFF] text-white'
+                              : isDangerKey && dangerActiveCount > 0
+                                ? 'border border-[#FF453A]/35 bg-[#FF453A]/14 text-[#FF453A] hover:bg-[#FF453A]/22'
+                                : 'bg-white/[0.08] text-[#A1A1A6] hover:bg-white/[0.14] hover:text-[#F5F5F7]'
+                          }`}
+                        >
+                          {f.label}
+                        </button>
+                      );
+                    })}
                 </div>
 
                 {selectedIds.size > 0 && (
@@ -1230,11 +1663,32 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   </div>
                 )}
               </div>
-            ) : (
+            ) : viewTab === 'by-ticker' ? (
               <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3.5 text-xs">
-                <span className="text-[#A1A1A6]">
-                  Nhấn vào tên bất kỳ khách hàng nào để mở toàn bộ các mã khách đang nắm giữ.
-                </span>
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      { key: 'ALL' as const, label: 'Tất cả loại CK' },
+                      { key: 'STOCK' as const, label: 'Cổ phiếu (CP)' },
+                      { key: 'CW' as const, label: 'Chứng quyền (CW)' },
+                      { key: 'BOND' as const, label: 'Trái phiếu (TP)' },
+                      { key: 'ETF' as const, label: 'Chứng chỉ quỹ ETF' },
+                    ]
+                  ).map((item) => (
+                    <button
+                      key={item.key}
+                      type="button"
+                      onClick={() => setInstrumentFilter(item.key)}
+                      className={`min-h-[30px] rounded-full px-3 py-1 font-semibold whitespace-nowrap transition-colors ${
+                        instrumentFilter === item.key
+                          ? 'bg-[#007AFF] text-white'
+                          : 'bg-white/[0.08] text-[#A1A1A6] hover:bg-white/[0.14] hover:text-[#F5F5F7]'
+                      }`}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
                 <button
                   type="button"
                   onClick={() => setOnlyRecommendedTickers((v) => !v)}
@@ -1246,6 +1700,60 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 >
                   Chỉ hiện mã trùng khuyến nghị
                 </button>
+              </div>
+            ) : (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/[0.08] pt-3.5 text-xs">
+                <div className="flex flex-wrap items-center gap-1.5">
+                  {(
+                    [
+                      {
+                        key: 'all' as const,
+                        label: `Tất cả món vay (${loanLedgerCounts.all})`,
+                        danger: false,
+                      },
+                      {
+                        key: 'overdue' as const,
+                        label: `Đã quá hạn (${loanLedgerCounts.overdue})`,
+                        danger: loanLedgerCounts.overdue > 0,
+                      },
+                      {
+                        key: 'due_7d' as const,
+                        label: `Sắp đáo hạn ≤ 7 ngày (${loanLedgerCounts.due7d})`,
+                        danger: loanLedgerCounts.due7d > 0,
+                      },
+                      {
+                        key: 'due_30d' as const,
+                        label: `Đến hạn 8–30 ngày (${loanLedgerCounts.due30d})`,
+                        danger: false,
+                      },
+                      {
+                        key: 'high_renewal' as const,
+                        label: `Gia hạn ≥ 2 lần (${loanLedgerCounts.highRenewal})`,
+                        danger: false,
+                      },
+                    ]
+                  ).map((lf) => (
+                    <button
+                      key={lf.key}
+                      type="button"
+                      onClick={() => setLoanLedgerFilter(lf.key)}
+                      className={`min-h-[30px] rounded-full px-3.5 py-1 font-semibold whitespace-nowrap transition-colors ${
+                        loanLedgerFilter === lf.key
+                          ? lf.danger
+                            ? 'bg-[#FF3B30] text-white'
+                            : 'bg-[#007AFF] text-white'
+                          : lf.danger
+                            ? 'border border-[#FF453A]/35 bg-[#FF453A]/14 text-[#FF453A] hover:bg-[#FF453A]/22'
+                            : 'bg-white/[0.08] text-[#A1A1A6] hover:bg-white/[0.14] hover:text-[#F5F5F7]'
+                      }`}
+                    >
+                      {lf.label}
+                    </button>
+                  ))}
+                </div>
+                <span className="text-[#8E8E93]">
+                  Tự động đếm ngược theo múi giờ Việt Nam (UTC+7)
+                </span>
               </div>
             )}
           </section>
@@ -1296,10 +1804,13 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                   </div>
 
                   <div className="fin-scrollbar min-h-0 flex-1 divide-y divide-white/[0.06] xl:overflow-y-auto xl:overscroll-contain">
-                    {filteredClients.map((client) => {
+                    {visibleRosterClients.map((client) => {
                       const meta = clientMetaMap.get(client.id);
                       const visibleHoldings = meta?.visibleHoldings ?? client.holdings;
                       const matched = meta?.matched ?? [];
+                      const navVnd = meta?.navEstimate.totalStockNavVnd ?? 0;
+                      const ratioPct = meta?.effectiveRatioPct ?? null;
+                      const ratioTone = meta?.ratioTone ?? 'neutral';
                       const isActive = activeDesktopClientId === client.id;
                       const isCopied = copiedId === `client-${client.id}`;
                       const initials = getClientInitials(client.fullName);
@@ -1375,24 +1886,32 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                   <div className="flex shrink-0 items-center gap-1 text-right">
                                     <div>
                                       <div className="font-mono-num text-xs font-bold text-[#F5F5F7]">
-                                        {visibleHoldings.length} mã
+                                        {navVnd > 0
+                                          ? formatVndCompact(navVnd)
+                                          : `${visibleHoldings.length} mã`}
                                       </div>
                                       <div
                                         className={`text-[11px] font-semibold ${
-                                          client.supportStatus === 'NEEDS_SUPPORT'
+                                          meta?.isCallOrLow
                                             ? 'text-[#FF453A]'
-                                            : client.supportStatus === 'CONTACTED'
-                                              ? 'text-[#30D158]'
-                                              : matched.length > 0
-                                                ? 'text-[#0A84FF]'
-                                                : 'text-[#8E8E93]'
+                                            : client.supportStatus === 'NEEDS_SUPPORT'
+                                              ? 'text-[#FF453A]'
+                                              : client.supportStatus === 'CONTACTED'
+                                                ? 'text-[#30D158]'
+                                                : matched.length > 0
+                                                  ? 'text-[#0A84FF]'
+                                                  : 'text-[#8E8E93]'
                                         }`}
                                       >
-                                        {client.supportStatus === 'NEEDS_SUPPORT'
-                                          ? 'Cần hỗ trợ'
-                                          : matched.length > 0
-                                            ? `${matched.length} trùng KN`
-                                            : CLIENT_SUPPORT_LABELS[client.supportStatus]}
+                                        {meta?.isCallOrLow
+                                          ? 'Call Margin'
+                                          : client.supportStatus === 'NEEDS_SUPPORT'
+                                            ? 'Cần hỗ trợ'
+                                            : matched.length > 0
+                                              ? `${matched.length} trùng KN`
+                                              : navVnd > 0
+                                                ? `${visibleHoldings.length} mã`
+                                                : CLIENT_SUPPORT_LABELS[client.supportStatus]}
                                       </div>
                                     </div>
                                     <ChevronRight
@@ -1405,12 +1924,20 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                   </div>
                                 </div>
 
-                                {/* Ticker Chips */}
-                                {previewTickers.length > 0 && (
+                                {/* Ticker Chips + Idle Cash + Instrument Type + Recent Import Delta */}
+                                {(previewTickers.length > 0 ||
+                                  client.cashBalanceMillion > 0 ||
+                                  meta?.hasDelta) && (
                                   <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                                    {client.cashBalanceMillion > 0 && (
+                                      <span className="font-mono-num inline-flex items-center rounded-md border border-[#30D158]/35 bg-[#30D158]/14 px-2 py-0.5 text-[11px] font-semibold text-[#30D158] whitespace-nowrap">
+                                        Tiền: {formatCashMillion(client.cashBalanceMillion)}
+                                      </span>
+                                    )}
                                     {previewTickers.map((h) => {
                                       const rec = recByTicker.get(h.ticker);
                                       const isOdd = h.quantity < ODD_LOT_THRESHOLD;
+                                      const inst = classifySecurityTicker(h.ticker);
                                       const chipCls = rec
                                         ? rec.status === 'STOP_LOSS'
                                           ? 'border-[#FF453A]/35 bg-[#FF453A]/16 text-[#FF453A]'
@@ -1423,9 +1950,14 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                       return (
                                         <span
                                           key={h.ticker}
-                                          className={`font-mono-num inline-flex items-center rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-tight whitespace-nowrap ${chipCls}`}
+                                          className={`font-mono-num inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-[11px] font-bold tracking-tight whitespace-nowrap ${chipCls}`}
                                         >
                                           {h.ticker}
+                                          {inst !== 'STOCK' && (
+                                            <span className="text-[9px] font-normal opacity-80">
+                                              {SECURITY_INSTRUMENT_SHORT_LABELS[inst]}
+                                            </span>
+                                          )}
                                         </span>
                                       );
                                     })}
@@ -1434,56 +1966,91 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                         +{extraCount}
                                       </span>
                                     )}
-                                  </div>
-                                )}
-
-                                {/* Margin Debt & Maturity Badge Strip */}
-                                {meta && meta.marginSummary.totalCurrentDebt > 0 && (
-                                  <div
-                                    title={`Dư nợ Margin hiện tại: ${formatVndFull(meta.marginSummary.totalCurrentDebt)}`}
-                                    className="font-mono-num flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/[0.06] pt-1.5 text-xs text-[#A1A1A6]"
-                                  >
-                                    <span className="whitespace-nowrap">
-                                      Dư nợ:{' '}
-                                      <strong
-                                        className={
-                                          meta.marginSummary.hasOverdue
-                                            ? 'text-[#FF453A]'
-                                            : meta.marginSummary.hasMaturingSoon
-                                              ? 'text-[#FF9F0A]'
-                                              : 'text-[#409CFF]'
-                                        }
+                                    {meta?.hasDelta && client.lastImportDelta && (
+                                      <span
+                                        title="Biến động ở lần Import gần nhất"
+                                        className="inline-flex items-center gap-0.5 rounded-md border border-[#BF5AF2]/35 bg-[#BF5AF2]/14 px-1.5 py-0.5 text-[10px] font-semibold text-[#DA8FFF] whitespace-nowrap"
                                       >
-                                        {formatVndReadable(meta.marginSummary.totalCurrentDebt)}
-                                      </strong>
-                                    </span>
-                                    {meta.marginSummary.minDaysRemaining !== null && (() => {
-                                      const urgency = getMaturityUrgency(
-                                        meta.marginSummary.minDaysRemaining
-                                      );
-                                      const badgeCls =
-                                        urgency === 'danger'
-                                          ? 'border-[#FF453A]/40 bg-[#FF453A]/16 text-[#FF453A]'
-                                          : urgency === 'warning'
-                                            ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/16 text-[#FF9F0A]'
-                                            : 'border-white/[0.1] bg-white/[0.08] text-[#A1A1A6]';
-                                      return (
-                                        <span
-                                          className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${badgeCls}`}
-                                        >
-                                          {formatMaturityCountdownLabel(
-                                            meta.marginSummary.minDaysRemaining
-                                          )}
-                                        </span>
-                                      );
-                                    })()}
-                                    {meta.marginSummary.lowestMarginRatio !== null && (
-                                      <span className="whitespace-nowrap text-[#8E8E93]">
-                                        TL {formatPercentVi(meta.marginSummary.lowestMarginRatio)}
+                                        <Sparkles className="h-2.5 w-2.5" />
+                                        {client.lastImportDelta.isNewClient
+                                          ? 'Mới'
+                                          : client.lastImportDelta.addedTickers.length > 0
+                                            ? `+${client.lastImportDelta.addedTickers[0]}`
+                                            : client.lastImportDelta.removedTickers.length > 0
+                                              ? `-${client.lastImportDelta.removedTickers[0]}`
+                                              : 'Biến động'}
                                       </span>
                                     )}
                                   </div>
                                 )}
+
+                                {/* Margin Debt, Call Margin Add-Cash & Color-Coded Ratio Strip */}
+                                {meta &&
+                                  (meta.marginSummary.totalCurrentDebt > 0 ||
+                                    meta.isCallOrLow) && (
+                                    <div
+                                      title={`Dư nợ Margin hiện tại: ${formatVndFull(meta.marginSummary.totalCurrentDebt)}`}
+                                      className="font-mono-num flex flex-wrap items-center gap-x-2 gap-y-1 border-t border-white/[0.06] pt-1.5 text-xs text-[#A1A1A6]"
+                                    >
+                                      {meta.marginSummary.totalCurrentDebt > 0 && (
+                                        <span className="whitespace-nowrap">
+                                          Dư nợ:{' '}
+                                          <strong
+                                            className={
+                                              meta.marginSummary.hasOverdue
+                                                ? 'text-[#FF453A]'
+                                                : meta.marginSummary.hasMaturingSoon
+                                                  ? 'text-[#FF9F0A]'
+                                                  : 'text-[#409CFF]'
+                                            }
+                                          >
+                                            {formatVndReadable(
+                                              meta.marginSummary.totalCurrentDebt
+                                            )}
+                                          </strong>
+                                        </span>
+                                      )}
+                                      {ratioPct !== null && (
+                                        <span
+                                          className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${
+                                            ratioTone === 'danger'
+                                              ? 'bg-[#FF453A]/20 text-[#FF453A]'
+                                              : ratioTone === 'warning'
+                                                ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                                                : 'bg-[#30D158]/16 text-[#30D158]'
+                                          }`}
+                                        >
+                                          TL {formatPercentVi(ratioPct)}
+                                        </span>
+                                      )}
+                                      {(client.marginRisk?.addCashRequired ?? 0) > 0 && (
+                                        <span className="font-bold text-[#FF6961] whitespace-nowrap">
+                                          Nộp +{formatVndCompact(client.marginRisk!.addCashRequired)}
+                                        </span>
+                                      )}
+                                      {meta.marginSummary.minDaysRemaining !== null &&
+                                        (() => {
+                                          const urgency = getMaturityUrgency(
+                                            meta.marginSummary.minDaysRemaining
+                                          );
+                                          const badgeCls =
+                                            urgency === 'danger'
+                                              ? 'border-[#FF453A]/40 bg-[#FF453A]/16 text-[#FF453A]'
+                                              : urgency === 'warning'
+                                                ? 'border-[#FF9F0A]/40 bg-[#FF9F0A]/16 text-[#FF9F0A]'
+                                                : 'border-white/[0.1] bg-white/[0.08] text-[#A1A1A6]';
+                                          return (
+                                            <span
+                                              className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-bold whitespace-nowrap ${badgeCls}`}
+                                            >
+                                              {formatMaturityCountdownLabel(
+                                                meta.marginSummary.minDaysRemaining
+                                              )}
+                                            </span>
+                                          );
+                                        })()}
+                                    </div>
+                                  )}
                               </div>
                             </button>
                           </div>
@@ -1528,6 +2095,22 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                         </div>
                       );
                     })}
+                    {visibleLimit < filteredClients.length && (
+                      <div ref={rosterSentinelRef} className="p-3.5 text-center">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setVisibleLimit((prev) =>
+                              Math.min(filteredClients.length, prev + 60)
+                            )
+                          }
+                          className="apple-btn-secondary inline-flex min-h-[34px] items-center gap-1.5 rounded-full px-4 py-1.5 text-xs font-semibold"
+                        >
+                          Hiện thêm khách hàng ({visibleRosterClients.length} /{' '}
+                          {filteredClients.length})
+                        </button>
+                      </div>
+                    )}
                   </div>
                 </section>
 
@@ -1537,6 +2120,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                     <ClientPortfolioInspector
                       client={activeDesktopClient}
                       recByTicker={recByTicker}
+                      quoteVndByTicker={quoteVndByTicker}
                       defaultHideOddLots={hideOddLots}
                       onExpand={() => setDrawerClientId(activeDesktopClient.id)}
                       onEdit={(c) => {
@@ -1545,6 +2129,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                       }}
                       onDelete={handleDeleteOne}
                       onSelectRecommendation={onSelectRecommendation}
+                      onOpenMarginAccount={onOpenMarginAccount}
                       onQuickSupportUpdate={onQuickSupportUpdate}
                       onNotify={onNotify}
                     />
@@ -1556,16 +2141,23 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 </section>
               </div>
             )
-          ) : (
+          ) : viewTab === 'by-ticker' ? (
             /* VIEW 2: REVERSE LOOKUP BY TICKER */
             filteredTickerGroups.length === 0 ? (
               <section className="apple-card rounded-[22px] px-6 py-12 text-center text-sm text-[#8E8E93]">
-                Không tìm thấy mã cổ phiếu nào khớp bộ lọc hiện tại.
+                Không tìm thấy mã chứng khoán nào khớp bộ lọc hiện tại.
               </section>
             ) : (
               <div className="space-y-4">
                 {filteredTickerGroups.map((group) => {
                   const rec = group.matchedRecommendation;
+                  const instKind =
+                    group.instrumentKind ?? classifySecurityTicker(group.ticker);
+                  const livePriceVnd =
+                    quoteVndByTicker[group.ticker] ??
+                    (rec ? Math.round(rec.currentPrice * 1000) : 0);
+                  const groupMarketValVnd =
+                    livePriceVnd > 0 ? Math.round(group.totalShares * livePriceVnd) : 0;
                   const copiedAlert = copiedId === `alert-${group.ticker}`;
                   const copiedList = copiedId === `list-${group.ticker}`;
 
@@ -1576,9 +2168,22 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                     >
                       <div className="flex flex-col gap-3 border-b border-white/[0.08] bg-[#2C2C2E]/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
                         <div className="space-y-1">
-                          <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
                             <span className="font-mono-num text-xl font-bold tracking-tight text-[#F5F5F7]">
                               {group.ticker}
+                            </span>
+                            <span
+                              className={`rounded-md px-2 py-0.5 text-[11px] font-bold ${
+                                instKind === 'CW'
+                                  ? 'bg-[#BF5AF2]/20 text-[#DA8FFF]'
+                                  : instKind === 'BOND'
+                                    ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                                    : instKind === 'ETF'
+                                      ? 'bg-[#64D2FF]/20 text-[#64D2FF]'
+                                      : 'bg-white/[0.08] text-[#A1A1A6]'
+                              }`}
+                            >
+                              {SECURITY_INSTRUMENT_SHORT_LABELS[instKind]}
                             </span>
                             <span className="text-xs text-[#A1A1A6]">
                               <strong className="font-mono-num text-[#F5F5F7]">
@@ -1589,6 +2194,16 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                                 {group.totalShares.toLocaleString('vi-VN')}
                               </strong>{' '}
                               cp
+                              {groupMarketValVnd > 0 && (
+                                <>
+                                  {' '}
+                                  · Giá trị TT{' '}
+                                  <strong className="font-mono-num text-[#30D158]">
+                                    ≈ {formatVndCompact(groupMarketValVnd)}
+                                  </strong>{' '}
+                                  ({livePriceVnd.toLocaleString('vi-VN')} ₫)
+                                </>
+                              )}
                             </span>
                           </div>
 
@@ -1731,6 +2346,209 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
                 })}
               </div>
             )
+          ) : (
+            /* VIEW 3: SỔ MÓN VAY & LỊCH ĐÁO HẠN MARGIN (Upgrade #2) */
+            filteredLoanLedger.length === 0 ? (
+              <section className="apple-card rounded-[22px] px-6 py-12 text-center text-sm text-[#8E8E93]">
+                Không có món vay Margin nào khớp điều kiện lọc hiện tại.
+              </section>
+            ) : (
+              <section className="apple-card overflow-hidden rounded-[22px]">
+                <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] bg-[#2C2C2E]/65 px-5 py-3.5 text-xs">
+                  <span className="font-semibold text-[#F5F5F7]">
+                    Sổ chi tiết {filteredLoanLedger.length} món vay Margin đang dư nợ (sắp xếp theo mức độ khẩn cấp đáo hạn)
+                  </span>
+                  <span className="font-mono-num text-[#409CFF]">
+                    Tổng dư nợ đang lọc:{' '}
+                    <strong>
+                      {formatVndReadable(
+                        filteredLoanLedger.reduce((s, i) => s + i.loan.currentDebt, 0)
+                      )}
+                    </strong>
+                  </span>
+                </div>
+
+                <div className="fin-scrollbar overflow-x-auto">
+                  <table className="w-full text-left text-xs">
+                    <thead className="border-b border-white/[0.08] bg-[#1C1C1E] text-[#A1A1A6]">
+                      <tr>
+                        <th className="px-4 py-3 font-semibold">Khách hàng &amp; TK</th>
+                        <th className="px-4 py-3 font-semibold">Món vay &amp; Kỳ hạn</th>
+                        <th className="px-4 py-3 font-semibold">Đếm ngược &amp; Gia hạn</th>
+                        <th className="px-4 py-3 text-right font-semibold">Dư nợ còn lại</th>
+                        <th className="px-4 py-3 text-right font-semibold">Lãi tạm tính</th>
+                        <th className="px-4 py-3 text-right font-semibold">TL Ký quỹ</th>
+                        <th className="px-4 py-3 text-right font-semibold">Hành động</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-white/[0.06]">
+                      {filteredLoanLedger.map((item) => {
+                        const tone = getMarginRatioTone(item.ratioPct);
+                        const zalo = buildZaloUrl(item.client.phone);
+                        const copyKey = `ledger-${item.key}`;
+                        const isCopied = copiedId === copyKey;
+                        const countdownBadge =
+                          item.urgency === 'overdue'
+                            ? 'bg-[#FF3B30] text-white'
+                            : item.urgency === 'due_7d'
+                              ? 'bg-[#FF453A]/20 text-[#FF6961] border border-[#FF453A]/40'
+                              : item.urgency === 'due_30d'
+                                ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                                : 'bg-white/[0.08] text-[#A1A1A6]';
+
+                        return (
+                          <tr
+                            key={item.key}
+                            className="transition-colors hover:bg-white/[0.04]"
+                          >
+                            <td className="px-4 py-3 align-top">
+                              <button
+                                type="button"
+                                onClick={() => setDrawerClientId(item.client.id)}
+                                className="text-left group"
+                              >
+                                <div className="font-bold text-[#F5F5F7] group-hover:text-[#0A84FF]">
+                                  {item.client.fullName}
+                                </div>
+                                <div className="font-mono-num mt-0.5 text-[11px] text-[#8E8E93]">
+                                  {item.client.accountNumber}
+                                  {item.client.phone
+                                    ? ` · ${formatPhoneVi(item.client.phone)}`
+                                    : ''}
+                                </div>
+                              </button>
+                            </td>
+
+                            <td className="px-4 py-3 align-top">
+                              <div className="font-semibold text-[#F5F5F7]">
+                                {item.label}
+                              </div>
+                              <div className="font-mono-num mt-0.5 text-[11px] text-[#8E8E93]">
+                                {item.loan.disbursementDate || '—'} →{' '}
+                                <span className="text-[#F5F5F7]">
+                                  {item.loan.maturityDate || '—'}
+                                </span>
+                              </div>
+                            </td>
+
+                            <td className="px-4 py-3 align-top whitespace-nowrap">
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                {item.effectiveDaysRemaining !== null ? (
+                                  <span
+                                    className={`font-mono-num inline-flex items-center rounded-full px-2.5 py-0.5 text-[11px] font-bold ${countdownBadge}`}
+                                  >
+                                    {formatMaturityCountdownLabel(
+                                      item.effectiveDaysRemaining
+                                    )}
+                                  </span>
+                                ) : (
+                                  <span className="text-[#8E8E93]">Không kỳ hạn</span>
+                                )}
+                                {item.loan.renewalCount > 0 && (
+                                  <span
+                                    className={`font-mono-num inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                      item.isHighRenewal
+                                        ? 'bg-[#FF9F0A]/22 text-[#FF9F0A]'
+                                        : 'bg-white/[0.08] text-[#A1A1A6]'
+                                    }`}
+                                  >
+                                    GH {item.loan.renewalCount} lần
+                                  </span>
+                                )}
+                              </div>
+                            </td>
+
+                            <td className="font-mono-num px-4 py-3 text-right align-top whitespace-nowrap">
+                              <div className="font-bold text-[#409CFF]">
+                                {formatVndFull(item.loan.currentDebt)}
+                              </div>
+                              {item.loan.originalDebt > item.loan.currentDebt && (
+                                <div className="mt-0.5 text-[10px] text-[#8E8E93]">
+                                  Gốc: {formatVndCompact(item.loan.originalDebt)}
+                                </div>
+                              )}
+                            </td>
+
+                            <td className="font-mono-num px-4 py-3 text-right align-top whitespace-nowrap text-[#F5F5F7]">
+                              {formatVndFull(item.loan.currentDueInterest)}
+                            </td>
+
+                            <td className="font-mono-num px-4 py-3 text-right align-top whitespace-nowrap">
+                              {item.ratioPct !== null ? (
+                                <span
+                                  className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                                    tone === 'danger'
+                                      ? 'bg-[#FF453A]/20 text-[#FF453A]'
+                                      : tone === 'warning'
+                                        ? 'bg-[#FF9F0A]/20 text-[#FF9F0A]'
+                                        : 'bg-[#30D158]/16 text-[#30D158]'
+                                  }`}
+                                >
+                                  {formatPercentVi(item.ratioPct)}
+                                </span>
+                              ) : (
+                                <span className="text-[#8E8E93]">—</span>
+                              )}
+                            </td>
+
+                            <td className="px-4 py-3 text-right align-top whitespace-nowrap">
+                              <div className="inline-flex items-center justify-end gap-1.5">
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void copyToClipboard(
+                                      generateSingleLoanMaturityMessage(
+                                        item.client,
+                                        item.loan,
+                                        item.effectiveDaysRemaining
+                                      ),
+                                      copyKey,
+                                      `Đã chép tin nhắc đáo hạn cho ${item.client.fullName}.`
+                                    )
+                                  }
+                                  className="apple-btn-tinted inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                                >
+                                  {isCopied ? (
+                                    <Check className="h-3 w-3 text-[#30D158]" />
+                                  ) : (
+                                    <MessageSquare className="h-3 w-3" />
+                                  )}
+                                  {isCopied ? 'Đã chép' : 'Nhắc món'}
+                                </button>
+                                {zalo && (
+                                  <a
+                                    href={zalo}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="apple-btn-secondary inline-flex min-h-[30px] items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-semibold"
+                                  >
+                                    Zalo
+                                    <ExternalLink className="h-3 w-3" />
+                                  </a>
+                                )}
+                                {onOpenMarginAccount && (
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      onOpenMarginAccount(item.client.accountNumber)
+                                    }
+                                    title="Mở tiểu khoản .10 trong Quản lý Ký quỹ"
+                                    className="inline-flex min-h-[30px] items-center gap-0.5 rounded-full border border-[#30D158]/35 bg-[#30D158]/14 px-2.5 py-1 text-[11px] font-semibold text-[#30D158] hover:bg-[#30D158]/24"
+                                  >
+                                    Ký quỹ
+                                    <ArrowUpRight className="h-3 w-3" />
+                                  </button>
+                                )}
+                              </div>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </section>
+            )
           )}
         </>
       )}
@@ -1739,6 +2557,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
       <ClientDetailDrawer
         client={drawerClient}
         recByTicker={recByTicker}
+        quoteVndByTicker={quoteVndByTicker}
         defaultHideOddLots={hideOddLots}
         onClose={() => setDrawerClientId(null)}
         onEdit={(c) => {
@@ -1747,6 +2566,7 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
         }}
         onDelete={handleDeleteOne}
         onSelectRecommendation={onSelectRecommendation}
+        onOpenMarginAccount={onOpenMarginAccount}
         onQuickSupportUpdate={onQuickSupportUpdate}
         onNotify={onNotify}
       />
@@ -1755,6 +2575,8 @@ export const ClientPortfolioView: React.FC<ClientPortfolioViewProps> = ({
       <ClientImportModal
         isOpen={importOpen}
         existingClients={clients}
+        existingMarginAccounts={existingMarginAccounts}
+        marginSettings={marginSettings}
         onClose={() => setImportOpen(false)}
         onConfirmImport={onImportPlan}
       />

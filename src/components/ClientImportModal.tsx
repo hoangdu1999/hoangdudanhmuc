@@ -19,6 +19,10 @@ import {
   ClientPortfolio,
 } from '../domain/types';
 import {
+  MarginGlobalSettings,
+  MarginSubAccount,
+} from '../domain/marginEngine';
+import {
   computeClientImportPlan,
   formatCashMillion,
   formatPercentVi,
@@ -36,6 +40,8 @@ import {
 interface ClientImportModalProps {
   isOpen: boolean;
   existingClients: ClientPortfolio[];
+  existingMarginAccounts?: MarginSubAccount[];
+  marginSettings?: MarginGlobalSettings;
   onClose: () => void;
   onConfirmImport: (plan: ClientImportPlan) => Promise<void>;
 }
@@ -45,35 +51,63 @@ type InputTab = 'file' | 'paste';
 const SAMPLE_PASTE_PLACEHOLDER = `Dán trực tiếp bảng Excel hoặc CSV từ hệ thống VBSE (hỗ trợ dán nối tiếp nhiều báo cáo cùng lúc):
 1) Danh sách khách hàng (3128): Chọn, Tài khoản, Tên KH, Giới tính, Ngày sinh, Di động, Email, Địa chỉ, Nhóm phí GD, Ngày mở, Trạng thái...
 2) Danh mục chứng khoán (3153): Ngày GD, Tiểu khoản, Họ tên, Loại CK, Mã CK, Đầu ngày, PS tăng, PS giảm, Số dư hiện tại...
-3) Trạng thái TK Margin: Chọn, Tiểu khoản, Họ tên, Tổng tài sản Margin, Tài sản thực Margin, Tiền mặt, Tổng nợ + lãi, TL hiện tại, Mức cảnh báo...
-4) Chi tiết món vay Margin: Sel, Ngày GD, Số TT, Ngày vay, Ngày hết hạn, Tiểu khoản, Họ tên, Tổng nợ, Còn nợ, Lãi đến ngày hiện tại, Số ngày còn lại...`;
+3) Trạng thái TK Margin (4209): Chọn, Tiểu khoản, Họ tên, Tổng tài sản Margin, Tài sản thực Margin, Tiền mặt, Tổng nợ + lãi, TL hiện tại, Mức cảnh báo...
+4) Chi tiết món vay Margin (4206): Sel, Ngày GD, Số TT, Ngày vay, Ngày hết hạn, Tiểu khoản, Họ tên, Tổng nợ, Còn nợ, Lãi đến ngày hiện tại, Số ngày còn lại...
+5) Danh mục ký quỹ & Room (tùy chọn): Mã CK, Tỷ lệ ký quỹ, Tỷ lệ cho vay, Giá chặn, Giá định giá, Room còn lại...`;
 
 const VBSE_CHECKLIST_ITEMS = [
   {
     key: 'customerProfile' as const,
     shortTitle: '1. Hồ sơ KH (3128)',
-    desc: 'Tên, SĐT/Zalo, Email, Ngày sinh, Trạng thái, VIP',
+    desc: 'Tên, SĐT/Zalo, Email, NVCS, Số HĐ, VIP',
   },
   {
     key: 'stockHoldings' as const,
     shortTitle: '2. Danh mục CK (3153)',
-    desc: 'Gom .01/.10/.20 · Số dư hiện tại (CP, CW, TP)',
+    desc: 'Gộp .01/.10/.20 cho KH · Tách .10 cho Ký quỹ',
   },
   {
     key: 'marginStatus' as const,
-    shortTitle: '3. Trạng thái Margin',
-    desc: 'Tiền mặt, TL ký quỹ (%), Cảnh báo Call Margin',
+    shortTitle: '3. Tài sản Margin (4209)',
+    desc: 'Tiền mặt, Tiền chờ về, TL hiện tại, Call Margin',
   },
   {
     key: 'marginLoans' as const,
-    shortTitle: '4. Món vay Margin',
-    desc: 'Còn nợ, Ngày hết hạn, Quá hạn / Đáo hạn, Lãi',
+    shortTitle: '4. Công nợ Margin (4206)',
+    desc: 'Món vay, Ngày đáo hạn, Lãi lũy kế, Gia hạn',
+  },
+  {
+    key: 'marginCatalog' as const,
+    shortTitle: '5. Danh mục KQ / Room',
+    desc: 'Tùy chọn: Tỷ lệ KQ, Giá chặn, Room cho vay',
   },
 ];
+
+function parseHtmlTableToMatrix(htmlText: string): unknown[][] {
+  if (typeof DOMParser === 'undefined') return [];
+  const doc = new DOMParser().parseFromString(htmlText, 'text/html');
+  const tables = Array.from(doc.querySelectorAll('table'));
+  let bestRows: string[][] = [];
+  for (const tbl of tables) {
+    const rows = Array.from(tbl.querySelectorAll('tr'))
+      .map((tr) =>
+        Array.from(tr.querySelectorAll('th,td')).map((cell) =>
+          (cell.textContent ?? '').replace(/\s+/g, ' ').trim()
+        )
+      )
+      .filter((r) => r.some((c) => c.length > 0));
+    if (rows.length > bestRows.length) {
+      bestRows = rows;
+    }
+  }
+  return bestRows;
+}
 
 export const ClientImportModal: React.FC<ClientImportModalProps> = ({
   isOpen,
   existingClients,
+  existingMarginAccounts = [],
+  marginSettings,
   onClose,
   onConfirmImport,
 }) => {
@@ -134,20 +168,37 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
     stockHoldings: false,
     marginStatus: false,
     marginLoans: false,
+    marginCatalog: false,
   };
+  const marginPatches = mergedParse?.marginSubAccountPatches ?? [];
+  const marginCatalogItems = mergedParse?.marginCatalogItems ?? [];
 
   const importPlan = useMemo<ClientImportPlan | null>(() => {
-    if (parsedRows.length === 0) return null;
+    if (
+      parsedRows.length === 0 &&
+      marginPatches.length === 0 &&
+      marginCatalogItems.length === 0
+    ) {
+      return null;
+    }
     return computeClientImportPlan(parsedRows, existingClients, {
       skipOddLots,
       removeMissingAccounts,
       skipClosedOrRejected,
       onlyActiveOrFunded,
       nowIso: new Date().toISOString(),
+      existingMarginAccounts,
+      incomingMarginPatches: marginPatches,
+      incomingMarginCatalog: marginCatalogItems,
+      marginSettings,
     });
   }, [
     parsedRows,
     existingClients,
+    existingMarginAccounts,
+    marginPatches,
+    marginCatalogItems,
+    marginSettings,
     skipOddLots,
     removeMissingAccounts,
     skipClosedOrRejected,
@@ -232,6 +283,22 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
     }
 
     const buffer = await file.arrayBuffer();
+    const headBytes = new Uint8Array(buffer.slice(0, 256));
+    const headStr = new TextDecoder('utf-8', { fatal: false }).decode(headBytes).trimStart();
+    if (/^(<!doctype|<html|<table|<\?xml.*<table)/i.test(headStr) || headStr.startsWith('<table')) {
+      const fullHtml = new TextDecoder('utf-8', { fatal: false }).decode(new Uint8Array(buffer));
+      const htmlMatrix = parseHtmlTableToMatrix(fullHtml);
+      if (htmlMatrix.length >= 2) {
+        return [
+          {
+            id: `file-${file.name}-html`,
+            name: file.name,
+            matrix: htmlMatrix,
+          },
+        ];
+      }
+    }
+
     const workbook = XLSX.read(buffer, { type: 'array' });
     if (workbook.SheetNames.length === 0) {
       throw new Error(`File "${file.name}" không có sheet dữ liệu nào.`);
@@ -295,9 +362,12 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
         const kept = prev.filter((s) => !incomingIds.has(s.id));
         const combined = [...kept, ...newlyLoaded];
         const check = parseAndMergeImportSources(combined);
-        if (check.rows.length === 0) {
+        if (
+          check.rows.length === 0 &&
+          (check.marginCatalogItems?.length ?? 0) === 0
+        ) {
           setParseError(
-            'Không đọc được tài khoản khách hàng hợp lệ từ file vừa chọn. Vui lòng kiểm tra cột Tài khoản / Tiểu khoản.'
+            'Không đọc được tài khoản khách hàng hoặc mã Danh mục Ký quỹ hợp lệ từ file vừa chọn.'
           );
         }
         return combined;
@@ -425,10 +495,15 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
     }
   };
 
+  const marginSyncCount =
+    (importPlan?.marginSubAccountsToUpsert?.length ?? 0) +
+    ((importPlan?.marginCatalogToMerge?.length ?? 0) > 0 ? 1 : 0);
+
   const actionableChanges = importPlan
     ? importPlan.toCreate.length +
       importPlan.toUpdate.length +
-      importPlan.toDeleteIds.length
+      importPlan.toDeleteIds.length +
+      marginSyncCount
     : 0;
 
   return (
@@ -448,10 +523,10 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
               id="import-clients-title"
               className="font-display text-lg font-bold text-[#F5F5F7] sm:text-xl"
             >
-              Import tự động 4 báo cáo VBSE (Hồ sơ · Danh mục · Margin)
+              Import đồng bộ VBSE (Danh mục KH &amp; Quản lý Ký quỹ)
             </h2>
             <p className="mt-1 text-xs text-[#A1A1A6]">
-              Kéo thả cùng lúc 1–4 file Excel/CSV gốc từ VBSE (hoặc thả nối tiếp từng file). Hệ thống tự lọc thông tin thiết yếu và ghép theo tài khoản gốc <code className="font-mono-num text-[#409CFF]">007Cxxxxxx</code>.
+              Kéo thả cùng lúc 1–5 file Excel/CSV gốc từ VBSE. Một lần import tự động cập nhật cả <strong className="text-[#F5F5F7]">Danh mục khách hàng</strong> (<code className="font-mono-num text-[#409CFF]">007Cxxxxxx</code>) lẫn <strong className="text-[#30D158]">Quản lý Ký quỹ</strong> (tách riêng tiểu khoản <code className="font-mono-num text-[#30D158]">.10</code>).
             </p>
           </div>
           <button
@@ -466,10 +541,10 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
 
         {/* Body */}
         <div className="fin-scrollbar flex-1 space-y-4 overflow-y-auto px-5 py-4 sm:px-6">
-          {/* 4-Report VBSE Status Checklist */}
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-4">
+          {/* 5-Report VBSE Status Checklist */}
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {VBSE_CHECKLIST_ITEMS.map((item) => {
-              const active = vbseChecklist[item.key];
+              const active = Boolean(vbseChecklist[item.key]);
               return (
                 <div
                   key={item.key}
@@ -758,19 +833,23 @@ export const ClientImportModal: React.FC<ClientImportModalProps> = ({
                 </div>
               </div>
 
-              {marginPreviewTotals.totalDebt > 0 && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#0A84FF]/25 bg-[#0A84FF]/10 px-4 py-2.5 text-xs">
-                  <span className="text-[#A1A1A6]">
-                    Đang vay Margin:{' '}
-                    <strong className="font-mono-num text-[#F5F5F7]">
-                      {marginPreviewTotals.accountsWithDebt} khách hàng
-                    </strong>
+              {((importPlan.marginSubAccountsToUpsert?.length ?? 0) > 0 ||
+                (importPlan.marginCatalogToMerge?.length ?? 0) > 0) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#30D158]/30 bg-[#30D158]/10 px-4 py-2.5 text-xs">
+                  <span className="text-[#F5F5F7]">
+                    Đồng bộ tự động sang <strong className="text-[#30D158]">Quản lý Ký quỹ</strong> (chỉ lấy tiểu khoản Margin <code className="font-mono-num text-[#30D158]">.10</code>, tách biệt hoàn toàn khỏi <code className="font-mono-num">.01</code>):
                   </span>
-                  <span className="font-mono-num font-semibold text-[#409CFF]">
-                    Tổng dư nợ hiện tại: {formatVndReadable(marginPreviewTotals.totalDebt)}{' '}
-                    <span className="font-normal text-[#8E8E93]">
-                      ({formatVndFull(marginPreviewTotals.totalDebt)})
-                    </span>
+                  <span className="font-mono-num font-bold text-[#30D158]">
+                    {(importPlan.marginSubAccountsToUpsert?.length ?? 0) > 0
+                      ? `${importPlan.marginSubAccountsToUpsert?.length} tiểu khoản KQ`
+                      : ''}
+                    {(importPlan.marginSubAccountsToUpsert?.length ?? 0) > 0 &&
+                    (importPlan.marginCatalogToMerge?.length ?? 0) > 0
+                      ? ' · '
+                      : ''}
+                    {(importPlan.marginCatalogToMerge?.length ?? 0) > 0
+                      ? `${importPlan.marginCatalogToMerge?.length} mã Danh mục KQ / Room`
+                      : ''}
                   </span>
                 </div>
               )}

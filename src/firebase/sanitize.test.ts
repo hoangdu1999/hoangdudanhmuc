@@ -10,10 +10,13 @@ import {
   sanitizeAlertForFirestore,
   sanitizeClientPortfolioForFirestore,
   sanitizeFirestoreId,
+  sanitizeMarginConfigForFirestore,
+  sanitizeMarginSubAccountForFirestore,
   sanitizeMarketInsightForFirestore,
   sanitizeNotificationConfigForFirestore,
   sanitizeRecommendationForFirestore,
 } from './sanitize';
+import { DEFAULT_MARGIN_SETTINGS } from '../domain/marginEngine';
 
 test('sanitizeFirestoreId strips invalid chars and enforces length >= 2', () => {
   assert.equal(sanitizeFirestoreId('rec-hpg/2026$1'), 'rec-hpg-2026-1');
@@ -454,4 +457,89 @@ test('sanitizeClientPortfolioForFirestore preserves 8-9 char Covered Warrants / 
   assert.deepEqual(sanitized.holdingTickers, ['FPT', 'CACB2623', 'CII425021']);
   const loans = sanitized.marginLoans as Array<Record<string, unknown>>;
   assert.equal(loans[0].currentMarginRatio, -594.77);
+});
+
+test('sanitizeClientPortfolioForFirestore, sanitizeMarginSubAccountForFirestore, and sanitizeMarginConfigForFirestore conform to Firestore security rules', () => {
+  const clientClean = sanitizeClientPortfolioForFirestore({
+    id: 'client-007c999002',
+    fullName: 'Khách Test Margin Risk',
+    accountNumber: '007C999002',
+    phone: '0909888777',
+    tier: 'MARGIN',
+    supportStatus: 'NEEDS_SUPPORT',
+    notes: '',
+    cashBalanceMillion: 120,
+    holdings: [{ ticker: 'HPG', quantity: 10000 }],
+    holdingTickers: ['HPG'],
+    marginRisk: {
+      ratioPct: 37.5,
+      warningLevel: 'Mức 1',
+      isCallMargin: true,
+      addCashRequired: 25_000_000,
+      sellStockRequired: 50_000_000,
+      totalMarginAssets: 400_000_000,
+      netMarginEquity: 150_000_000,
+    },
+    lastImportDelta: {
+      recordedAt: '2026-12-08T08:00:00.000Z',
+      isNewClient: false,
+      addedTickers: ['HPG'],
+      removedTickers: [],
+      changedTickers: [],
+      cashDeltaMillion: 20,
+      marginDebtDelta: -50_000_000,
+    },
+    lastImportedAt: '2026-12-08T08:00:00.000Z',
+    lastContactedAt: '',
+    createdAt: '2026-12-08T08:00:00.000Z',
+  });
+
+  assert.ok(clientClean.marginRisk);
+  assert.ok(clientClean.lastImportDelta);
+  assert.equal((clientClean.marginRisk as Record<string, unknown>).ratioPct, 37.5);
+  assert.equal(
+    (clientClean.lastImportDelta as Record<string, unknown>).marginDebtDelta,
+    -50_000_000
+  );
+
+  const subClean = sanitizeMarginSubAccountForFirestore({
+    id: 'msub-007c999002-10',
+    sub: '007c999002.10',
+    baseAccount: '',
+    name: 'Khách Test Tiểu Khoản KQ',
+    C: 120_000_000,
+    C1: 0,
+    C4: 0,
+    C6: 0,
+    BL: null,
+    Dx: 0,
+    T205: 0,
+    I0m: null,
+    pend: 0,
+    L1: 2_000_000_000,
+    Rw: 0.4,
+    Rf: 0.35,
+    Rre: 0.4,
+    Rc: 0,
+    X: 0,
+    Rrut: 0.5,
+    holdings: [{ code: 'hpg', inDM: true, S: 10_000, G: 28_000, MP: 32_000 }],
+    loans: [{ loanNo: '991', date: '2026-11-01', cur: 250_000_000, due: '2027-01-30' }],
+  });
+
+  assert.equal(subClean.sub, '007C999002.10');
+  assert.equal(subClean.baseAccount, '007C999002');
+  assert.equal('broker' in subClean, false); // undefined omitted for Firestore!
+  assert.equal(subClean.BL, null);
+  assert.equal(subClean.L1, 2_000_000_000);
+  const holdings = subClean.holdings as Array<Record<string, unknown>>;
+  assert.equal(holdings[0].code, 'HPG');
+
+  const cfgClean = sanitizeMarginConfigForFirestore(DEFAULT_MARGIN_SETTINGS, [
+    { code: 'fpt', ex: 'hose', inDM: true, R: 0.5, Rm: 0.5, MP: 135_000 },
+  ]);
+  const catList = cfgClean.catalog as Array<Record<string, unknown>>;
+  assert.equal(catList.length, 1);
+  assert.equal(catList[0].code, 'FPT');
+  assert.equal(catList[0].ex, 'HOSE');
 });

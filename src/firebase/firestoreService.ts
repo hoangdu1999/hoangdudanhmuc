@@ -19,6 +19,12 @@ import {
   validateRecommendationInput,
 } from '../domain/rules';
 import {
+  DEFAULT_MARGIN_SETTINGS,
+  MarginCatalogItem,
+  MarginGlobalSettings,
+  MarginSubAccount,
+} from '../domain/marginEngine';
+import {
   AlertLog,
   ClientImportPlan,
   ClientPortfolio,
@@ -53,6 +59,8 @@ import {
   buildUpdatedRecommendationRecord,
   sanitizeAlertForFirestore,
   sanitizeClientPortfolioForFirestore,
+  sanitizeMarginConfigForFirestore,
+  sanitizeMarginSubAccountForFirestore,
   sanitizeMarketInsightForFirestore,
   sanitizeNotificationConfigForFirestore,
   sanitizeRecommendationForFirestore,
@@ -1279,17 +1287,10 @@ export async function saveClientPortfolioInFirestore(
   const id = clean.id as string;
   const path = `clientPortfolios/${id}`;
   try {
-    if (isExisting) {
-      await updateDoc(doc(db, 'clientPortfolios', id), {
-        ...clean,
-        updatedAt: serverTimestamp(),
-      });
-    } else {
-      await setDoc(doc(db, 'clientPortfolios', id), {
-        ...clean,
-        updatedAt: serverTimestamp(),
-      });
-    }
+    await setDoc(doc(db, 'clientPortfolios', id), {
+      ...clean,
+      updatedAt: serverTimestamp(),
+    });
   } catch (error) {
     handleFirestoreError(
       error,
@@ -1325,19 +1326,29 @@ export async function updateClientSupportInFirestore(
 }
 
 export async function applyClientImportPlanInFirestore(
-  plan: ClientImportPlan
-): Promise<{ created: number; updated: number; deleted: number }> {
+  plan: ClientImportPlan,
+  currentMarginConfig?: {
+    settings: MarginGlobalSettings;
+    catalog: MarginCatalogItem[];
+  }
+): Promise<{
+  created: number;
+  updated: number;
+  deleted: number;
+  marginSubAccountsSynced: number;
+  marginCatalogSynced: number;
+}> {
   type BatchOp =
-    | { kind: 'create'; id: string; data: Record<string, unknown> }
-    | { kind: 'update'; id: string; data: Record<string, unknown> }
-    | { kind: 'delete'; id: string };
+    | { kind: 'set'; col: string; id: string; data: Record<string, unknown> }
+    | { kind: 'delete'; col: string; id: string };
 
   const ops: BatchOp[] = [];
 
   for (const item of plan.toCreate) {
     const clean = sanitizeClientPortfolioForFirestore(item);
     ops.push({
-      kind: 'create',
+      kind: 'set',
+      col: 'clientPortfolios',
       id: clean.id as string,
       data: { ...clean, updatedAt: serverTimestamp() },
     });
@@ -1346,14 +1357,67 @@ export async function applyClientImportPlanInFirestore(
   for (const item of plan.toUpdate) {
     const clean = sanitizeClientPortfolioForFirestore(item);
     ops.push({
-      kind: 'update',
+      kind: 'set',
+      col: 'clientPortfolios',
       id: clean.id as string,
       data: { ...clean, updatedAt: serverTimestamp() },
     });
   }
 
   for (const id of plan.toDeleteIds) {
-    ops.push({ kind: 'delete', id });
+    ops.push({ kind: 'delete', col: 'clientPortfolios', id });
+  }
+
+  const marginSubs = plan.marginSubAccountsToUpsert ?? [];
+  for (const mAcc of marginSubs) {
+    const clean = sanitizeMarginSubAccountForFirestore(mAcc);
+    ops.push({
+      kind: 'set',
+      col: 'marginAccounts',
+      id: clean.id as string,
+      data: { ...clean, updatedAt: serverTimestamp() },
+    });
+  }
+
+  const incomingCatalog = plan.marginCatalogToMerge ?? [];
+  if (incomingCatalog.length > 0) {
+    const baseSettings = currentMarginConfig?.settings ?? DEFAULT_MARGIN_SETTINGS;
+    const mergedMap = new Map<string, MarginCatalogItem>();
+    for (const item of currentMarginConfig?.catalog ?? []) {
+      if (item?.code) {
+        mergedMap.set(item.code.trim().toUpperCase(), { ...item });
+      }
+    }
+    for (const inc of incomingCatalog) {
+      const code = inc.code.trim().toUpperCase();
+      if (!code) continue;
+      const prev = mergedMap.get(code) ?? { code, inDM: true, Rn: 0, Re: 1 };
+      const next: MarginCatalogItem = {
+        ...prev,
+        code,
+        inDM: inc.inDM ?? prev.inDM ?? true,
+        ...(inc.ex ? { ex: inc.ex } : {}),
+        ...(inc.R !== undefined && inc.R !== null ? { R: inc.R } : {}),
+        ...(inc.Rm !== undefined && inc.Rm !== null ? { Rm: inc.Rm } : {}),
+        ...(inc.Rn !== undefined && inc.Rn !== null ? { Rn: inc.Rn } : {}),
+        ...(inc.Re !== undefined && inc.Re !== null ? { Re: inc.Re } : {}),
+        ...(inc.G !== undefined && inc.G !== null ? { G: inc.G } : {}),
+        ...(inc.MP !== undefined && inc.MP !== null ? { MP: inc.MP } : {}),
+        ...(inc.room !== undefined && inc.room !== null ? { room: inc.room } : {}),
+        ...(inc.L7 !== undefined && inc.L7 !== null ? { L7: inc.L7 } : {}),
+      };
+      mergedMap.set(code, next);
+    }
+    const cleanCfg = sanitizeMarginConfigForFirestore(
+      baseSettings,
+      Array.from(mergedMap.values())
+    );
+    ops.push({
+      kind: 'set',
+      col: 'settings',
+      id: 'marginConfig',
+      data: { ...cleanCfg, updatedAt: serverTimestamp() },
+    });
   }
 
   const chunkSize = 400;
@@ -1361,11 +1425,9 @@ export async function applyClientImportPlanInFirestore(
     for (let i = 0; i < ops.length; i += chunkSize) {
       const batch = writeBatch(db);
       for (const op of ops.slice(i, i + chunkSize)) {
-        const ref = doc(db, 'clientPortfolios', op.id);
-        if (op.kind === 'create') {
+        const ref = doc(db, op.col, op.id);
+        if (op.kind === 'set') {
           batch.set(ref, op.data);
-        } else if (op.kind === 'update') {
-          batch.update(ref, op.data);
         } else {
           batch.delete(ref);
         }
@@ -1380,6 +1442,8 @@ export async function applyClientImportPlanInFirestore(
     created: plan.toCreate.length,
     updated: plan.toUpdate.length,
     deleted: plan.toDeleteIds.length,
+    marginSubAccountsSynced: marginSubs.length,
+    marginCatalogSynced: incomingCatalog.length,
   };
 }
 
@@ -1409,5 +1473,186 @@ export async function bulkDeleteClientPortfoliosInFirestore(
     handleFirestoreError(error, OperationType.DELETE, 'clientPortfolios');
   }
   return ids.length;
+}
+
+// ==========================================
+// Margin Management Workspace – Quản lý Ký quỹ (Admin only)
+// ==========================================
+
+function docToMarginSubAccount(
+  data: Record<string, unknown>,
+  id: string
+): MarginSubAccount {
+  return {
+    ...(data as unknown as MarginSubAccount),
+    id: (data.id as string) || id,
+    sub: typeof data.sub === 'string' ? data.sub : id,
+    baseAccount: typeof data.baseAccount === 'string' ? data.baseAccount : '',
+    name: typeof data.name === 'string' ? data.name : '',
+    C: Number(data.C) || 0,
+    C1: Number(data.C1) || 0,
+    C4: Number(data.C4) || 0,
+    C6: Number(data.C6) || 0,
+    Dx: Number(data.Dx) || 0,
+    T205: Number(data.T205) || 0,
+    pend: Number(data.pend) || 0,
+    Rw: typeof data.Rw === 'number' ? data.Rw : DEFAULT_MARGIN_SETTINGS.defRw,
+    Rf: typeof data.Rf === 'number' ? data.Rf : DEFAULT_MARGIN_SETTINGS.defRf,
+    Rre: typeof data.Rre === 'number' ? data.Rre : DEFAULT_MARGIN_SETTINGS.defRre,
+    Rc: Number(data.Rc) || 0,
+    X: Number(data.X) || 0,
+    Rrut: typeof data.Rrut === 'number' ? data.Rrut : 0.5,
+    holdings: Array.isArray(data.holdings)
+      ? (data.holdings as MarginSubAccount['holdings'])
+      : [],
+    loans: Array.isArray(data.loans)
+      ? (data.loans as MarginSubAccount['loans'])
+      : [],
+  };
+}
+
+export function subscribeAdminMarginWorkspace(callbacks: {
+  onAccounts: (items: MarginSubAccount[]) => void;
+  onConfig: (payload: {
+    settings: MarginGlobalSettings;
+    catalog: MarginCatalogItem[];
+  }) => void;
+  onError: (err: Error) => void;
+}): () => void {
+  let cancelled = false;
+
+  const unsubAccounts = onSnapshot(
+    collection(db, 'marginAccounts'),
+    (snap) => {
+      if (cancelled) return;
+      const list = snap.docs
+        .map((d) => docToMarginSubAccount(d.data() as Record<string, unknown>, d.id))
+        .sort((a, b) => a.sub.localeCompare(b.sub));
+      callbacks.onAccounts(list);
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.LIST, 'marginAccounts');
+      } catch (wrapped) {
+        if (!cancelled) {
+          callbacks.onError(
+            wrapped instanceof Error ? wrapped : new Error(String(wrapped))
+          );
+        }
+      }
+    }
+  );
+
+  const unsubConfig = onSnapshot(
+    doc(db, 'settings', 'marginConfig'),
+    (snap) => {
+      if (cancelled) return;
+      if (snap.exists()) {
+        const raw = snap.data() as {
+          settings?: Partial<MarginGlobalSettings>;
+          catalog?: MarginCatalogItem[];
+        };
+        callbacks.onConfig({
+          settings: {
+            ...DEFAULT_MARGIN_SETTINGS,
+            ...(raw.settings ?? {}),
+          },
+          catalog: Array.isArray(raw.catalog) ? raw.catalog : [],
+        });
+      } else {
+        callbacks.onConfig({
+          settings: DEFAULT_MARGIN_SETTINGS,
+          catalog: [],
+        });
+      }
+    },
+    (error) => {
+      try {
+        handleFirestoreError(error, OperationType.GET, 'settings/marginConfig');
+      } catch (wrapped) {
+        if (!cancelled) {
+          callbacks.onError(
+            wrapped instanceof Error ? wrapped : new Error(String(wrapped))
+          );
+        }
+      }
+    }
+  );
+
+  return () => {
+    cancelled = true;
+    unsubAccounts();
+    unsubConfig();
+  };
+}
+
+export async function saveMarginSubAccountInFirestore(
+  acc: MarginSubAccount
+): Promise<MarginSubAccount> {
+  const clean = sanitizeMarginSubAccountForFirestore(acc);
+  const id = clean.id as string;
+  const path = `marginAccounts/${id}`;
+  try {
+    await setDoc(doc(db, 'marginAccounts', id), {
+      ...clean,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, path);
+  }
+  return {
+    ...acc,
+    id,
+    sub: clean.sub as string,
+    baseAccount: clean.baseAccount as string,
+  };
+}
+
+export async function bulkSaveMarginSubAccountsInFirestore(
+  accounts: MarginSubAccount[]
+): Promise<number> {
+  if (accounts.length === 0) return 0;
+  const chunkSize = 400;
+  try {
+    for (let i = 0; i < accounts.length; i += chunkSize) {
+      const batch = writeBatch(db);
+      for (const acc of accounts.slice(i, i + chunkSize)) {
+        const clean = sanitizeMarginSubAccountForFirestore(acc);
+        const id = clean.id as string;
+        batch.set(doc(db, 'marginAccounts', id), {
+          ...clean,
+          updatedAt: serverTimestamp(),
+        });
+      }
+      await batch.commit();
+    }
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'marginAccounts');
+  }
+  return accounts.length;
+}
+
+export async function deleteMarginSubAccountInFirestore(id: string): Promise<void> {
+  const path = `marginAccounts/${id}`;
+  try {
+    await deleteDoc(doc(db, 'marginAccounts', id));
+  } catch (error) {
+    handleFirestoreError(error, OperationType.DELETE, path);
+  }
+}
+
+export async function saveMarginConfigInFirestore(
+  settings: MarginGlobalSettings,
+  catalog: MarginCatalogItem[]
+): Promise<void> {
+  const clean = sanitizeMarginConfigForFirestore(settings, catalog);
+  try {
+    await setDoc(doc(db, 'settings', 'marginConfig'), {
+      ...clean,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (error) {
+    handleFirestoreError(error, OperationType.WRITE, 'settings/marginConfig');
+  }
 }
 

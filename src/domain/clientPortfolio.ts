@@ -1,15 +1,30 @@
 import {
+  buildMarginSubAccountId,
+  createBlankMarginSubAccount,
+  DEFAULT_MARGIN_SETTINGS,
+  MarginCatalogItem,
+  MarginGlobalSettings,
+  MarginHoldingEntry,
+  MarginLoanEntry,
+  MarginSubAccount,
+  nz,
+} from './marginEngine';
+import {
   ClientHolding,
   ClientHoldingDelta,
   ClientImportPlan,
   ClientImportPlanItem,
+  ClientImportSessionDelta,
   ClientMarginLoan,
+  ClientMarginRiskSnapshot,
   ClientMarginSummary,
   ClientPortfolio,
   ClientSupportStatus,
   ClientTier,
   ParsedClientImportRow,
+  ParsedMarginSubAccountPatch,
   Recommendation,
+  SecurityInstrumentKind,
   TickerHoldersGroup,
 } from './types';
 
@@ -750,6 +765,7 @@ export type DetectedImportReportKind =
   | 'VBSE_STOCK_HOLDINGS'
   | 'VBSE_MARGIN_STATUS'
   | 'VBSE_MARGIN_LOANS'
+  | 'VBSE_MARGIN_CATALOG'
   | 'CUSTOM_COMPACT'
   | 'CUSTOM_EXTENDED'
   | 'CUSTOM_LONG';
@@ -759,6 +775,7 @@ export const IMPORT_REPORT_KIND_LABELS: Record<DetectedImportReportKind, string>
   VBSE_STOCK_HOLDINGS: '2. Danh mục CK tiểu khoản VBSE',
   VBSE_MARGIN_STATUS: '3. Trạng thái & Tỷ lệ TK Margin VBSE',
   VBSE_MARGIN_LOANS: '4. Chi tiết món vay Margin VBSE',
+  VBSE_MARGIN_CATALOG: '5. Danh mục ký quỹ & Room',
   CUSTOM_COMPACT: 'Bảng 3 cột gọn (Tên · STK · Cổ phiếu)',
   CUSTOM_EXTENDED: 'Bảng tổng hợp KH & Margin',
   CUSTOM_LONG: 'Bảng dài 1 mã/dòng',
@@ -785,6 +802,7 @@ export interface VbseFourReportChecklist {
   stockHoldings: boolean;
   marginStatus: boolean;
   marginLoans: boolean;
+  marginCatalog?: boolean;
 }
 
 export interface ParseMatrixResult {
@@ -799,6 +817,8 @@ export interface ParseMatrixResult {
   oddLotCount: number;
   sourceBadges?: ImportSourceReportBadge[];
   vbseChecklist?: VbseFourReportChecklist;
+  marginSubAccountPatches?: ParsedMarginSubAccountPatch[];
+  marginCatalogItems?: MarginCatalogItem[];
 }
 
 export function cleanVbseDate(raw: string): string {
@@ -965,7 +985,7 @@ function findBestHeaderRowIndex(cleanMatrix: string[][]): number {
       if (/^(so\s*tai\s*khoan|tai\s*khoan|tieu\s*khoan|stk|account)$/.test(h)) score += 3;
       else if (/^(ho\s*ten|ten\s*kh|khach\s*hang|ten|name)$/.test(h)) score += 2;
       else if (
-        /^(ma\s*ck|so\s*du\s*hien\s*tai|tong\s*tai\s*san\s*margin|tai\s*san\s*thuc\s*margin|ngay\s*vay|con\s*no|trang\s*thai\s*ho\s*so|so\s*luong\s*co\s*phieu|co\s*phieu\s*dang\s*nam|du\s*no\s*hien\s*tai)$/.test(
+        /^(ma|ma\s*ck|ma\s*cp|ma\s*chung\s*khoan|so\s*du\s*hien\s*tai|tong\s*tai\s*san\s*margin|tai\s*san\s*thuc\s*margin|ngay\s*vay|con\s*no|trang\s*thai\s*ho\s*so|so\s*luong\s*co\s*phieu|co\s*phieu\s*dang\s*nam|du\s*no\s*hien\s*tai|gia\s*chan|gia\s*toi\s*da|ty\s*le\s*ky\s*quy|ty\s*le\s*vay|ty\s*le\s*cho\s*vay|room|room\s*con\s*lai)$/.test(
           h
         )
       ) {
@@ -986,7 +1006,13 @@ function findBestHeaderRowIndex(cleanMatrix: string[][]): number {
 
 function classifyHeaderKind(
   headerCells: string[]
-): 'VBSE_CUSTOMER_PROFILE' | 'VBSE_STOCK_HOLDINGS' | 'VBSE_MARGIN_STATUS' | 'VBSE_MARGIN_LOANS' | null {
+):
+  | 'VBSE_CUSTOMER_PROFILE'
+  | 'VBSE_STOCK_HOLDINGS'
+  | 'VBSE_MARGIN_STATUS'
+  | 'VBSE_MARGIN_LOANS'
+  | 'VBSE_MARGIN_CATALOG'
+  | null {
   const has = (patterns: RegExp[]) =>
     headerCells.some((h) => patterns.some((p) => p.test(h)));
 
@@ -1010,8 +1036,37 @@ function classifyHeaderKind(
   }
 
   if (
-    has([/^ma\s*ck$/, /^ma\s*cp$/]) &&
-    has([/so\s*du\s*hien\s*tai/, /^dau\s*ngay$/, /ps\s*tang/, /ps\s*giam/])
+    has([/^ma$/, /^ma\s*ck$/, /^ma\s*cp$/, /^ma\s*chung\s*khoan$/]) &&
+    has([
+      /room/,
+      /gia\s*chan/,
+      /gia\s*toi\s*da/,
+      /ty\s*le\s*(cho\s*)?vay/,
+      /ty\s*le\s*ky\s*quy/,
+      /gia\s*dinh\s*gia/,
+    ]) &&
+    !has([
+      /tieu\s*khoan/,
+      /so\s*tai\s*khoan/,
+      /^tai\s*khoan$/,
+      /so\s*du\s*hien\s*tai/,
+      /^ngay\s*vay$/,
+    ])
+  ) {
+    return 'VBSE_MARGIN_CATALOG';
+  }
+
+  if (
+    has([/^ma\s*ck$/, /^ma\s*cp$/, /^ma\s*chung\s*khoan$/]) &&
+    has([
+      /so\s*du\s*hien\s*tai/,
+      /^dau\s*ngay$/,
+      /ps\s*tang/,
+      /ps\s*giam/,
+      /co\s*the\s*ban/,
+      /tong\s*cho\s*ve/,
+      /quyen\s*cho\s*ve/,
+    ])
   ) {
     return 'VBSE_STOCK_HOLDINGS';
   }
@@ -1029,6 +1084,29 @@ function classifyHeaderKind(
   }
 
   return null;
+}
+
+export function toIsoDateString(raw: string): string {
+  const ms = parseVietnameseDateToDayUtcMs(raw);
+  if (ms === null) return '';
+  return new Date(ms).toISOString().slice(0, 10);
+}
+
+function parseRatioDecimal01(raw: string | undefined): number | undefined {
+  if (!raw) return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const n = parseFlexibleNumber(trimmed);
+  if (!Number.isFinite(n) || n < 0) return undefined;
+  const dec = trimmed.endsWith('%') || n > 1.5 ? n / 100 : n;
+  return Math.round(Math.min(1, Math.max(0, dec)) * 10000) / 10000;
+}
+
+function parseCatalogPriceVnd(raw: string | undefined): number | null {
+  if (!raw || !raw.trim()) return null;
+  const n = parseFlexibleNumber(raw);
+  if (!Number.isFinite(n) || n <= 0) return null;
+  return n < 1000 ? Math.round(n * 1000) : Math.round(n);
 }
 
 interface MarginSubAccountSnapshot {
@@ -1583,6 +1661,59 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
     stockHoldings: false,
     marginStatus: false,
     marginLoans: false,
+    marginCatalog: false,
+  };
+
+  interface ProfileExtraMeta {
+    name?: string;
+    broker?: string;
+    intro?: string;
+    phone?: string;
+    email?: string;
+    contract?: string;
+    branch?: string;
+    pgd?: string;
+    accStatus?: string;
+    hdStatus?: string;
+    feeGroup?: string;
+    opened?: string;
+  }
+
+  const profileExtraByBaseAcc = new Map<string, ProfileExtraMeta>();
+  const marginPatchesBySub = new Map<string, ParsedMarginSubAccountPatch>();
+  const candidateMarginHoldingsBySub = new Map<
+    string,
+    {
+      baseAccount: string;
+      name: string;
+      pfAsOf?: string;
+      byTicker: Map<string, MarginHoldingEntry>;
+    }
+  >();
+  const marginLoansBySub = new Map<string, Map<string, MarginLoanEntry>>();
+  const marginCatalogByCode = new Map<string, MarginCatalogItem>();
+
+  const getOrCreateMarginPatch = (
+    sub: string,
+    baseAccount: string,
+    rawName: string
+  ): ParsedMarginSubAccountPatch => {
+    let patch = marginPatchesBySub.get(sub);
+    const trimmedName = rawName.trim();
+    if (!patch) {
+      patch = {
+        sub,
+        baseAccount,
+        name: trimmedName || baseAccount,
+      };
+      marginPatchesBySub.set(sub, patch);
+    } else if (
+      trimmedName &&
+      (!patch.name || patch.name.toUpperCase() === patch.baseAccount)
+    ) {
+      patch.name = trimmedName;
+    }
+    return patch;
   };
 
   let anyProfileGroup = false;
@@ -1661,6 +1792,13 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
       const openDateCol = findCol([/^ngay\s*mo$/]);
       const statusCol = findCol([/^trang\s*thai$/]);
       const vsdStatusCol = findCol([/trang\s*thai\s*vsd/]);
+      const hdStatusCol = findCol([/trang\s*thai\s*hd/]);
+      const contractCol = findCol([/^so\s*hd$/, /so\s*hop\s*dong/]);
+      const brokerCol = findCol([/^nvcs$/]);
+      const introCol = findCol([/nv\s*gioi\s*thieu/]);
+      const branchCol = findCol([/chi\s*nhanh/]);
+      const pgdCol = findCol([/diem\s*giao\s*dich/]);
+      const stripCodePrefix = (val: string) => cleanCellText(val).replace(/^-?\d+\s*:\s*/, '').trim();
 
       for (let i = headerIdx + 1; i < cleanMatrix.length; i++) {
         const row = cleanMatrix[i];
@@ -1689,7 +1827,15 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
         const birthDate = dobCol !== -1 ? cleanVbseDate(row[dobCol] ?? '') : '';
         const address = addressCol !== -1 ? (row[addressCol] ?? '').slice(0, 300) : '';
         const openedDate = openDateCol !== -1 ? cleanVbseDate(row[openDateCol] ?? '') : '';
+        const openedIso = openDateCol !== -1 ? toIsoDateString(row[openDateCol] ?? '') : '';
+        const feeGroupRaw = feeGroupCol !== -1 ? stripCodePrefix(row[feeGroupCol] ?? '') : '';
         const tier = feeGroupCol !== -1 ? parseVbseFeeGroupTier(row[feeGroupCol]) : undefined;
+        const hdStatus = hdStatusCol !== -1 ? stripCodePrefix(row[hdStatusCol] ?? '') : '';
+        const contract = contractCol !== -1 ? cleanCellText(row[contractCol] ?? '') : '';
+        const broker = brokerCol !== -1 ? stripCodePrefix(row[brokerCol] ?? '') : '';
+        const intro = introCol !== -1 ? stripCodePrefix(row[introCol] ?? '') : '';
+        const branch = branchCol !== -1 ? stripCodePrefix(row[branchCol] ?? '') : '';
+        const pgd = pgdCol !== -1 ? stripCodePrefix(row[pgdCol] ?? '') : '';
 
         const isBetterRank = statusInfo.rank >= acc.statusRank;
         if (isBetterRank) {
@@ -1717,6 +1863,22 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
           if (!acc.openedDate && openedDate) acc.openedDate = openedDate;
           if (tier === 'VIP') acc.tier = 'VIP';
         }
+
+        const prevExtra = profileExtraByBaseAcc.get(baseAcc) ?? {};
+        profileExtraByBaseAcc.set(baseAcc, {
+          name: acc.fullName || prevExtra.name,
+          broker: (isBetterRank && broker) ? broker : (prevExtra.broker || broker || undefined),
+          intro: (isBetterRank && intro) ? intro : (prevExtra.intro || intro || undefined),
+          phone: acc.phone || prevExtra.phone,
+          email: acc.email || prevExtra.email,
+          contract: (isBetterRank && contract) ? contract : (prevExtra.contract || contract || undefined),
+          branch: (isBetterRank && branch) ? branch : (prevExtra.branch || branch || undefined),
+          pgd: (isBetterRank && pgd) ? pgd : (prevExtra.pgd || pgd || undefined),
+          accStatus: acc.accountStatus || prevExtra.accStatus,
+          hdStatus: (isBetterRank && hdStatus) ? hdStatus : (prevExtra.hdStatus || hdStatus || undefined),
+          feeGroup: (isBetterRank && feeGroupRaw) ? feeGroupRaw : (prevExtra.feeGroup || feeGroupRaw || undefined),
+          opened: openedIso || prevExtra.opened,
+        });
       }
 
       sourceBadges.push({
@@ -1736,11 +1898,17 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
         anyVbseHoldingsTruncatedAt1000 = true;
       }
 
+      const tradeDateCol = findCol([/^ngay\s*gd$/]);
       const subAccCol = findCol([/tieu\s*khoan/, /tai\s*khoan/, /^stk$/]);
       const nameCol = findCol([/ho\s*ten/, /ten\s*kh/, /khach\s*hang/]);
       const secTypeCol = findCol([/loai\s*ck/]);
-      const tickerCol = findCol([/^ma\s*ck$/, /^ma\s*cp$/, /^ticker$/]);
-      const currentQtyCol = findCol([/so\s*du\s*hien\s*tai/, /^so\s*luong$/]);
+      const tickerCol = findCol([/^ma\s*ck$/, /^ma\s*cp$/, /^ma\s*chung\s*khoan$/, /^ticker$/]);
+      const currentQtyCol = findCol([/so\s*du\s*hien\s*tai/, /^tong$/, /^so\s*luong$/]);
+      const availQtyCol = findCol([/co\s*the\s*ban/]);
+      const pendingQtyCol = findCol([/tong\s*cho\s*ve/, /^cho\s*ve$/]);
+      const rightQtyCol = findCol([/quyen\s*cho\s*ve/]);
+      const avgCostCol = findCol([/gia\s*tb/, /gia\s*von/]);
+      const curPriceCol = findCol([/gia\s*hien\s*tai/]);
 
       for (let i = headerIdx + 1; i < cleanMatrix.length; i++) {
         const row = cleanMatrix[i];
@@ -1755,6 +1923,23 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
         const acc = getOrCreateAcc(baseAcc, rawName, i + 1);
         acc.seenInHoldingsReport = true;
 
+        const pfAsOf = tradeDateCol !== -1 ? toIsoDateString(row[tradeDateCol] ?? '') : '';
+        const isNonCashSub = !/\.(00|01|80)$/.test(rawSubAcc);
+        if (isNonCashSub) {
+          let cand = candidateMarginHoldingsBySub.get(rawSubAcc);
+          if (!cand) {
+            cand = {
+              baseAccount: baseAcc,
+              name: rawName.trim() || acc.fullName || baseAcc,
+              ...(pfAsOf ? { pfAsOf } : {}),
+              byTicker: new Map(),
+            };
+            candidateMarginHoldingsBySub.set(rawSubAcc, cand);
+          } else if (pfAsOf && !cand.pfAsOf) {
+            cand.pfAsOf = pfAsOf;
+          }
+        }
+
         const ticker = (tickerCol !== -1 ? row[tickerCol] ?? '' : '').trim().toUpperCase();
         const qty = Math.round(
           parseFlexibleNumber(currentQtyCol !== -1 ? row[currentQtyCol] ?? '' : '')
@@ -1764,6 +1949,60 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
         if (!ticker) continue;
         if (/^[A-Z0-9]{2,12}$/.test(ticker) && Number.isFinite(qty) && qty >= 0) {
           acc.subHoldingsMap.set(`${rawSubAcc}|${secType}|${ticker}`, qty);
+
+          if (isNonCashSub && qty > 0) {
+            const cand = candidateMarginHoldingsBySub.get(rawSubAcc)!;
+            const s2Raw =
+              pendingQtyCol !== -1
+                ? Math.max(0, Math.round(parseFlexibleNumber(row[pendingQtyCol] ?? '') || 0))
+                : 0;
+            const s4Raw =
+              rightQtyCol !== -1
+                ? Math.max(0, Math.round(parseFlexibleNumber(row[rightQtyCol] ?? '') || 0))
+                : 0;
+            const sCur = Math.max(0, qty - s2Raw - s4Raw);
+            const avail =
+              availQtyCol !== -1
+                ? Math.max(0, Math.round(parseFlexibleNumber(row[availQtyCol] ?? '') || 0))
+                : sCur;
+            const pxVnd =
+              curPriceCol !== -1 ? parseCatalogPriceVnd(row[curPriceCol] ?? '') : null;
+            const avgVnd =
+              avgCostCol !== -1 ? parseCatalogPriceVnd(row[avgCostCol] ?? '') : null;
+
+            const prevEntry = cand.byTicker.get(ticker);
+            if (prevEntry) {
+              prevEntry.S += sCur;
+              prevEntry.S2 = (prevEntry.S2 ?? 0) + s2Raw;
+              prevEntry.S4 = (prevEntry.S4 ?? 0) + s4Raw;
+              if (pxVnd !== null) prevEntry.G = pxVnd;
+              if (avgVnd !== null) prevEntry.cost = avgVnd;
+            } else {
+              cand.byTicker.set(ticker, {
+                code: ticker,
+                inDM: true,
+                S: sCur,
+                S1: 0,
+                S2: s2Raw,
+                S3: 0,
+                C3: 0,
+                S4: s4Raw,
+                G: pxVnd,
+                MP: null,
+                R: 0.5,
+                Rm: 0.5,
+                Rn: 0,
+                Re: 1,
+                Rr: 0,
+                Qmax: null,
+                Q3: null,
+                Q4: null,
+                L7: null,
+                Q7adj: Math.max(0, sCur - avail),
+                cost: avgVnd,
+              });
+            }
+          }
         } else {
           srcWarnings.push(
             `${src.name} (dòng ${i + 1}): Bỏ qua mã/số lượng không hợp lệ "${ticker} / ${row[currentQtyCol] ?? ''}".`
@@ -1789,12 +2028,20 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
       const totalAssetsCol = findCol([/tong\s*tai\s*san\s*margin/]);
       const netEquityCol = findCol([/tai\s*san\s*thuc\s*margin/]);
       const cashCol = findCol([/^tien\s*mat$/]);
+      const pendingSellCashCol = findCol([/tien\s*ban\s*cho\s*ve/]);
+      const unsettledBuyCashCol = findCol([/tien\s*mua\s*chua\s*thanh\s*toan/]);
       const totalDebtCol = findCol([/tong\s*no\s*\+\s*lai/, /^tong\s*no$/]);
       const netDebtCol = findCol([/tong\s*no\s*rong/]);
       const ratioCol = findCol([/^tl\s*hien\s*tai$/, /ty\s*le\s*hien\s*tai/]);
       const warningLevelCol = findCol([/muc\s*canh\s*bao/]);
       const sellStockReqCol = findCol([/gt\s*ck\s*can\s*ban/]);
       const addCashReqCol = findCol([/gt\s*tien\s*bo\s*sung/]);
+      const rreCol = findCol([/^tl\s*duy\s*tri$/]);
+      const rwCol = findCol([/^tl\s*canh\s*bao$/]);
+      const rfCol = findCol([/^tl\s*giai\s*chap$/, /^tl\s*xu\s*ly$/]);
+      const limitCol = findCol([/han\s*muc\s*margin/]);
+      const brokerCol = findCol([/^nvcs$/]);
+      const groupCol = findCol([/^ma\s*nhom$/]);
       const statusCol = findCol([/^trang\s*thai$/]);
 
       for (let i = headerIdx + 1; i < cleanMatrix.length; i++) {
@@ -1808,12 +2055,10 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
         seenAccountsInSrc.add(baseAcc);
 
         const acc = getOrCreateAcc(baseAcc, rawName, i + 1);
-        if (acc.statusRank === 0 && statusCol !== -1) {
-          const st = cleanVbseAccountStatus(row[statusCol] ?? '');
-          if (st.label) {
-            acc.accountStatus = st.label;
-            acc.statusRank = st.rank;
-          }
+        const stInfo = statusCol !== -1 ? cleanVbseAccountStatus(row[statusCol] ?? '') : null;
+        if (acc.statusRank === 0 && stInfo && stInfo.label) {
+          acc.accountStatus = stInfo.label;
+          acc.statusRank = stInfo.rank;
         }
 
         const totalAssets =
@@ -1821,7 +2066,15 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
         const netEquity =
           netEquityCol !== -1 ? parseFlexibleNumber(row[netEquityCol] ?? '') || 0 : 0;
         const cashVnd =
-          cashCol !== -1 ? Math.max(0, parseFlexibleNumber(row[cashCol] ?? '') || 0) : 0;
+          cashCol !== -1 ? Math.max(0, roundMoney(parseFlexibleNumber(row[cashCol] ?? '') || 0)) : 0;
+        const pendingSellVnd =
+          pendingSellCashCol !== -1
+            ? Math.max(0, roundMoney(parseFlexibleNumber(row[pendingSellCashCol] ?? '') || 0))
+            : 0;
+        const unsettledBuyVnd =
+          unsettledBuyCashCol !== -1
+            ? Math.max(0, roundMoney(parseFlexibleNumber(row[unsettledBuyCashCol] ?? '') || 0))
+            : 0;
         const totalDebtWithInterest =
           totalDebtCol !== -1
             ? Math.max(0, roundMoney(parseFlexibleNumber(row[totalDebtCol] ?? '') || 0))
@@ -1869,6 +2122,30 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
           addCashReq,
           sellStockReq,
         });
+
+        if (!/\.(00|01|80)$/.test(rawSubAcc)) {
+          const patch = getOrCreateMarginPatch(rawSubAcc, baseAcc, rawName || acc.fullName);
+          patch.C = cashVnd;
+          patch.C1 = pendingSellVnd;
+          patch.pendingBuyC3 = unsettledBuyVnd;
+          const l1Val =
+            limitCol !== -1 ? roundMoney(parseFlexibleNumber(row[limitCol] ?? '') || 0) : 0;
+          if (l1Val > 0) patch.L1 = l1Val;
+          const rw = rwCol !== -1 ? parseRatioDecimal01(row[rwCol]) : undefined;
+          const rf = rfCol !== -1 ? parseRatioDecimal01(row[rfCol]) : undefined;
+          const rre = rreCol !== -1 ? parseRatioDecimal01(row[rreCol]) : undefined;
+          if (rw !== undefined && rw > 0) patch.Rw = rw;
+          if (rf !== undefined && rf > 0) patch.Rf = rf;
+          if (rre !== undefined && rre > 0) patch.Rre = rre;
+          const brokerVal =
+            brokerCol !== -1
+              ? cleanCellText(row[brokerCol] ?? '').replace(/^-?\d+\s*:\s*/, '').trim()
+              : '';
+          if (brokerVal && !patch.broker) patch.broker = brokerVal;
+          const grpVal = groupCol !== -1 ? cleanCellText(row[groupCol] ?? '') : '';
+          if (grpVal && !patch.group) patch.group = grpVal;
+          if (stInfo?.label && !patch.accStatus) patch.accStatus = stInfo.label;
+        }
       }
 
       sourceBadges.push({
@@ -1888,6 +2165,7 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
         anyVbseLoansTruncatedAt1000 = true;
       }
 
+      const tradeDateCol = findCol([/^ngay\s*gd$/]);
       const loanIdCol = findCol([/^so\s*tt$/, /ma\s*mon\s*vay/, /^id$/]);
       const subAccCol = findCol([/tieu\s*khoan/, /tai\s*khoan/]);
       const nameCol = findCol([/ho\s*ten/, /ten\s*kh/]);
@@ -1902,6 +2180,12 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
       const daysRemCol = findCol([/so\s*ngay\s*con\s*lai/, /ngay\s*con\s*lai/]);
       const renewalCol = findCol([/so\s*lan\s*gia\s*han/]);
       const disburseTypeCol = findCol([/loai\s*giai\s*ngan/, /loai\s*hinh\s*vay/]);
+      const limitCol = findCol([/han\s*muc\s*kh/]);
+      const brokerCol = findCol([/^nvcs$/]);
+      const introCol = findCol([/nv\s*gioi\s*thieu/]);
+      const groupCol = findCol([/ten\s*nhom/]);
+      const branchCol = findCol([/chi\s*nhanh/]);
+      const todayIso = getVietnamDayKey();
 
       for (let i = headerIdx + 1; i < cleanMatrix.length; i++) {
         const row = cleanMatrix[i];
@@ -1915,6 +2199,38 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
 
         const acc = getOrCreateAcc(baseAcc, rawName, i + 1);
         acc.seenInLoansReport = true;
+
+        const debtAsOf =
+          tradeDateCol !== -1 ? toIsoDateString(row[tradeDateCol] ?? '') || todayIso : todayIso;
+        const isMarginSub = !/\.(00|01|80)$/.test(rawSubAcc);
+        if (isMarginSub) {
+          const patch = getOrCreateMarginPatch(rawSubAcc, baseAcc, rawName || acc.fullName);
+          patch.hasLoansPatch = true;
+          patch.debtAsOf = debtAsOf;
+          const limVal =
+            limitCol !== -1 ? roundMoney(parseFlexibleNumber(row[limitCol] ?? '') || 0) : 0;
+          if (limVal > 0 && !patch.L1) patch.L1 = limVal;
+          const bVal =
+            brokerCol !== -1
+              ? cleanCellText(row[brokerCol] ?? '').replace(/^-?\d+\s*:\s*/, '').trim()
+              : '';
+          if (bVal && !patch.broker) patch.broker = bVal;
+          const iVal =
+            introCol !== -1
+              ? cleanCellText(row[introCol] ?? '').replace(/^-?\d+\s*:\s*/, '').trim()
+              : '';
+          if (iVal && !patch.intro) patch.intro = iVal;
+          const gVal = groupCol !== -1 ? cleanCellText(row[groupCol] ?? '') : '';
+          if (gVal && !patch.group) patch.group = gVal;
+          const brVal =
+            branchCol !== -1
+              ? cleanCellText(row[branchCol] ?? '').replace(/^-?\d+\s*:\s*/, '').trim()
+              : '';
+          if (brVal && !patch.branch) patch.branch = brVal;
+          if (!marginLoansBySub.has(rawSubAcc)) {
+            marginLoansBySub.set(rawSubAcc, new Map());
+          }
+        }
 
         const currDebtRaw =
           currDebtCol !== -1 ? parseFlexibleNumber(row[currDebtCol] ?? '') : NaN;
@@ -1958,6 +2274,8 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
           daysRemCol !== -1 ? parseFlexibleNumber(row[daysRemCol] ?? '') : NaN;
         const renewalRaw =
           renewalCol !== -1 ? parseFlexibleNumber(row[renewalCol] ?? '') : NaN;
+        const renewalCount =
+          Number.isFinite(renewalRaw) && renewalRaw >= 0 ? Math.round(renewalRaw) : 0;
 
         const rawType = (disburseTypeCol !== -1 ? row[disburseTypeCol] ?? '' : '')
           .replace(/^\d+\s*:\s*/, '')
@@ -1977,12 +2295,31 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
           ...(Number.isFinite(daysRemRaw) ? { daysRemaining: Math.round(daysRemRaw) } : {}),
           currentDueInterest: currInt,
           estimatedDueInterest: estInt,
-          renewalCount:
-            Number.isFinite(renewalRaw) && renewalRaw >= 0 ? Math.round(renewalRaw) : 0,
+          renewalCount,
         };
 
         const dedupKey = loanId ? `id:${rawSubAcc}:${loanId}` : `sig:${marginLoanSignature(loan)}`;
         acc.loansByKey.set(dedupKey, loan);
+
+        if (isMarginSub) {
+          const isoLoanDate =
+            disburseDateCol !== -1
+              ? toIsoDateString(row[disburseDateCol] ?? '') || debtAsOf
+              : debtAsOf;
+          const isoDueDate =
+            maturityDateCol !== -1 ? toIsoDateString(row[maturityDateCol] ?? '') : '';
+          const subMap = marginLoansBySub.get(rawSubAcc)!;
+          subMap.set(dedupKey, {
+            ...(loanId ? { loanNo: loanId } : {}),
+            date: isoLoanDate,
+            orig: origDebt,
+            cur: currDebt,
+            due: isoDueDate || null,
+            int0: currInt,
+            asOf: debtAsOf,
+            ext: renewalCount,
+          });
+        }
       }
 
       sourceBadges.push({
@@ -1992,6 +2329,89 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
         kindLabel: IMPORT_REPORT_KIND_LABELS[vbseKind],
         rawRowCount: dataRowCount,
         accountCount: seenAccountsInSrc.size,
+        warnings: srcWarnings,
+      });
+    } else if (vbseKind === 'VBSE_MARGIN_CATALOG') {
+      vbseChecklist.marginCatalog = true;
+
+      const codeCol = findCol([/^ma$/, /^ma\s*ck$/, /^ma\s*cp$/, /^ma\s*chung\s*khoan$/]);
+      const exCol = findCol([/^san$/, /san\s*gd/, /^exchange$/]);
+      const rCol = findCol([/ty\s*le\s*ky\s*quy/, /^ky\s*quy$/]);
+      const rmCol = findCol([/ty\s*le\s*(cho\s*)?vay/, /^tl\s*vay$/], /vay\s*tn/);
+      const rnCol = findCol([/vay\s*tn/]);
+      const reCol = findCol([/ty\s*le\s*dinh\s*gia/]);
+      const gCol = findCol([/gia\s*dinh\s*gia/, /gia\s*tham\s*chieu/, /^gia$/]);
+      const mpCol = findCol([/gia\s*chan/, /gia\s*toi\s*da/, /^max$/]);
+      const roomCol = findCol([/room\s*con/, /^room$/]);
+      const l7Col = findCol([/han\s*muc/]);
+      const inDmCol = findCol([/trang\s*thai/, /duoc\s*cho\s*vay/]);
+
+      let parsedCodesCount = 0;
+      for (let i = headerIdx + 1; i < cleanMatrix.length; i++) {
+        const row = cleanMatrix[i];
+        const code = (codeCol !== -1 ? row[codeCol] ?? '' : '').trim().toUpperCase();
+        if (!/^[A-Z0-9]{2,12}$/.test(code)) continue;
+        parsedCodesCount++;
+
+        const prev = marginCatalogByCode.get(code) ?? { code, inDM: true };
+        if (exCol !== -1) {
+          const exRaw = (row[exCol] ?? '').trim().toUpperCase();
+          if (exRaw === 'HSX' || exRaw === 'HOSE') prev.ex = 'HOSE';
+          else if (exRaw === 'HNX') prev.ex = 'HNX';
+          else if (exRaw === 'UPCOM') prev.ex = 'UPCOM';
+        }
+        if (inDmCol !== -1) {
+          const stNorm = stripVietnameseDiacritics(row[inDmCol] ?? '');
+          if (stNorm) {
+            prev.inDM = !(
+              stNorm === '0' ||
+              stNorm === 'false' ||
+              stNorm.includes('khong') ||
+              stNorm.includes('ngung')
+            );
+          }
+        }
+        let R = rCol !== -1 ? parseRatioDecimal01(row[rCol]) : undefined;
+        let Rm = rmCol !== -1 ? parseRatioDecimal01(row[rmCol]) : undefined;
+        const Rn = rnCol !== -1 ? parseRatioDecimal01(row[rnCol]) : undefined;
+        const Re = reCol !== -1 ? parseRatioDecimal01(row[reCol]) : undefined;
+        if (Rm === undefined && R !== undefined) {
+          Rm = Math.round(Math.max(0, 1 - R) * 10000) / 10000;
+        }
+        if (R === undefined && Rm !== undefined) {
+          R = Math.round(Math.max(0, 1 - Rm) * 10000) / 10000;
+        }
+        if (R !== undefined) prev.R = R;
+        if (Rm !== undefined) prev.Rm = Rm;
+        if (Rn !== undefined) prev.Rn = Rn;
+        if (Re !== undefined) prev.Re = Re;
+        if (gCol !== -1) {
+          const gVal = parseCatalogPriceVnd(row[gCol]);
+          if (gVal !== null) prev.G = gVal;
+        }
+        if (mpCol !== -1) {
+          const mpVal = parseCatalogPriceVnd(row[mpCol]);
+          if (mpVal !== null) prev.MP = mpVal;
+        }
+        if (roomCol !== -1 && (row[roomCol] ?? '').trim() !== '') {
+          const rmNum = parseFlexibleNumber(row[roomCol] ?? '');
+          if (Number.isFinite(rmNum) && rmNum >= 0) prev.room = Math.round(rmNum);
+        }
+        if (l7Col !== -1 && (row[l7Col] ?? '').trim() !== '') {
+          const l7Num = parseFlexibleNumber(row[l7Col] ?? '');
+          if (Number.isFinite(l7Num) && l7Num >= 0) prev.L7 = Math.round(l7Num);
+        }
+
+        marginCatalogByCode.set(code, prev);
+      }
+
+      sourceBadges.push({
+        id: src.id,
+        name: src.name,
+        kind: vbseKind,
+        kindLabel: IMPORT_REPORT_KIND_LABELS[vbseKind],
+        rawRowCount: dataRowCount,
+        accountCount: parsedCodesCount,
         warnings: srcWarnings,
       });
     } else {
@@ -2077,7 +2497,10 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
     let totalMarginDebtFromStatus = 0;
     let totalMarginAssets = 0;
     let netMarginEquity = 0;
+    let totalAddCashReq = 0;
+    let totalSellStockReq = 0;
     let minRatioPct: number | undefined;
+    let highestWarningLevel = '';
     let callMarginLabel = '';
     let isCallMargin = false;
 
@@ -2090,6 +2513,8 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
       );
       totalMarginAssets = subSnapshots.reduce((s, snap) => s + snap.totalAssets, 0);
       netMarginEquity = subSnapshots.reduce((s, snap) => s + snap.netEquity, 0);
+      totalAddCashReq = subSnapshots.reduce((s, snap) => s + snap.addCashReq, 0);
+      totalSellStockReq = subSnapshots.reduce((s, snap) => s + snap.sellStockReq, 0);
 
       for (const snap of subSnapshots) {
         if (typeof snap.ratioPct === 'number' && Number.isFinite(snap.ratioPct)) {
@@ -2097,13 +2522,39 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
             minRatioPct = snap.ratioPct;
           }
         }
+        if (snap.warningLevel && !highestWarningLevel) {
+          highestWarningLevel = snap.warningLevel;
+        }
         if (snap.isCallMargin) {
           isCallMargin = true;
+          highestWarningLevel = snap.warningLevel || highestWarningLevel;
           const reqPart =
             snap.addCashReq > 0 ? ` (+${formatVndCompact(snap.addCashReq)})` : '';
           callMarginLabel = `Call Margin ${snap.warningLevel}${reqPart}`;
         }
       }
+    }
+
+    let marginRisk: ClientMarginRiskSnapshot | undefined;
+    if (
+      subSnapshots.length > 0 &&
+      (totalMarginDebtFromStatus > 0 ||
+        isCallMargin ||
+        totalAddCashReq > 0 ||
+        totalSellStockReq > 0 ||
+        minRatioPct !== undefined)
+    ) {
+      marginRisk = {
+        ...(minRatioPct !== undefined ? { ratioPct: minRatioPct } : {}),
+        ...(highestWarningLevel ? { warningLevel: highestWarningLevel.slice(0, 32) } : {}),
+        isCallMargin,
+        addCashRequired: totalAddCashReq,
+        sellStockRequired: totalSellStockReq,
+        ...(totalMarginAssets > 0 ? { totalMarginAssets: Math.round(totalMarginAssets) } : {}),
+        ...(Number.isFinite(netMarginEquity) && netMarginEquity !== 0
+          ? { netMarginEquity: Math.round(netMarginEquity) }
+          : {}),
+      };
     }
 
     // 3. Roll up Margin Loan Tranches (Report 4) & stamp live Margin Ratio from Report 3
@@ -2200,6 +2651,7 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
       ...(cashBalanceMillion !== undefined ? { cashBalanceMillion } : {}),
       holdings: mergedHoldings,
       ...(marginLoans !== undefined ? { marginLoans } : {}),
+      ...(marginRisk !== undefined ? { marginRisk } : {}),
       hasHoldingsColumn,
       hasMarginLoanColumns,
       ...(acc.isClosedOrRejected ? { isClosedOrRejected: true } : {}),
@@ -2209,6 +2661,66 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
       ...(fallbackSummaryLoan ? { fallbackSummaryLoan } : {}),
       sourceRowIndex: acc.sourceRowIndex,
     });
+  }
+
+  // Finalize Margin Sub-Account patches (.10 and explicitly margin-tracked sub-accounts; never .01 or non-margin .20)
+  for (const [sub, cand] of candidateMarginHoldingsBySub.entries()) {
+    const isDedicatedMarginSub =
+      /\.10$/.test(sub) ||
+      marginPatchesBySub.has(sub) ||
+      (!/\.\d+$/.test(sub) && classifiedSources.length === 1);
+    if (!isDedicatedMarginSub) continue;
+
+    const patch = getOrCreateMarginPatch(sub, cand.baseAccount, cand.name);
+    patch.hasHoldingsPatch = true;
+    patch.holdings = Array.from(cand.byTicker.values());
+    if (cand.pfAsOf) patch.pfAsOf = cand.pfAsOf;
+  }
+
+  for (const [sub, patch] of marginPatchesBySub.entries()) {
+    if (
+      !patch.hasHoldingsPatch &&
+      batchHasVbseHoldingsReport &&
+      !anyVbseHoldingsTruncatedAt1000
+    ) {
+      patch.hasHoldingsPatch = true;
+      patch.holdings = [];
+    }
+
+    if (marginLoansBySub.has(sub)) {
+      patch.hasLoansPatch = true;
+      patch.loans = Array.from(marginLoansBySub.get(sub)!.values());
+    } else if (
+      !patch.hasLoansPatch &&
+      batchHasVbseLoansReport &&
+      !anyVbseLoansTruncatedAt1000
+    ) {
+      patch.hasLoansPatch = true;
+      patch.loans = [];
+    }
+
+    const baseExtra = profileExtraByBaseAcc.get(patch.baseAccount);
+    const mergedBase = byAccount.get(patch.baseAccount);
+    if (mergedBase?.hasRealName && (!patch.name || patch.name === patch.baseAccount)) {
+      patch.name = mergedBase.fullName;
+    }
+    if (baseExtra) {
+      if (baseExtra.name && (!patch.name || patch.name === patch.baseAccount)) {
+        patch.name = baseExtra.name;
+      }
+      if (baseExtra.broker && !patch.broker) patch.broker = baseExtra.broker;
+      if (baseExtra.intro && !patch.intro) patch.intro = baseExtra.intro;
+      if (baseExtra.phone && !patch.phone) patch.phone = baseExtra.phone;
+      if (baseExtra.email && !patch.email) patch.email = baseExtra.email;
+      if (baseExtra.contract && !patch.contract) patch.contract = baseExtra.contract;
+      if (baseExtra.branch && !patch.branch) patch.branch = baseExtra.branch;
+      if (baseExtra.pgd && !patch.pgd) patch.pgd = baseExtra.pgd;
+      if (baseExtra.accStatus) patch.accStatus = baseExtra.accStatus;
+      if (baseExtra.hdStatus && !patch.hdStatus) patch.hdStatus = baseExtra.hdStatus;
+      if (baseExtra.feeGroup && !patch.feeGroup) patch.feeGroup = baseExtra.feeGroup;
+      if (baseExtra.opened && !patch.opened) patch.opened = baseExtra.opened;
+      patch.custAsOf = getVietnamDayKey();
+    }
   }
 
   const oddLotCount = finalRows.reduce(
@@ -2235,6 +2747,8 @@ export function parseAndMergeImportSources(sources: ImportSourceInput[]): ParseM
     oddLotCount,
     sourceBadges,
     vbseChecklist,
+    marginSubAccountPatches: Array.from(marginPatchesBySub.values()),
+    marginCatalogItems: Array.from(marginCatalogByCode.values()),
   };
 }
 
@@ -2283,6 +2797,235 @@ function diffHoldings(
   return { addedTickers, removedTickers, changedTickers };
 }
 
+function areMarginRisksEqual(
+  a: ClientMarginRiskSnapshot | undefined,
+  b: ClientMarginRiskSnapshot | undefined
+): boolean {
+  if (!a && !b) return true;
+  if (!a || !b) return false;
+  return (
+    (a.ratioPct ?? null) === (b.ratioPct ?? null) &&
+    (a.warningLevel ?? '') === (b.warningLevel ?? '') &&
+    a.isCallMargin === b.isCallMargin &&
+    a.addCashRequired === b.addCashRequired &&
+    a.sellStockRequired === b.sellStockRequired &&
+    (a.totalMarginAssets ?? 0) === (b.totalMarginAssets ?? 0) &&
+    (a.netMarginEquity ?? 0) === (b.netMarginEquity ?? 0)
+  );
+}
+
+function sumCurrentLoansDebt(loans: ClientMarginLoan[] | undefined): number {
+  if (!Array.isArray(loans)) return 0;
+  return loans.reduce(
+    (sum, l) => sum + (Number.isFinite(l.currentDebt) ? Math.max(0, l.currentDebt) : 0),
+    0
+  );
+}
+
+export function computeMarginSubAccountsUpsert(params: {
+  patches: ParsedMarginSubAccountPatch[];
+  parsedClientRows: ParsedClientImportRow[];
+  existingAccounts: MarginSubAccount[];
+  settings?: MarginGlobalSettings;
+  catalog?: MarginCatalogItem[];
+  skipOddLots?: boolean;
+  nowIso: string;
+}): MarginSubAccount[] {
+  const settings = params.settings ?? DEFAULT_MARGIN_SETTINGS;
+  const catalogByCode = new Map<string, MarginCatalogItem>();
+  for (const item of params.catalog ?? []) {
+    if (item?.code) {
+      catalogByCode.set(item.code.trim().toUpperCase(), item);
+    }
+  }
+
+  const existingBySub = new Map<string, MarginSubAccount>();
+  for (const acc of params.existingAccounts) {
+    if (acc.sub) {
+      existingBySub.set(normalizeAccountNumber(acc.sub), acc);
+    }
+  }
+
+  const rowByBase = new Map<string, ParsedClientImportRow>();
+  for (const r of params.parsedClientRows) {
+    const b = extractBaseAccountNumber(r.accountNumber);
+    if (!rowByBase.has(b)) rowByBase.set(b, r);
+  }
+
+  const upserts: MarginSubAccount[] = [];
+  const touchedSubs = new Set<string>();
+
+  for (const patch of params.patches) {
+    const cleanSub = normalizeAccountNumber(patch.sub);
+    if (!cleanSub || /\.(00|01|80)$/.test(cleanSub)) continue;
+    touchedSubs.add(cleanSub);
+
+    const existing = existingBySub.get(cleanSub);
+    const incomingHoldingsRaw = patch.hasHoldingsPatch ? (patch.holdings ?? []) : [];
+    const incomingHoldingsFiltered = params.skipOddLots
+      ? incomingHoldingsRaw.filter((h) => nz(h.S) + nz(h.S2) + nz(h.S4) >= ODD_LOT_THRESHOLD)
+      : incomingHoldingsRaw;
+    const incomingLoans = patch.hasLoansPatch ? (patch.loans ?? []) : [];
+
+    const isFundedOrActive =
+      incomingHoldingsFiltered.length > 0 ||
+      incomingLoans.some((l) => nz(l.cur) > 0) ||
+      (patch.C ?? 0) >= 10_000 ||
+      (patch.C1 ?? 0) > 0 ||
+      (patch.pendingBuyC3 ?? 0) > 0;
+
+    if (!existing && !isFundedOrActive) {
+      continue;
+    }
+
+    const baseAcc = patch.baseAccount || extractBaseAccountNumber(cleanSub);
+    const baseRow = rowByBase.get(baseAcc);
+    const baseTarget: MarginSubAccount = existing
+      ? { ...existing }
+      : {
+          ...createBlankMarginSubAccount(
+            settings,
+            cleanSub,
+            patch.name || baseRow?.fullName || baseAcc
+          ),
+          id: buildMarginSubAccountId(cleanSub),
+          createdAt: params.nowIso,
+        };
+
+    // Merge holdings non-destructively (preserving custom MP / R / Rm / G if already entered)
+    let nextHoldings = baseTarget.holdings.map((h) => ({ ...h }));
+    if (patch.hasHoldingsPatch) {
+      const prevByCode = new Map(
+        baseTarget.holdings.map((h) => [h.code.trim().toUpperCase(), h])
+      );
+      nextHoldings = incomingHoldingsFiltered.slice(0, 150).map((inc) => {
+        const code = inc.code.trim().toUpperCase();
+        const prev = prevByCode.get(code);
+        const cat = catalogByCode.get(code);
+        if (prev) {
+          return {
+            ...prev,
+            code,
+            S: inc.S,
+            S2: inc.S2 ?? prev.S2 ?? 0,
+            S4: inc.S4 ?? prev.S4 ?? 0,
+            G: inc.G ?? prev.G ?? cat?.G ?? null,
+            cost: inc.cost ?? prev.cost ?? null,
+            Q7adj: inc.Q7adj ?? prev.Q7adj ?? 0,
+          };
+        }
+        return {
+          ...inc,
+          code,
+          inDM: cat ? cat.inDM !== false : true,
+          G: inc.G ?? cat?.G ?? null,
+          MP: cat?.MP ?? null,
+          R: cat?.R ?? settings.defR,
+          Rm: cat?.Rm ?? settings.defRm,
+          Rn: cat?.Rn ?? 0,
+          Re: cat?.Re ?? 1,
+          Q3: cat?.room ?? null,
+          Q4: cat?.room ?? null,
+          L7: cat?.L7 ?? null,
+        };
+      });
+    }
+
+    if (patch.pendingBuyC3 !== undefined) {
+      nextHoldings = nextHoldings.map((h, idx) => ({
+        ...h,
+        C3: idx === 0 && patch.pendingBuyC3! > 0 ? patch.pendingBuyC3! : 0,
+      }));
+    }
+
+    const nextLoans = patch.hasLoansPatch
+      ? incomingLoans.slice(0, 100).map((l) => ({ ...l }))
+      : baseTarget.loans;
+
+    const nextAcc: MarginSubAccount = {
+      ...baseTarget,
+      sub: cleanSub,
+      baseAccount: baseAcc,
+      name: (patch.name && patch.name !== baseAcc ? patch.name : baseTarget.name) || baseRow?.fullName || baseAcc,
+      ...(patch.broker || baseTarget.broker ? { broker: patch.broker || baseTarget.broker } : {}),
+      ...(patch.intro || baseTarget.intro ? { intro: patch.intro || baseTarget.intro } : {}),
+      ...(patch.phone || baseRow?.phone || baseTarget.phone
+        ? { phone: patch.phone || baseRow?.phone || baseTarget.phone }
+        : {}),
+      ...(patch.email || baseRow?.email || baseTarget.email
+        ? { email: patch.email || baseRow?.email || baseTarget.email }
+        : {}),
+      ...(patch.contract || baseTarget.contract
+        ? { contract: patch.contract || baseTarget.contract }
+        : {}),
+      ...(patch.branch || baseTarget.branch ? { branch: patch.branch || baseTarget.branch } : {}),
+      ...(patch.pgd || baseTarget.pgd ? { pgd: patch.pgd || baseTarget.pgd } : {}),
+      ...(patch.accStatus || baseRow?.accountStatus || baseTarget.accStatus
+        ? { accStatus: patch.accStatus || baseRow?.accountStatus || baseTarget.accStatus }
+        : {}),
+      ...(patch.hdStatus || baseTarget.hdStatus
+        ? { hdStatus: patch.hdStatus || baseTarget.hdStatus }
+        : {}),
+      ...(patch.group || baseTarget.group ? { group: patch.group || baseTarget.group } : {}),
+      ...(patch.feeGroup || baseTarget.feeGroup
+        ? { feeGroup: patch.feeGroup || baseTarget.feeGroup }
+        : {}),
+      ...(patch.opened || baseTarget.opened ? { opened: patch.opened || baseTarget.opened } : {}),
+      C: patch.C !== undefined ? patch.C : baseTarget.C,
+      C1: patch.C1 !== undefined ? patch.C1 : baseTarget.C1,
+      L1: patch.L1 !== undefined ? patch.L1 : (baseTarget.L1 ?? null),
+      Rw: patch.Rw !== undefined ? patch.Rw : baseTarget.Rw,
+      Rf: patch.Rf !== undefined ? patch.Rf : baseTarget.Rf,
+      Rre: patch.Rre !== undefined ? patch.Rre : baseTarget.Rre,
+      ...(patch.hasLoansPatch ? { I0m: null } : {}),
+      holdings: nextHoldings,
+      loans: nextLoans,
+      ...(patch.custAsOf || baseTarget.custAsOf
+        ? { custAsOf: patch.custAsOf || baseTarget.custAsOf }
+        : {}),
+      ...(patch.pfAsOf || baseTarget.pfAsOf ? { pfAsOf: patch.pfAsOf || baseTarget.pfAsOf } : {}),
+      ...(patch.debtAsOf || baseTarget.debtAsOf
+        ? { debtAsOf: patch.debtAsOf || baseTarget.debtAsOf }
+        : {}),
+    };
+
+    if (!existing || JSON.stringify(existing) !== JSON.stringify(nextAcc)) {
+      upserts.push(nextAcc);
+    }
+  }
+
+  // Also enrich existing margin accounts when a customer profile report (Report 1) is imported alone
+  for (const existing of params.existingAccounts) {
+    const cleanSub = normalizeAccountNumber(existing.sub);
+    if (touchedSubs.has(cleanSub)) continue;
+    const baseAcc = existing.baseAccount || extractBaseAccountNumber(cleanSub);
+    const baseRow = rowByBase.get(baseAcc);
+    if (!baseRow) continue;
+
+    const nextName = baseRow.fullName?.trim() || existing.name;
+    const nextPhone = baseRow.phone || existing.phone;
+    const nextEmail = baseRow.email || existing.email;
+    const nextStatus = baseRow.accountStatus || existing.accStatus;
+    if (
+      nextName !== existing.name ||
+      nextPhone !== existing.phone ||
+      nextEmail !== existing.email ||
+      nextStatus !== existing.accStatus
+    ) {
+      upserts.push({
+        ...existing,
+        name: nextName,
+        ...(nextPhone ? { phone: nextPhone } : {}),
+        ...(nextEmail ? { email: nextEmail } : {}),
+        ...(nextStatus ? { accStatus: nextStatus } : {}),
+        custAsOf: getVietnamDayKey(),
+      });
+    }
+  }
+
+  return upserts;
+}
+
 export function computeClientImportPlan(
   parsedRows: ParsedClientImportRow[],
   existingClients: ClientPortfolio[],
@@ -2292,6 +3035,10 @@ export function computeClientImportPlan(
     skipClosedOrRejected?: boolean;
     onlyActiveOrFunded?: boolean;
     nowIso: string;
+    existingMarginAccounts?: MarginSubAccount[];
+    incomingMarginPatches?: ParsedMarginSubAccountPatch[];
+    incomingMarginCatalog?: MarginCatalogItem[];
+    marginSettings?: MarginGlobalSettings;
   }
 ): ClientImportPlan {
   const existingByExactAcc = new Map<string, ClientPortfolio>();
@@ -2391,6 +3138,22 @@ export function computeClientImportPlan(
       const hasActiveMargin = initialLoans.some(
         (l) => l.currentDebt > 0 || l.originalDebt > 0
       );
+      const initialDebt = sumCurrentLoansDebt(initialLoans);
+      const initialCash = row.cashBalanceMillion ?? 0;
+      const shouldRecordInitialDelta =
+        holdingTickers.length > 0 || initialDebt > 0 || initialCash >= 1;
+      const initialDelta: ClientImportSessionDelta | undefined = shouldRecordInitialDelta
+        ? {
+            recordedAt: options.nowIso,
+            isNewClient: true,
+            addedTickers: holdingTickers.slice(0, 30),
+            removedTickers: [],
+            changedTickers: [],
+            marginDebtDelta: initialDebt,
+            cashDeltaMillion: round2(initialCash),
+          }
+        : undefined;
+
       const created: ClientPortfolio = {
         id: buildClientDocumentId(acc),
         fullName: row.fullName.trim() || acc,
@@ -2405,10 +3168,12 @@ export function computeClientImportPlan(
         tier: row.tier ?? (hasActiveMargin ? 'MARGIN' : 'STANDARD'),
         supportStatus: row.forceNeedsSupport ? 'NEEDS_SUPPORT' : 'MONITORING',
         notes: row.notes ?? '',
-        cashBalanceMillion: row.cashBalanceMillion ?? 0,
+        cashBalanceMillion: initialCash,
         holdings: mergedHoldings,
         holdingTickers,
         marginLoans: initialLoans,
+        ...(row.marginRisk ? { marginRisk: row.marginRisk } : {}),
+        ...(initialDelta ? { lastImportDelta: initialDelta } : {}),
         lastImportedAt: options.nowIso,
         lastContactedAt: '',
         createdAt: options.nowIso,
@@ -2503,6 +3268,43 @@ export function computeClientImportPlan(
           ? row.cashBalanceMillion
           : existing.cashBalanceMillion;
 
+      const nextMarginRisk: ClientMarginRiskSnapshot | undefined =
+        row.marginRisk !== undefined
+          ? row.marginRisk
+          : row.hasMarginLoanColumns && !hasActiveMargin
+            ? undefined
+            : existing.marginRisk;
+
+      const prevDebt = sumCurrentLoansDebt(existing.marginLoans);
+      const nextDebt = sumCurrentLoansDebt(nextMarginLoans);
+      const marginDebtDelta = roundMoney(nextDebt - prevDebt);
+      const cashDeltaMillion = round2(nextCash - existing.cashBalanceMillion);
+      const hasPortfolioMovement =
+        delta.addedTickers.length > 0 ||
+        delta.removedTickers.length > 0 ||
+        delta.changedTickers.length > 0 ||
+        Math.abs(marginDebtDelta) >= 100_000 ||
+        Math.abs(cashDeltaMillion) >= 1;
+
+      const nowDayKey = getVietnamDayKey(new Date(options.nowIso));
+      const prevDeltaDayKey = existing.lastImportDelta?.recordedAt
+        ? getVietnamDayKey(new Date(existing.lastImportDelta.recordedAt))
+        : '';
+
+      let nextImportDelta: ClientImportSessionDelta | undefined = existing.lastImportDelta;
+      if (hasPortfolioMovement) {
+        nextImportDelta = {
+          recordedAt: options.nowIso,
+          addedTickers: delta.addedTickers.slice(0, 30),
+          removedTickers: delta.removedTickers.slice(0, 30),
+          changedTickers: delta.changedTickers.slice(0, 30),
+          marginDebtDelta,
+          cashDeltaMillion,
+        };
+      } else if (prevDeltaDayKey && prevDeltaDayKey !== nowDayKey && hasIncomingHoldings) {
+        nextImportDelta = undefined;
+      }
+
       const isChanged =
         acc !== existing.accountNumber ||
         delta.addedTickers.length > 0 ||
@@ -2517,6 +3319,7 @@ export function computeClientImportPlan(
         nextOpenedDate !== (existing.openedDate ?? '') ||
         nextAccountStatus !== (existing.accountStatus ?? '') ||
         !areMarginLoansEqual(existing.marginLoans, nextMarginLoans) ||
+        !areMarginRisksEqual(existing.marginRisk, nextMarginRisk) ||
         nextTier !== existing.tier ||
         nextSupportStatus !== existing.supportStatus ||
         nextNotes !== existing.notes ||
@@ -2540,8 +3343,16 @@ export function computeClientImportPlan(
         holdings: nextHoldings,
         holdingTickers: nextHoldingTickers,
         marginLoans: nextMarginLoans,
+        marginRisk: nextMarginRisk,
+        lastImportDelta: nextImportDelta,
         lastImportedAt: options.nowIso,
       };
+      if (!nextMarginRisk) {
+        delete updated.marginRisk;
+      }
+      if (!nextImportDelta) {
+        delete updated.lastImportDelta;
+      }
 
       if (isChanged) {
         toUpdate.push(updated);
@@ -2571,6 +3382,29 @@ export function computeClientImportPlan(
         .map((c) => c.id)
     : [];
 
+  const marginSubAccountsToUpsert =
+    options.incomingMarginPatches && options.incomingMarginPatches.length > 0
+      ? computeMarginSubAccountsUpsert({
+          patches: options.incomingMarginPatches,
+          parsedClientRows: parsedRows,
+          existingAccounts: options.existingMarginAccounts ?? [],
+          settings: options.marginSettings,
+          catalog: options.incomingMarginCatalog,
+          skipOddLots: options.skipOddLots,
+          nowIso: options.nowIso,
+        })
+      : options.existingMarginAccounts && options.existingMarginAccounts.length > 0
+        ? computeMarginSubAccountsUpsert({
+            patches: [],
+            parsedClientRows: parsedRows,
+            existingAccounts: options.existingMarginAccounts,
+            settings: options.marginSettings,
+            catalog: options.incomingMarginCatalog,
+            skipOddLots: options.skipOddLots,
+            nowIso: options.nowIso,
+          })
+        : [];
+
   return {
     items,
     toCreate,
@@ -2580,6 +3414,8 @@ export function computeClientImportPlan(
     skippedOddLotHoldingsCount,
     skippedClosedCount,
     skippedEmptyCount,
+    marginSubAccountsToUpsert,
+    marginCatalogToMerge: options.incomingMarginCatalog ?? [],
   };
 }
 
@@ -2618,6 +3454,7 @@ export function buildTickerHoldersGroups(
       if (!group) {
         group = {
           ticker,
+          instrumentKind: classifySecurityTicker(ticker),
           totalShares: 0,
           holdersCount: 0,
           holders: [],
@@ -2794,5 +3631,322 @@ export function computeHoldingVolumeSharePct(
     return 0;
   }
   return Math.min(100, Math.round((quantity / totalShares) * 1000) / 10);
+}
+
+// ===============================================================
+// 6 Display Upgrades Helpers (Instrument Type, Call Margin, Loan Ledger,
+// Lifecycle Segments, Import Session Deltas, & Live Stock NAV Valuation)
+// ===============================================================
+
+export const SECURITY_INSTRUMENT_LABELS: Record<SecurityInstrumentKind, string> = {
+  STOCK: 'Cổ phiếu',
+  CW: 'Chứng quyền',
+  BOND: 'Trái phiếu',
+  ETF: 'Chứng chỉ quỹ ETF',
+};
+
+export const SECURITY_INSTRUMENT_SHORT_LABELS: Record<SecurityInstrumentKind, string> = {
+  STOCK: 'CP',
+  CW: 'CW',
+  BOND: 'TP',
+  ETF: 'ETF',
+};
+
+export function classifySecurityTicker(rawTicker: string): SecurityInstrumentKind {
+  const ticker = (rawTicker ?? '').trim().toUpperCase();
+  if (!ticker) return 'STOCK';
+  if (/^(E1VF[A-Z0-9]{2,8}|FUE[A-Z0-9]{3,9})$/.test(ticker)) {
+    return 'ETF';
+  }
+  if (/^C[A-Z]{3}\d{4}$/.test(ticker)) {
+    return 'CW';
+  }
+  if (/^[A-Z]{2,5}\d{5,9}$/.test(ticker) || ticker.length >= 9) {
+    return 'BOND';
+  }
+  return 'STOCK';
+}
+
+export function getEffectiveClientMarginRatioPct(
+  client: Pick<ClientPortfolio, 'marginRisk' | 'marginLoans' | 'lastImportedAt'>,
+  now: Date = new Date()
+): number | null {
+  if (
+    typeof client.marginRisk?.ratioPct === 'number' &&
+    Number.isFinite(client.marginRisk.ratioPct) &&
+    client.marginRisk.ratioPct !== 0
+  ) {
+    return client.marginRisk.ratioPct;
+  }
+  return summarizeClientMarginLoans(client, now).lowestMarginRatio;
+}
+
+export type MarginRatioTone = 'danger' | 'warning' | 'safe' | 'neutral';
+
+export function getMarginRatioTone(ratioPct: number | null | undefined): MarginRatioTone {
+  if (typeof ratioPct !== 'number' || !Number.isFinite(ratioPct)) {
+    return 'neutral';
+  }
+  if (ratioPct < 35) return 'danger';
+  if (ratioPct < 40) return 'warning';
+  return 'safe';
+}
+
+export function isClientCallMarginOrLowRatio(
+  client: Pick<ClientPortfolio, 'marginRisk' | 'marginLoans' | 'lastImportedAt' | 'accountStatus'>,
+  now: Date = new Date()
+): boolean {
+  if (client.marginRisk?.isCallMargin) return true;
+  if ((client.marginRisk?.addCashRequired ?? 0) > 0) return true;
+  if ((client.marginRisk?.sellStockRequired ?? 0) > 0) return true;
+  if (client.accountStatus && /call\s*margin/i.test(client.accountStatus)) return true;
+
+  const summary = summarizeClientMarginLoans(client, now);
+  const ratio = getEffectiveClientMarginRatioPct(client, now);
+  if (ratio !== null && ratio < 40 && summary.totalCurrentDebt > 0) {
+    return true;
+  }
+  return false;
+}
+
+export type ClientLifecycleSegment = 'ACTIVE' | 'NEW' | 'DORMANT_WITH_STOCKS' | 'OTHER';
+
+export function classifyClientLifecycleSegment(
+  client: Pick<ClientPortfolio, 'accountStatus' | 'holdings'>,
+  hideOddLots = false
+): ClientLifecycleSegment {
+  const status = (client.accountStatus ?? '').toLowerCase();
+  const visibleHoldings = hideOddLots
+    ? client.holdings.filter((h) => h.quantity >= ODD_LOT_THRESHOLD)
+    : client.holdings;
+
+  if (status.includes('mở mới') || status.includes('mo moi') || status.includes('new')) {
+    return 'NEW';
+  }
+  if (status.includes('ngủ đông') || status.includes('ngu dong') || status.includes('sleeping')) {
+    return visibleHoldings.length > 0 ? 'DORMANT_WITH_STOCKS' : 'OTHER';
+  }
+  if (status.includes('đang hoạt động') || status.includes('hoạt động') || !status) {
+    return 'ACTIVE';
+  }
+  return 'OTHER';
+}
+
+export function hasRecentPortfolioDelta(
+  client: Pick<ClientPortfolio, 'lastImportDelta'>
+): boolean {
+  const d = client.lastImportDelta;
+  if (!d) return false;
+  return Boolean(
+    d.isNewClient ||
+      d.addedTickers.length > 0 ||
+      d.removedTickers.length > 0 ||
+      d.changedTickers.length > 0 ||
+      Math.abs(d.marginDebtDelta) >= 100_000 ||
+      Math.abs(d.cashDeltaMillion) >= 1
+  );
+}
+
+export interface ClientStockNavEstimate {
+  totalStockNavVnd: number;
+  pricedHoldingsCount: number;
+  totalHoldingsCount: number;
+  byTickerVnd: Record<string, { priceVnd: number; valueVnd: number; weightPct: number }>;
+}
+
+/**
+ * Computes real-time market valuation (VND) of a client's holdings using live market quotes (VND/share)
+ * and falling back to active Recommendations (which store thousand-VND prices, e.g. 28.5 -> 28,500 VND).
+ */
+export function estimateClientStockNavVnd(
+  holdings: ClientHolding[],
+  quoteVndByTicker: Record<string, number>,
+  recByTicker?: Map<string, Recommendation>,
+  hideOddLots = false
+): ClientStockNavEstimate {
+  const visible = hideOddLots
+    ? holdings.filter((h) => h.quantity >= ODD_LOT_THRESHOLD)
+    : holdings;
+
+  let totalStockNavVnd = 0;
+  let pricedHoldingsCount = 0;
+  const rawValues: Array<{ ticker: string; priceVnd: number; valueVnd: number }> = [];
+
+  for (const h of visible) {
+    const ticker = h.ticker.trim().toUpperCase();
+    let priceVnd = quoteVndByTicker[ticker];
+    if (!(typeof priceVnd === 'number' && Number.isFinite(priceVnd) && priceVnd > 0)) {
+      const rec = recByTicker?.get(ticker);
+      if (rec && Number.isFinite(rec.currentPrice) && rec.currentPrice > 0) {
+        priceVnd = Math.round(rec.currentPrice * 1000);
+      } else if (typeof h.avgCost === 'number' && Number.isFinite(h.avgCost) && h.avgCost > 0) {
+        priceVnd = h.avgCost < 1000 ? Math.round(h.avgCost * 1000) : Math.round(h.avgCost);
+      } else {
+        priceVnd = 0;
+      }
+    }
+
+    if (priceVnd > 0) {
+      const valueVnd = Math.round(h.quantity * priceVnd);
+      totalStockNavVnd += valueVnd;
+      pricedHoldingsCount++;
+      rawValues.push({ ticker, priceVnd, valueVnd });
+    }
+  }
+
+  const byTickerVnd: Record<string, { priceVnd: number; valueVnd: number; weightPct: number }> =
+    {};
+  for (const item of rawValues) {
+    byTickerVnd[item.ticker] = {
+      priceVnd: item.priceVnd,
+      valueVnd: item.valueVnd,
+      weightPct:
+        totalStockNavVnd > 0
+          ? Math.round((item.valueVnd / totalStockNavVnd) * 1000) / 10
+          : 0,
+    };
+  }
+
+  return {
+    totalStockNavVnd,
+    pricedHoldingsCount,
+    totalHoldingsCount: visible.length,
+    byTickerVnd,
+  };
+}
+
+export type LoanLedgerUrgency = 'overdue' | 'due_7d' | 'due_30d' | 'normal';
+
+export interface MarginLoanLedgerItem {
+  key: string;
+  client: ClientPortfolio;
+  loan: ClientMarginLoan;
+  loanIndex: number;
+  label: string;
+  effectiveDaysRemaining: number | null;
+  urgency: LoanLedgerUrgency;
+  isHighRenewal: boolean;
+  ratioPct: number | null;
+}
+
+export function buildAllMarginLoanLedgerItems(
+  clients: ClientPortfolio[],
+  now: Date = new Date()
+): MarginLoanLedgerItem[] {
+  const items: MarginLoanLedgerItem[] = [];
+
+  for (const client of clients) {
+    const loans = Array.isArray(client.marginLoans) ? client.marginLoans : [];
+    const clientRatio = getEffectiveClientMarginRatioPct(client, now);
+
+    loans.forEach((loan, idx) => {
+      if (loan.currentDebt <= 0 && loan.originalDebt <= 0) return;
+      const days = getEffectiveLoanDaysRemaining(loan, client.lastImportedAt, now);
+      let urgency: LoanLedgerUrgency = 'normal';
+      if (days !== null) {
+        if (days < 0) urgency = 'overdue';
+        else if (days <= 7) urgency = 'due_7d';
+        else if (days <= 30) urgency = 'due_30d';
+      }
+      const ratioPct =
+        typeof loan.currentMarginRatio === 'number' &&
+        Number.isFinite(loan.currentMarginRatio) &&
+        loan.currentMarginRatio !== 0
+          ? loan.currentMarginRatio
+          : clientRatio;
+
+      items.push({
+        key: `${client.id}-loan-${idx}`,
+        client,
+        loan,
+        loanIndex: idx,
+        label: formatLoanTypeLabel(loan.loanType, idx),
+        effectiveDaysRemaining: days,
+        urgency,
+        isHighRenewal: (loan.renewalCount ?? 0) >= 2,
+        ratioPct,
+      });
+    });
+  }
+
+  const urgencyOrder: Record<LoanLedgerUrgency, number> = {
+    overdue: 0,
+    due_7d: 1,
+    due_30d: 2,
+    normal: 3,
+  };
+
+  items.sort((a, b) => {
+    const ua = urgencyOrder[a.urgency];
+    const ub = urgencyOrder[b.urgency];
+    if (ua !== ub) return ua - ub;
+    const da = a.effectiveDaysRemaining ?? 99999;
+    const db = b.effectiveDaysRemaining ?? 99999;
+    if (da !== db) return da - db;
+    if (a.isHighRenewal !== b.isHighRenewal) return a.isHighRenewal ? -1 : 1;
+    return b.loan.currentDebt - a.loan.currentDebt;
+  });
+
+  return items;
+}
+
+export function generateCallMarginWarningMessage(client: ClientPortfolio): string {
+  const ratio = getEffectiveClientMarginRatioPct(client);
+  const risk = client.marginRisk;
+  const ratioStr =
+    ratio !== null ? `${ratio.toLocaleString('vi-VN', { maximumFractionDigits: 2 })}%` : 'dưới ngưỡng quy định';
+  const warnStr = risk?.warningLevel ? ` (${risk.warningLevel})` : '';
+  const lines = [
+    `[Cảnh báo Tỷ lệ Ký quỹ – VBSE]`,
+    `Chào anh/chị ${client.fullName}, em Hoàng Dự xin thông báo nhanh về tài khoản Margin ${client.accountNumber}:`,
+    `- Tỷ lệ ký quỹ hiện tại: ${ratioStr}${warnStr}.`,
+  ];
+  if (risk && risk.addCashRequired > 0) {
+    lines.push(
+      `- Số tiền cần nộp bổ sung dự kiến: ${formatVndFull(risk.addCashRequired)} (${formatVndReadable(risk.addCashRequired)}).`
+    );
+  }
+  if (risk && risk.sellStockRequired > 0) {
+    lines.push(
+      `- Hoặc giá trị chứng khoán cần bán hạ tỷ trọng tương ứng: ${formatVndFull(risk.sellStockRequired)} (${formatVndReadable(risk.sellStockRequired)}).`
+    );
+  }
+  lines.push(
+    `Anh/chị phản hồi sớm giúp em để mình chủ động nộp tiền hoặc cơ cấu mã tối ưu, tránh rủi ro bị xử lý tự động nhé!`
+  );
+  return lines.join('\n');
+}
+
+export function generateSingleLoanMaturityMessage(
+  client: ClientPortfolio,
+  loan: ClientMarginLoan,
+  effectiveDaysRemaining: number | null
+): string {
+  const dueText =
+    effectiveDaysRemaining === null
+      ? loan.maturityDate
+        ? `đáo hạn ngày ${loan.maturityDate}`
+        : 'đang theo dõi kỳ hạn'
+      : effectiveDaysRemaining < 0
+        ? `đã quá hạn ${Math.abs(effectiveDaysRemaining)} ngày (hạn ${loan.maturityDate || '—'})`
+        : effectiveDaysRemaining === 0
+          ? `đáo hạn ngay hôm nay (${loan.maturityDate || '—'})`
+          : `còn ${effectiveDaysRemaining} ngày đến hạn (${loan.maturityDate || '—'})`;
+
+  const renewNote =
+    loan.renewalCount >= 2
+      ? `\n- Lưu ý: Món vay này đã gia hạn ${loan.renewalCount} lần, cần kiểm tra điều kiện gia hạn tiếp hoặc thu xếp tất toán/đảo nợ.`
+      : loan.renewalCount === 1
+        ? `\n- Món vay đã gia hạn 1 lần.`
+        : '';
+
+  return [
+    `[Nhắc lịch Đáo hạn Margin – VBSE]`,
+    `Chào anh/chị ${client.fullName}, em Hoàng Dự gửi thông tin món vay ký quỹ trên TK ${client.accountNumber}:`,
+    `- Khoản vay: ${loan.loanType}${loan.disbursementDate ? ` (giải ngân ${loan.disbursementDate})` : ''}.`,
+    `- Dư nợ gốc còn lại: ${formatVndFull(loan.currentDebt)}${loan.currentDueInterest > 0 ? ` · Lãi/phí tạm tính: ${formatVndFull(loan.currentDueInterest)}` : ''}.`,
+    `- Thời hạn: ${dueText}.${renewNote}`,
+    `Anh/chị nhắn lại giúp em để em hỗ trợ thủ tục gia hạn hoặc phương án tất toán/cơ cấu thuận tiện nhất nhé!`,
+  ].join('\n');
 }
 

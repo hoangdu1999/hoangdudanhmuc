@@ -39,28 +39,47 @@ import {
   ScenarioVerificationStatus,
 } from './domain/types';
 import { computeDashboardSummary } from './domain/analytics';
-import { summarizeClientMarginLoans } from './domain/clientPortfolio';
+import {
+  extractBaseAccountNumber,
+  getVietnamDayKey,
+  isClientCallMarginOrLowRatio,
+  summarizeClientMarginLoans,
+} from './domain/clientPortfolio';
+import {
+  computeMarginAccount,
+  DEFAULT_MARGIN_SETTINGS,
+  hydrateAccountWithLiveQuotes,
+  MarginCatalogItem,
+  MarginGlobalSettings,
+  MarginSubAccount,
+} from './domain/marginEngine';
 import { formatVietnamAppleDateHeader } from './domain/appleWidgets';
 import { useRealtimeDayTick } from './hooks/useRealtimeDayTick';
+import { fetchClientTickerQuotes, loadCachedClientQuotes } from './api';
 import { auth, testConnection } from './firebase/client';
 import {
   applyClientImportPlanInFirestore,
   bulkDeleteClientPortfoliosInFirestore,
   bulkDeleteMarketInsightsInFirestore,
   bulkDeleteRecommendationsInFirestore,
+  bulkSaveMarginSubAccountsInFirestore,
   checkIsFirestoreAdmin,
   closeRecommendationInFirestore,
   createMarketInsightInFirestore,
   createRecommendationInFirestore,
   DEFAULT_NOTIFICATION_CONFIG,
   deleteClientPortfolioInFirestore,
+  deleteMarginSubAccountInFirestore,
   deleteMarketInsightInFirestore,
   deleteRecommendationInFirestore,
   saveClientPortfolioInFirestore,
+  saveMarginConfigInFirestore,
+  saveMarginSubAccountInFirestore,
   saveNotificationConfigInFirestore,
   sendTestNotificationInFirestore,
   subscribeAdminClientPortfolios,
   subscribeAdminData,
+  subscribeAdminMarginWorkspace,
   subscribeAdminMarketInsights,
   subscribePublicMarketInsights,
   subscribePublicRecommendations,
@@ -84,7 +103,12 @@ import { ClosePositionModal } from './components/ClosePositionModal';
 import { MarketInsightsView } from './components/MarketInsightsView';
 import { MarketInsightDetailView } from './components/MarketInsightDetailView';
 import { MarketInsightFormModal } from './components/MarketInsightFormModal';
-import { ClientFilter, ClientPortfolioView } from './components/ClientPortfolioView';
+import {
+  ClientFilter,
+  ClientPortfolioView,
+  ViewTab as ClientViewTab,
+} from './components/ClientPortfolioView';
+import { MarginManagementView } from './components/MarginManagementView';
 import {
   buildAppPath,
   buildPublicShareUrl,
@@ -120,6 +144,29 @@ export default function App() {
   const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
   const [marketInsights, setMarketInsights] = useState<MarketInsight[]>([]);
   const [clientPortfolios, setClientPortfolios] = useState<ClientPortfolio[]>([]);
+  const [marginAccounts, setMarginAccounts] = useState<MarginSubAccount[]>([]);
+  const [marginSettings, setMarginSettings] = useState<MarginGlobalSettings>(
+    DEFAULT_MARGIN_SETTINGS
+  );
+  const [marginCatalog, setMarginCatalog] = useState<MarginCatalogItem[]>([]);
+  const [marginTargetQuery, setMarginTargetQuery] = useState<string | null>(null);
+  const [clientQuotesMap, setClientQuotesMap] = useState<Record<string, number>>(
+    () => {
+      if (typeof window === 'undefined') return {};
+      const cached = loadCachedClientQuotes();
+      const map: Record<string, number> = {};
+      for (const [ticker, entry] of Object.entries(cached.quotes)) {
+        if (entry && typeof entry.priceVnd === 'number' && entry.priceVnd > 0) {
+          map[ticker] = entry.priceVnd;
+        }
+      }
+      return map;
+    }
+  );
+  const [clientQuotesSyncedAt, setClientQuotesSyncedAt] = useState<string | null>(
+    () => (typeof window !== 'undefined' ? loadCachedClientQuotes().syncedAt : null)
+  );
+  const [syncingClientQuotes, setSyncingClientQuotes] = useState(false);
   const [alerts, setAlerts] = useState<AlertLog[]>([]);
   const [notifConfig, setNotifConfig] =
     useState<NotificationConfig>(DEFAULT_CONFIG);
@@ -148,9 +195,9 @@ export default function App() {
     filter: ClientFilter;
     ticker: string | null;
     clientId: string | null;
-    viewTab: 'clients' | 'by-ticker';
+    viewTab: ClientViewTab;
   }>({
-    filter: initialRoute.tab === 'margin' ? 'margin' : 'all',
+    filter: 'all',
     ticker: null,
     clientId: null,
     viewTab: 'clients',
@@ -158,6 +205,7 @@ export default function App() {
 
   const isPoppingRouteRef = useRef(false);
   const hasHydratedRouteRef = useRef(false);
+  const hasAutoSyncedQuotesRef = useRef(false);
 
   const summary = useMemo(
     () => computeDashboardSummary(recommendations),
@@ -223,15 +271,29 @@ export default function App() {
           setFatalError(err);
         },
       });
+      const unsubMargin = subscribeAdminMarginWorkspace({
+        onAccounts: (items) => {
+          setMarginAccounts(items);
+        },
+        onConfig: ({ settings, catalog }) => {
+          setMarginSettings(settings);
+          setMarginCatalog(catalog);
+        },
+        onError: (err) => {
+          setFatalError(err);
+        },
+      });
       return () => {
         unsubMain();
         unsubInsights();
         unsubClients();
+        unsubMargin();
       };
     }
 
     setAlerts([]);
     setClientPortfolios([]);
+    setMarginAccounts([]);
     const unsubPublicRecs = subscribePublicRecommendations(
       (items) => {
         setRecommendations(items);
@@ -274,13 +336,7 @@ export default function App() {
       setActiveTab(parsed.tab);
       setSelectedInsightId(parsed.insightId);
       setSelectedRecId(parsed.recId);
-      if (parsed.tab === 'margin') {
-        setClientsNavState((prev) => ({
-          ...prev,
-          filter: 'margin',
-          viewTab: 'clients',
-        }));
-      } else if (parsed.tab === 'clients') {
+      if (parsed.tab === 'clients') {
         setClientsNavState((prev) => ({
           ...prev,
           filter: 'all',
@@ -545,14 +601,97 @@ export default function App() {
     );
   };
 
+  const collectAllClientAndMarginTickers = (): string[] => {
+    const set = new Set<string>();
+    for (const c of clientPortfolios) {
+      for (const t of c.holdingTickers) {
+        if (t) set.add(t);
+      }
+      for (const h of c.holdings) {
+        if (h.ticker) set.add(h.ticker);
+      }
+    }
+    for (const acc of marginAccounts) {
+      for (const h of acc.holdings) {
+        if (h.code) set.add(h.code);
+      }
+    }
+    for (const cat of marginCatalog) {
+      if (cat.code) set.add(cat.code);
+    }
+    return Array.from(set);
+  };
+
+  const handleSyncClientQuotes = async (silent = false) => {
+    const allTickers = collectAllClientAndMarginTickers();
+    if (allTickers.length === 0) {
+      if (!silent) {
+        showToast('Chưa có mã chứng khoán nào trong danh mục khách hàng để cập nhật giá.');
+      }
+      return;
+    }
+    setSyncingClientQuotes(true);
+    try {
+      const res = await fetchClientTickerQuotes(allTickers);
+      const nextMap: Record<string, number> = {};
+      for (const [ticker, entry] of Object.entries(res.quotes)) {
+        if (entry && typeof entry.priceVnd === 'number' && entry.priceVnd > 0) {
+          nextMap[ticker] = entry.priceVnd;
+        }
+      }
+      setClientQuotesMap(nextMap);
+      setClientQuotesSyncedAt(res.syncedAt);
+      if (!silent) {
+        showToast(
+          `Đã cập nhật thị giá realtime cho ${Object.keys(nextMap).length} mã chứng khoán.`
+        );
+      }
+    } catch (err) {
+      if (!silent) {
+        showToast(
+          err instanceof Error
+            ? err.message
+            : 'Không thể đồng bộ thị giá danh mục khách hàng.'
+        );
+      }
+    } finally {
+      setSyncingClientQuotes(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!effectiveAdminUi) return;
+    if (activeTab !== 'clients' && activeTab !== 'margin') return;
+    if (hasAutoSyncedQuotesRef.current) return;
+    if (Object.keys(clientQuotesMap).length > 0) return;
+    if (clientPortfolios.length === 0 && marginAccounts.length === 0) return;
+    hasAutoSyncedQuotesRef.current = true;
+    void handleSyncClientQuotes(true);
+  }, [
+    effectiveAdminUi,
+    activeTab,
+    clientPortfolios.length,
+    marginAccounts.length,
+    clientQuotesMap,
+  ]);
+
   const handleImportClients = async (plan: ClientImportPlan) => {
-    const res = await applyClientImportPlanInFirestore(plan);
+    const res = await applyClientImportPlanInFirestore(plan, {
+      settings: marginSettings,
+      catalog: marginCatalog,
+    });
     const parts: string[] = [];
-    if (res.created > 0) parts.push(`thêm mới ${res.created}`);
-    if (res.updated > 0) parts.push(`cập nhật ${res.updated}`);
-    if (res.deleted > 0) parts.push(`xóa ${res.deleted}`);
+    if (res.created > 0) parts.push(`thêm mới ${res.created} KH`);
+    if (res.updated > 0) parts.push(`cập nhật ${res.updated} KH`);
+    if (res.deleted > 0) parts.push(`xóa ${res.deleted} KH`);
+    if (res.marginSubAccountsSynced > 0) {
+      parts.push(`đồng bộ ${res.marginSubAccountsSynced} tiểu khoản Ký quỹ .10`);
+    }
+    if (res.marginCatalogSynced > 0) {
+      parts.push(`cập nhật ${res.marginCatalogSynced} mã DM Ký quỹ`);
+    }
     showToast(
-      `Đã đồng bộ danh sách khách hàng lên Firestore (${parts.join(', ') || 'không có thay đổi'}).`
+      `Đã đồng bộ báo cáo VBSE lên Firestore (${parts.join(', ') || 'không có thay đổi'}).`
     );
   };
 
@@ -602,6 +741,7 @@ export default function App() {
   const marginNavCounts = useMemo(() => {
     let marginClients = 0;
     let dueSoonMarginClients = 0;
+    let callMarginClients = 0;
     for (const c of clientPortfolios) {
       const m = summarizeClientMarginLoans(c, realtimeNow);
       if (m.loanCount > 0) {
@@ -610,9 +750,49 @@ export default function App() {
           dueSoonMarginClients++;
         }
       }
+      if (isClientCallMarginOrLowRatio(c)) {
+        callMarginClients++;
+      }
     }
-    return { marginClients, dueSoonMarginClients };
-  }, [clientPortfolios, realtimeNow]);
+    let callOrForceSubAccounts = 0;
+    const todayIso = getVietnamDayKey(realtimeNow);
+    for (const acc of marginAccounts) {
+      const hydrated = hydrateAccountWithLiveQuotes(
+        acc,
+        clientQuotesMap,
+        marginCatalog
+      );
+      const calc = computeMarginAccount(
+        hydrated,
+        marginSettings,
+        marginCatalog,
+        todayIso
+      );
+      if (calc.stt.k === 'call' || calc.stt.k === 'force') {
+        callOrForceSubAccounts++;
+      }
+    }
+    const urgentMarginCount = Math.max(
+      dueSoonMarginClients + callMarginClients,
+      callOrForceSubAccounts
+    );
+    const totalMarginEntities =
+      marginAccounts.length > 0 ? marginAccounts.length : marginClients;
+    return {
+      marginClients,
+      dueSoonMarginClients,
+      callOrForceSubAccounts,
+      urgentMarginCount,
+      totalMarginEntities,
+    };
+  }, [
+    clientPortfolios,
+    realtimeNow,
+    marginAccounts,
+    clientQuotesMap,
+    marginCatalog,
+    marginSettings,
+  ]);
 
   interface NavItemConfig {
     key: NavTab;
@@ -683,13 +863,15 @@ export default function App() {
     },
     {
       key: 'margin',
-      label: 'Quản trị Margin',
+      label: 'Quản lý Ký quỹ',
       icon: Wallet,
       badge:
-        marginNavCounts.dueSoonMarginClients > 0
-          ? marginNavCounts.dueSoonMarginClients
-          : marginNavCounts.marginClients,
-      badgeTone: marginNavCounts.dueSoonMarginClients > 0 ? 'danger' : 'muted',
+        marginNavCounts.urgentMarginCount > 0
+          ? marginNavCounts.urgentMarginCount
+          : marginNavCounts.totalMarginEntities > 0
+            ? marginNavCounts.totalMarginEntities
+            : undefined,
+      badgeTone: marginNavCounts.urgentMarginCount > 0 ? 'danger' : 'muted',
       section: 'primary',
     },
     {
@@ -757,7 +939,7 @@ export default function App() {
     history: 'Lịch sử khuyến nghị',
     calculator: 'Tính vốn đầu tư',
     clients: 'Danh mục khách hàng',
-    margin: 'Quản trị Margin',
+    margin: 'Quản lý Ký quỹ',
     notifications: 'Cảnh báo tự động',
     poster: 'Ấn phẩm khuyến nghị',
   };
@@ -810,12 +992,7 @@ export default function App() {
         viewTab: 'clients',
       });
     } else if (tab === 'margin') {
-      setClientsNavState({
-        filter: 'margin',
-        ticker: null,
-        clientId: null,
-        viewTab: 'clients',
-      });
+      setMarginTargetQuery(null);
     }
     setMobileMenuOpen(false);
   };
@@ -824,7 +1001,7 @@ export default function App() {
     filter?: ClientFilter;
     ticker?: string | null;
     clientId?: string | null;
-    tab?: 'clients' | 'by-ticker';
+    tab?: ClientViewTab;
   }) => {
     const nextFilter = opts?.filter ?? 'all';
     setClientsNavState({
@@ -833,7 +1010,7 @@ export default function App() {
       clientId: opts?.clientId ?? null,
       viewTab: opts?.tab ?? 'clients',
     });
-    setActiveTab(nextFilter === 'margin' || nextFilter === 'margin_due' ? 'margin' : 'clients');
+    setActiveTab('clients');
     setSelectedRecId(null);
     setSelectedInsightId(null);
   };
@@ -1023,7 +1200,7 @@ export default function App() {
     history: 'Lịch sử',
     calculator: 'Tính vốn',
     clients: 'Khách hàng',
-    margin: 'Margin',
+    margin: 'Ký quỹ',
     notifications: 'Cảnh báo',
     poster: 'Ấn phẩm',
   };
@@ -1427,10 +1604,22 @@ export default function App() {
                   : null
               }
             />
-          ) : (activeTab === 'clients' || activeTab === 'margin') && effectiveAdminUi ? (
+          ) : activeTab === 'clients' && effectiveAdminUi ? (
             <ClientPortfolioView
               clients={clientPortfolios}
               recommendations={recommendations}
+              quoteVndByTicker={clientQuotesMap}
+              quotesSyncedAt={clientQuotesSyncedAt}
+              syncingQuotes={syncingClientQuotes}
+              onSyncClientQuotes={() => handleSyncClientQuotes(false)}
+              existingMarginAccounts={marginAccounts}
+              marginSettings={marginSettings}
+              onOpenMarginAccount={(baseAccountNumber) => {
+                setMarginTargetQuery(baseAccountNumber);
+                setSelectedRecId(null);
+                setSelectedInsightId(null);
+                setActiveTab('margin');
+              }}
               initialFilter={clientsNavState.filter}
               initialTickerFilter={clientsNavState.ticker}
               initialClientId={clientsNavState.clientId}
@@ -1441,6 +1630,38 @@ export default function App() {
               onDeleteClient={handleDeleteClient}
               onBulkDeleteClients={handleBulkDeleteClients}
               onSelectRecommendation={(rec) => setSelectedRecId(rec.id)}
+              onNotify={showToast}
+            />
+          ) : activeTab === 'margin' && effectiveAdminUi ? (
+            <MarginManagementView
+              accounts={marginAccounts}
+              settings={marginSettings}
+              catalog={marginCatalog}
+              clients={clientPortfolios}
+              quoteVndByTicker={clientQuotesMap}
+              syncingQuotes={syncingClientQuotes}
+              initialSubAccountQuery={marginTargetQuery}
+              onSyncQuotes={() => handleSyncClientQuotes(false)}
+              onSaveAccount={saveMarginSubAccountInFirestore}
+              onBulkSaveAccounts={bulkSaveMarginSubAccountsInFirestore}
+              onDeleteAccount={deleteMarginSubAccountInFirestore}
+              onSaveConfig={saveMarginConfigInFirestore}
+              onImportPlan={handleImportClients}
+              onOpenClientDossier={(baseAccountNumber) => {
+                const base = extractBaseAccountNumber(baseAccountNumber);
+                const matched = clientPortfolios.find(
+                  (c) => extractBaseAccountNumber(c.accountNumber) === base
+                );
+                setClientsNavState({
+                  filter: 'all',
+                  ticker: null,
+                  clientId: matched?.id ?? null,
+                  viewTab: 'clients',
+                });
+                setSelectedRecId(null);
+                setSelectedInsightId(null);
+                setActiveTab('clients');
+              }}
               onNotify={showToast}
             />
           ) : activeTab === 'notifications' && effectiveAdminUi ? (

@@ -1,5 +1,5 @@
 import firebaseConfig from '../firebase-applet-config.json';
-import { fetchStockQuote } from '../server/marketData';
+import { fetchStockQuote, fetchVerifiedMarketQuoteVnd } from '../server/marketData';
 import {
   extractGroundingSources,
   GroundingSource,
@@ -814,6 +814,41 @@ async function handleApiRequest(request: Request, env: Env): Promise<Response> {
     );
 
     return jsonResponse({ quotes });
+  }
+
+  if (method === 'POST' && pathname === '/api/market/client-quotes') {
+    const body = (await request.json().catch(() => ({}))) as {
+      tickers?: string[];
+    };
+    if (!Array.isArray(body.tickers)) {
+      return jsonResponse({ error: 'Danh sách mã chứng khoán không hợp lệ.' }, 400);
+    }
+
+    // Clamp to 22 tickers per Worker invocation to stay safely under Cloudflare's 50-subrequest limit
+    const uniqueTickers = Array.from(
+      new Set(
+        body.tickers
+          .filter((t): t is string => typeof t === 'string')
+          .map((t) => t.trim().toUpperCase())
+          .filter((t) => /^[A-Z0-9]{2,12}$/.test(t))
+      )
+    ).slice(0, 22);
+
+    const results = await Promise.all(
+      uniqueTickers.map((ticker) => fetchVerifiedMarketQuoteVnd(ticker))
+    );
+
+    const quotes: Record<string, { priceVnd: number; source: string }> = {};
+    for (const r of results) {
+      if (r && r.priceVnd > 0) {
+        quotes[r.ticker] = { priceVnd: r.priceVnd, source: r.source };
+      }
+    }
+
+    return jsonResponse({
+      quotes,
+      syncedAt: new Date().toISOString(),
+    });
   }
 
   if (method === 'POST' && pathname === '/api/notifications/dispatch') {

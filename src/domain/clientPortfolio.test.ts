@@ -1,17 +1,26 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  buildAllMarginLoanLedgerItems,
   buildClientDocumentId,
+  buildRecommendationByTickerMap,
   buildTickerHoldersGroups,
   calculateHoldingUnrealizedPct,
+  classifyClientLifecycleSegment,
+  classifySecurityTicker,
   computeClientImportPlan,
   computeHoldingVolumeSharePct,
+  estimateClientStockNavVnd,
+  generateCallMarginWarningMessage,
   generateClientCareMessage,
+  generateSingleLoanMaturityMessage,
   getClientInitials,
+  hasRecentPortfolioDelta,
+  isClientCallMarginOrLowRatio,
+  parseAndMergeImportSources,
   parseHoldingsString,
   parsePastedTextToMatrix,
   parseTableMatrixToClients,
-  buildRecommendationByTickerMap,
 } from './clientPortfolio';
 import { ClientPortfolio, Recommendation } from './types';
 
@@ -657,6 +666,7 @@ test('parseAndMergeImportSources joins all 4 VBSE reports by base account 007Cxx
     stockHoldings: true,
     marginStatus: true,
     marginLoans: true,
+    marginCatalog: false,
   });
   assert.equal(merged.rows.length, 4); // 900111, 900222, 900333 (Closed), 900444 (Sleeping empty)
 
@@ -666,6 +676,8 @@ test('parseAndMergeImportSources joins all 4 VBSE reports by base account 007Cxx
     removeMissingAccounts: false,
     skipClosedOrRejected: true,
     onlyActiveOrFunded: true,
+    incomingMarginPatches: merged.marginSubAccountPatches,
+    incomingMarginCatalog: merged.marginCatalogItems,
     nowIso: '2026-12-07T09:00:00.000Z',
   });
 
@@ -731,4 +743,139 @@ test('parseAndMergeImportSources joins all 4 VBSE reports by base account 007Cxx
   assert.equal(upgraded.accountNumber, '007C900111');
   assert.equal(upgraded.notes, 'Khách VIP lâu năm');
   assert.equal(upgraded.holdings.find((h) => h.ticker === 'FPT')?.quantity, 33000);
+
+  // Verify strict sub-account separation for Quản lý Ký quỹ (.10 ONLY; excludes .01 & .20)
+  const marginSubs = planFiltered.marginSubAccountsToUpsert ?? [];
+  assert.equal(marginSubs.length, 2); // 007C900111.10 and 007C900222.10
+  const m1 = marginSubs.find((s) => s.sub === '007C900111.10')!;
+  assert.ok(m1);
+  // In Report 2 above: 007C900111.10 held FPT=12,600, while 007C900111.20 held FPT=20,400 & CACB2623=50,000.
+  // Margin sub-account .10 MUST ONLY have 12,600 FPT (never mixing FPT or CACB2623 from non-margin .20)!
+  assert.equal(m1.holdings.find((h) => h.code === 'FPT')?.S, 12600);
+  assert.equal(m1.holdings.find((h) => h.code === 'CACB2623'), undefined);
+  assert.equal(m1.loans.length, 2);
+  assert.equal(m1.C, 64184467);
+
+  const m2 = marginSubs.find((s) => s.sub === '007C900222.10')!;
+  assert.ok(m2);
+  // 007C900222.01 held CII425021=5,833 (cash sub-account) and 007C900222.10 held VIX=1,200 (margin sub-account).
+  // Margin sub-account .10 MUST NOT contain CII425021 from .01!
+  assert.equal(m2.holdings.find((h) => h.code === 'CII425021'), undefined);
+  assert.equal(m2.holdings.find((h) => h.code === 'VIX')?.S, 1200);
+
+  // Verify marginRisk snapshot & Call Margin warning detection on c2
+  assert.equal(isClientCallMarginOrLowRatio(c2), true);
+  assert.equal(c2.marginRisk?.isCallMargin, true);
+  assert.equal(c2.marginRisk?.addCashRequired, 765362283);
+  assert.equal(c2.marginRisk?.sellStockRequired, 837706176);
+
+  // Verify upgradePlan recorded lastImportDelta for upgraded client (+23,000 FPT & +CACB2623)
+  assert.ok(upgraded.lastImportDelta);
+  assert.equal(hasRecentPortfolioDelta(upgraded), true);
+  assert.deepEqual(upgraded.lastImportDelta?.addedTickers, ['CACB2623']);
+  assert.deepEqual(upgraded.lastImportDelta?.changedTickers, ['FPT']);
+});
+
+test('VBSE 5th report (Danh mục ký quỹ & Room) auto-detects and merges with security instrument classification, NAV valuation, and loan ledger', () => {
+  assert.equal(classifySecurityTicker('FPT'), 'STOCK');
+  assert.equal(classifySecurityTicker('CACB2623'), 'CW');
+  assert.equal(classifySecurityTicker('CII425021'), 'BOND');
+  assert.equal(classifySecurityTicker('E1VFVN30'), 'ETF');
+  assert.equal(classifySecurityTicker('FUEVFVND'), 'ETF');
+
+  const catalogCsv = [
+    'Mã CK,Sàn,Tỷ lệ KQ,Tỷ lệ vay,Giá chặn,Room còn lại,Hạn mức mã',
+    'FPT,HOSE,50%,50%,135000,800000,15000000000',
+    'HPG,HOSE,0.5,0.5,32000,1500000,12000000000',
+  ].join('\n');
+
+  const merged = parseAndMergeImportSources([
+    { id: 'cat', name: 'DanhMucKyQuy.csv', matrix: parsePastedTextToMatrix(catalogCsv) },
+  ]);
+
+  assert.equal(merged.vbseChecklist?.marginCatalog, true);
+  assert.equal(merged.marginCatalogItems?.length, 2);
+  assert.equal(merged.marginCatalogItems?.[0].code, 'FPT');
+  assert.equal(merged.marginCatalogItems?.[0].MP, 135000);
+  assert.equal(merged.marginCatalogItems?.[0].R, 0.5);
+
+  const plan = computeClientImportPlan(merged.rows, [], {
+    skipOddLots: false,
+    removeMissingAccounts: false,
+    incomingMarginCatalog: merged.marginCatalogItems,
+    nowIso: '2026-12-08T08:00:00.000Z',
+  });
+  assert.equal(plan.marginCatalogToMerge?.length, 2);
+
+  // Realtime Stock NAV valuation
+  const nav = estimateClientStockNavVnd(
+    [
+      { ticker: 'FPT', quantity: 10000 },
+      { ticker: 'CACB2623', quantity: 20000 },
+    ],
+    { FPT: 132000, CACB2623: 1800 }
+  );
+  assert.equal(nav.totalStockNavVnd, 10000 * 132000 + 20000 * 1800);
+  assert.equal(nav.pricedHoldingsCount, 2);
+
+  // Lifecycle segment & Loan ledger + Zalo care messages
+  const sampleClient: ClientPortfolio = {
+    id: 'client-007c888111',
+    fullName: 'Phạm Quốc Bảo',
+    accountNumber: '007C888111',
+    phone: '0903111222',
+    accountStatus: 'Ngủ đông',
+    tier: 'MARGIN',
+    supportStatus: 'NEEDS_SUPPORT',
+    notes: '',
+    cashBalanceMillion: 25,
+    holdings: [{ ticker: 'HPG', quantity: 5000 }],
+    holdingTickers: ['HPG'],
+    marginRisk: {
+      ratioPct: 33.8,
+      warningLevel: 'Mức 2',
+      isCallMargin: true,
+      addCashRequired: 45_000_000,
+      sellStockRequired: 90_000_000,
+      totalMarginAssets: 450_000_000,
+      netMarginEquity: 152_000_000,
+    },
+    marginLoans: [
+      {
+        loanType: 'Giải ngân mua #5001',
+        disbursementDate: '10/09/2026',
+        maturityDate: '09/12/2026',
+        originalDebt: 300_000_000,
+        currentDebt: 298_000_000,
+        daysRemaining: 1,
+        currentDueInterest: 9_800_000,
+        estimatedDueInterest: 9_900_000,
+        currentMarginRatio: 33.8,
+        renewalCount: 2,
+      },
+    ],
+    lastImportedAt: '2026-12-08T08:00:00.000Z',
+    lastContactedAt: '',
+    createdAt: '2026-12-08T08:00:00.000Z',
+  };
+
+  assert.equal(classifyClientLifecycleSegment(sampleClient), 'DORMANT_WITH_STOCKS');
+  const ledger = buildAllMarginLoanLedgerItems(
+    [sampleClient],
+    new Date('2026-12-08T09:00:00+07:00')
+  );
+  assert.equal(ledger.length, 1);
+  assert.equal(ledger[0].urgency, 'due_7d');
+  assert.equal(ledger[0].isHighRenewal, true);
+
+  const callMsg = generateCallMarginWarningMessage(sampleClient);
+  assert.ok(callMsg.includes('33,8%'));
+  assert.ok(callMsg.includes('45.000.000'));
+
+  const loanMsg = generateSingleLoanMaturityMessage(
+    sampleClient,
+    sampleClient.marginLoans![0],
+    1
+  );
+  assert.ok(loanMsg.includes('gia hạn 2 lần'));
 });

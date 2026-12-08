@@ -328,6 +328,8 @@ export type ClientTier = 'STANDARD' | 'VIP' | 'MARGIN' | 'POTENTIAL';
 
 export type ClientSupportStatus = 'NEEDS_SUPPORT' | 'MONITORING' | 'CONTACTED';
 
+export type SecurityInstrumentKind = 'STOCK' | 'CW' | 'BOND' | 'ETF';
+
 export interface ClientHolding {
   ticker: string;
   quantity: number;
@@ -345,6 +347,26 @@ export interface ClientMarginLoan {
   estimatedDueInterest: number;
   currentMarginRatio?: number;
   renewalCount: number;
+}
+
+export interface ClientMarginRiskSnapshot {
+  ratioPct?: number;
+  warningLevel?: string;
+  isCallMargin: boolean;
+  addCashRequired: number;
+  sellStockRequired: number;
+  totalMarginAssets?: number;
+  netMarginEquity?: number;
+}
+
+export interface ClientImportSessionDelta {
+  recordedAt: string;
+  isNewClient?: boolean;
+  addedTickers: string[];
+  removedTickers: string[];
+  changedTickers: string[];
+  marginDebtDelta: number;
+  cashDeltaMillion: number;
 }
 
 export interface ClientPortfolio {
@@ -365,6 +387,8 @@ export interface ClientPortfolio {
   holdings: ClientHolding[];
   holdingTickers: string[];
   marginLoans?: ClientMarginLoan[];
+  marginRisk?: ClientMarginRiskSnapshot;
+  lastImportDelta?: ClientImportSessionDelta;
   lastImportedAt: string;
   lastContactedAt: string;
   createdAt: string;
@@ -385,6 +409,7 @@ export interface ParsedClientImportRow {
   cashBalanceMillion?: number;
   holdings: ClientHolding[];
   marginLoans?: ClientMarginLoan[];
+  marginRisk?: ClientMarginRiskSnapshot;
   hasHoldingsColumn?: boolean;
   hasMarginLoanColumns?: boolean;
   isClosedOrRejected?: boolean;
@@ -419,6 +444,45 @@ export interface ClientImportPlanItem {
   delta: ClientHoldingDelta;
 }
 
+import type {
+  MarginCatalogItem,
+  MarginHoldingEntry,
+  MarginLoanEntry,
+  MarginSubAccount,
+} from './marginEngine';
+
+export interface ParsedMarginSubAccountPatch {
+  sub: string;
+  baseAccount: string;
+  name: string;
+  broker?: string;
+  intro?: string;
+  phone?: string;
+  email?: string;
+  contract?: string;
+  branch?: string;
+  pgd?: string;
+  accStatus?: string;
+  hdStatus?: string;
+  group?: string;
+  feeGroup?: string;
+  opened?: string;
+  C?: number;
+  C1?: number;
+  pendingBuyC3?: number;
+  L1?: number;
+  Rw?: number;
+  Rf?: number;
+  Rre?: number;
+  hasHoldingsPatch?: boolean;
+  holdings?: MarginHoldingEntry[];
+  hasLoansPatch?: boolean;
+  loans?: MarginLoanEntry[];
+  custAsOf?: string;
+  pfAsOf?: string;
+  debtAsOf?: string;
+}
+
 export interface ClientImportPlan {
   items: ClientImportPlanItem[];
   toCreate: ClientPortfolio[];
@@ -428,6 +492,8 @@ export interface ClientImportPlan {
   skippedOddLotHoldingsCount: number;
   skippedClosedCount?: number;
   skippedEmptyCount?: number;
+  marginSubAccountsToUpsert?: MarginSubAccount[];
+  marginCatalogToMerge?: MarginCatalogItem[];
 }
 
 export interface TickerHolderEntry {
@@ -438,6 +504,7 @@ export interface TickerHolderEntry {
 
 export interface TickerHoldersGroup {
   ticker: string;
+  instrumentKind?: SecurityInstrumentKind;
   totalShares: number;
   holdersCount: number;
   holders: TickerHolderEntry[];
